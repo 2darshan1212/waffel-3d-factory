@@ -2423,7 +2423,7 @@ function b3MountSundae(THREE, holder, mat){
     /* size it to the same world scale as the waffle and sit it on the table */
     const box = new THREE.Box3().setFromObject(s);
     const size = box.getSize(new THREE.Vector3());
-    const target = 3.5;
+    const target = 5.1;
     const k = target / Math.max(size.x, size.y, size.z);
     s.scale.setScalar(k);
     const box2 = new THREE.Box3().setFromObject(s);
