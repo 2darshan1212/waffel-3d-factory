@@ -171,6 +171,8 @@
   .citem{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--line);
          border-radius:13px;padding:11px 12px;margin-bottom:9px}
   .citem .nm{flex:1;font-size:13px;font-weight:650;line-height:1.35}
+  .citem .ilwrap{flex:1 1 auto;min-width:0}
+  .citem .ilwrap .iline{display:flex;justify-content:space-between;gap:8px}
   .citem .op{display:block;font-size:10.5px;color:var(--muted);margin-top:3px;line-height:1.4}
   .citem .pr{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
   .citem .qty{margin-top:7px;gap:8px}
@@ -1125,7 +1127,9 @@ function itemLineHTML(i, opts){
     if (sub) out += '<div class="idet">' + esc(sub) + '</div>';
   }
   if (i.note) out += '<div class="idet">Note: ' + esc(i.note) + '</div>';
-  return out;
+  /* the card is a flex row, so every line has to sit inside one column or they
+     run across the card side by side and overflow */
+  return '<div class="ilwrap">' + out + '</div>';
 }
 
 function ownerCards(rows){
