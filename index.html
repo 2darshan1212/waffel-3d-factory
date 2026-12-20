@@ -1397,6 +1397,24 @@ const AI_SYSTEM = "You help a customer choose at MANGO'S, an ice cream, waffle a
   "Never call something a bestseller or say it is popular: you do not know the shop's sales. " +
   "Do not talk about health, allergies or medicine beyond what the menu says.\n\nMENU\n" + menuForPrompt();
 
+/* Third guard: the helper may only quote a price the shop actually charges.
+   Any rupee figure that is not a real menu price is dropped from the answer. */
+function realPriceSet(){
+  const set = {};
+  MENU.forEach(c => c.groups.forEach(g => g.items.forEach(it => {
+    set[it[1]] = 1;
+    (it[2] || []).forEach(o => { if (o && o[1]) set[o[1]] = 1; });
+  })));
+  return set;
+}
+function guardPrices(text){
+  const ok = realPriceSet();
+  return String(text == null ? "" : text).replace(/(?:\u20B9|Rs\.?\s*)(\d{2,4})/gi, (m, n) => {
+    const v = Number(n);
+    return ok[v] ? m : "";
+  }).replace(/\s{2,}/g, " ").trim();
+}
+
 function matchMenu(text){
   const t = String(text).toLowerCase();
   const hits = [];
@@ -1441,13 +1459,14 @@ function openAIChoose(){
     const r = await streamGroq(d.model, [
       { role:"system", content:AI_SYSTEM },
       { role:"user", content:"I am at the counter. " + ask }
-    ], txt => { out.textContent = txt; });
+    ], txt => { out.textContent = guardPrices(txt); });
     if (r.error){ out.innerHTML = '<p class="errline">' + esc(r.error.text) + '</p>'; return; }
-    const hits = matchMenu(r.text);
+    const safe = guardPrices(r.text);
+    const hits = matchMenu(safe);
     if (!hits.length){
-      out.innerHTML = esc(r.text) + '<p class="errline">None of that matches an item on the board, so treat it as an idea, not an order. The menu above is the only thing you can actually order.</p>';
+      out.innerHTML = esc(safe) + '<p class="errline">None of that matches an item on the board, so treat it as an idea, not an order. The menu above is the only thing you can actually order.</p>';
     } else {
-      out.innerHTML = esc(r.text) + '<p class="okline">On the menu: ' + hits.map(h => esc(h.n) + " " + money0(h.p)).join(" &middot; ") + '</p>';
+      out.innerHTML = esc(safe) + '<p class="okline">On the menu: ' + hits.map(h => esc(h.n) + " " + money0(h.p)).join(" &middot; ") + '</p>';
     }
   };
 }
@@ -2451,7 +2470,17 @@ function b3MountSundae(THREE, holder, mat){
 }
 
 function b3buildSundae(THREE, holder){
-  /* the licensed sundae model replaces the procedural build */
+  /* Same plate as the waffle, so both desserts sit on one table in one shop.
+     The plate top is at y=0, which is where the model is grounded. */
+  const mat = (c, o) => new THREE.MeshPhysicalMaterial(Object.assign({
+    color:c, roughness:0.5, metalness:0, clearcoat:0.25, clearcoatRoughness:0.55, envMapIntensity:0.6
+  }, o || {}));
+  const plate = new THREE.Mesh(new THREE.CylinderGeometry(1.46, 1.33, 0.07, 64),
+    mat(0xfffdf8, {roughness:0.24, clearcoat:0.78, clearcoatRoughness:0.18, envMapIntensity:0.75}));
+  plate.position.y = -0.035; plate.receiveShadow = true; holder.add(plate);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(1.44, 0.03, 10, 72),
+    mat(0xffffff, {roughness:0.2, clearcoat:0.85, clearcoatRoughness:0.16}));
+  rim.rotation.x = Math.PI / 2; rim.position.y = -0.004; rim.receiveShadow = true; holder.add(rim);
   b3MountSundae(THREE, holder);
 }
 
