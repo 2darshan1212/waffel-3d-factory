@@ -1409,10 +1409,9 @@ function realPriceSet(){
 }
 function guardPrices(text){
   const ok = realPriceSet();
-  return String(text == null ? "" : text).replace(/(?:\u20B9|Rs\.?\s*)(\d{2,4})/gi, (m, n) => {
-    const v = Number(n);
-    return ok[v] ? m : "";
-  }).replace(/\s{2,}/g, " ").trim();
+  let s = String(text == null ? "" : text).replace(/(?:\u20B9|Rs\.?\s*)(\d{2,4})/gi, (m, n) => ok[Number(n)] ? m : "the menu price");
+  s = s.replace(/\b([Tt]he)\s+the menu price/g, "$1 menu price");
+  return s.replace(/\s{2,}/g, " ").trim();
 }
 
 function matchMenu(text){
