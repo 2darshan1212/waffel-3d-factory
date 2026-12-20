@@ -319,6 +319,8 @@
   .catbanner img{width:100%;height:100%;object-fit:cover;object-position:center 45%;display:block}
   .catbanner .cbcap{position:absolute;left:10px;bottom:8px;font-size:10.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.55)}
   .catart svg{width:100%;height:100%;display:block}
+@keyframes b3in{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+#b3stagehost canvas{animation:b3in .5s ease-out both}
 </style>
 </head>
 <body>
@@ -1167,7 +1169,10 @@ function renderOwner(){
     '<div class="pad" style="padding:0 14px 22px" id="shopPrices">' +
       '<div class="optlabel" style="padding-left:0">Prices the shop sets</div>' +
       '<p class="sub" style="margin:0 0 10px">Sauces, toppings and half size are not printed on the boards, so they have no price here. Fill them in and the app uses them everywhere - the customiser, the cart and the bill. Leave one blank and it keeps saying "shop sets this price".</p>' +
-      '<div id="shopPriceRows"></div></div>';
+      '<div id="shopPriceRows"></div>' +
+      '<div class="optlabel" style="padding-left:0;margin-top:18px">Extras you can switch on</div>' +
+      '<p class="sub" style="margin:0 0 10px">These are not on your printed boards. They stay hidden from customers until you switch them on here, and they carry no price until you set one above.</p>' +
+      '<div id="extraRows"></div></div>';
   $("ownSet").onclick = openSettings;
   paintShopPrices();
   loadOwner();
@@ -1185,6 +1190,16 @@ function paintShopPrices(){
       '<input type="number" min="0" step="1" inputmode="numeric" data-pk="' + r[0] + '" data-pn="' + esc(r[1]) + '"' +
       ' placeholder="shop sets this" value="' + (v === null ? "" : v) + '"></div>';
   }).join("");
+  const eb = $("extraRows");
+  if (eb){
+    eb.innerHTML = EXTRA_TOPPINGS.map(n =>
+      '<label class="shoprow" style="cursor:pointer"><span>' + esc(n) + ' <i>extra</i></span>' +
+      '<input type="checkbox" data-extra="' + esc(n) + '"' + (extraOn(n) ? " checked" : "") +
+      ' style="flex:0 0 auto;width:22px;height:22px;accent-color:#f0a02a"></label>').join("");
+    eb.querySelectorAll("input[data-extra]").forEach(cb => {
+      cb.onchange = () => { setExtraOn(cb.dataset.extra, cb.checked); toast(cb.checked ? "Switched on" : "Hidden again"); };
+    });
+  }
   box.querySelectorAll("input[data-pk]").forEach(inp => {
     inp.onchange = () => {
       const raw = inp.value.trim();
@@ -1491,6 +1506,13 @@ const BUILD_BASES = {
 const SAUCES = [["Chocolate",0x3f1d12],["White chocolate",0xf3e6cf],["Caramel",0xb5711f],["Strawberry",0xd23a5a]];
 const TOPPINGS = ["Sprinkles","Chocolate chips","Crushed nuts","Wafer roll","Brownie bits","Biscoff crumb","Cherry","Whipped cream","Honey drizzle","Choco sticks","Fresh strawberry","Mango cubes","Blueberry","Mini marshmallows","Caramel pearls","Pecan praline"];
 const SIZES = ["Half","Full"];
+/* Toppings that are not on the printed boards. They stay out of the customiser
+   until the shop switches them on in the owner screen. */
+const EXTRA_TOPPINGS = ["Fresh strawberry","Mango cubes","Blueberry","Mini marshmallows","Caramel pearls","Pecan praline"];
+const EXTRA_PK = "mg_extra_on";
+function extrasOn(){ try{ return JSON.parse(localStorage.getItem(EXTRA_PK) || "{}") || {}; }catch(e){ return {}; } }
+function extraOn(name){ return EXTRA_TOPPINGS.indexOf(name) < 0 ? true : !!extrasOn()[name]; }
+function setExtraOn(name, val){ const o = extrasOn(); if (val) o[name] = true; else delete o[name]; localStorage.setItem(EXTRA_PK, JSON.stringify(o)); }
 const SHOP_PK = "mg_shop_prices";
 function shopPrices(){ try{ return JSON.parse(localStorage.getItem(SHOP_PK) || "{}") || {}; }catch(e){ return {}; } }
 function shopPrice(kind, name){ const p = shopPrices(); const v = p[kind] && p[kind][name]; return (typeof v === "number" && v >= 0) ? v : null; }
@@ -1527,6 +1549,7 @@ function buildSkeleton(){
       '<button data-kind="sundae">Sundae</button></span></div>' +
     '<div class="b3stage" id="b3stagehost"><div class="b3base" id="b3badge"></div>' +
       '<div class="b3tools" aria-label="3D dessert controls">' +
+        '<button type="button" data-b3action="view" aria-label="Change camera angle">Angle 1/3</button>' +
         '<button type="button" data-b3action="spin" aria-pressed="true">360° view</button>' +
         '<button type="button" data-b3action="serve">✨ Serve it</button>' +
         '<button type="button" data-b3action="reset" aria-label="Reset camera">↺</button></div>' +
@@ -1558,7 +1581,7 @@ function paintBuild(){
       esc(s[0]) + ' +' + money0(s[1]) + '</button>').join("");
   $("b3sauces").innerHTML = SAUCES.map(x =>
     '<button class="pill' + (B.sauce === x[0] ? " on" : "") + '" data-sauce="' + esc(x[0]) + '">' + esc(x[0]) + '</button>').join("");
-  $("b3tops").innerHTML = TOPPINGS.map(n =>
+  $("b3tops").innerHTML = TOPPINGS.filter(extraOn).map(n =>
     '<button class="pill' + (B.toppings.indexOf(n) >= 0 ? " on" : "") + '" data-topping="' + esc(n) + '">' + esc(n) + '</button>').join("");
   $("b3sizes").innerHTML = SIZES.map(n =>
     '<button class="pill' + (B.size === n ? " on" : "") + '" data-size="' + esc(n) + '">' + esc(n) + '</button>').join("");
@@ -1755,6 +1778,12 @@ function b3mount(){
         b3.autoSpin = true;
         const spin = host.querySelector('[data-b3action="spin"]');
         if (spin){ spin.setAttribute("aria-pressed","true"); spin.textContent = "360° view"; }
+      } else if (kind === "view"){
+        b3.viewIdx = ((b3.viewIdx || 0) + 1) % 3;
+        const views = [[3.45, b3.baseCamZ], [5.30, 6.30], [2.10, 6.60]];
+        const v = views[b3.viewIdx];
+        b3.camGoal = { y: v[0], z: v[1], look: 0.82 };
+        action.textContent = "Angle " + (b3.viewIdx + 1) + "/3";
       } else if (kind === "reset"){
         b3.ry = 0.4; b3.rx = 0.16; b3.vel = 0;
         b3.cam.position.set(0,3.45,b3.baseCamZ); b3.cam.lookAt(0,0.82,0);
@@ -2556,6 +2585,7 @@ function b3build(){
   }
   g.rotation.set(b3.rx, b3.ry, 0);
   b3.pops.forEach(p => { p.o.scale.set(0.01, 0.01, 0.01); });
+  b3.settle = 0;
   b3fit();
   if (b3.renderer) b3.renderer.render(b3.scene, b3.cam);
 }
@@ -2576,6 +2606,19 @@ function b3loop(){
     g.position.y = bounce;
     g.rotation.y += 0.014;
     if (b3.serveT >= 1) g.position.y=0;
+  }
+  if (b3.camGoal){
+    const cg = b3.camGoal;
+    b3.cam.position.y += (cg.y - b3.cam.position.y) * 0.12;
+    b3.cam.position.z += (cg.z - b3.cam.position.z) * 0.12;
+    b3.cam.lookAt(0, cg.look, 0);
+    if (Math.abs(cg.y - b3.cam.position.y) < 0.01 && Math.abs(cg.z - b3.cam.position.z) < 0.01) b3.camGoal = null;
+  }
+  if (b3.settle !== undefined && b3.settle < 1){
+    b3.settle = Math.min(1, b3.settle + 0.08);
+    const e = 1 - Math.pow(1 - b3.settle, 3);
+    const sc = 0.965 + 0.035 * e;
+    g.scale.set(sc, sc, sc);
   }
   b3.pops.forEach(p => {
     if (p.t < 1){ p.t = Math.min(1, p.t + 0.06); const s = p.t < 0.7 ? p.t / 0.7 * 1.12 : 1.12 - (p.t - 0.7) / 0.3 * 0.12; p.o.scale.set(s, s, s); }
