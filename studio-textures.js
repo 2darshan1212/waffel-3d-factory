@@ -85,14 +85,14 @@ function b3t(key, opt){
 }
 /* ice cream: one real close-up photo of creamy ice cream, tinted per flavour */
 function b3scoopMat(THREE, hex){
-  const m = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color(hex), roughness: 0.40, metalness: 0,
-    clearcoat: 0.9, clearcoatRoughness: 0.14, envMapIntensity: 0.95,
-    sheen: 0.32, sheenRoughness: 0.5, sheenColor: new THREE.Color(0xfff1dc)
+  /* matte, waxy ice cream: no clearcoat, no sheen, very rough */
+  const m = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(hex), roughness: 0.95, metalness: 0.0,
+    envMapIntensity: 0.25, vertexColors: true
   });
   const c = b3t("scoop-c", {srgb:true, rep:2.1});
   if (c) m.map = c;
-  const n = b3t("scoop-n", {rep:2.1}); if (n){ m.normalMap = n; m.normalScale = new THREE.Vector2(0.2, 0.2); }
+  const n = b3t("scoop-n", {rep:2.1}); if (n){ m.normalMap = n; m.normalScale = new THREE.Vector2(0.35, 0.35); }
   const r = b3t("scoop-r", {rep:2.1}); if (r) m.roughnessMap = r;
   return m;
 }
@@ -139,42 +139,112 @@ function b3ribbon(THREE, curve, segs, ring, halfW, halfT, wob){
    of the photo becomes the cut-out edge. */
 
 const b3scoopCache = {};
-function b3scoopGeo(THREE, seed){
-  const k = "s" + seed;
+function b3vhash(ix, iy, iz, sd){
+  let h = (ix * 374761393 + iy * 668265263 + iz * 2147483647 + sd * 971) | 0;
+  h = (h ^ (h >> 13)) * 1274126177 | 0;
+  h = h ^ (h >> 16);
+  return ((h & 0x7fffffff) / 0x7fffffff) * 2 - 1;
+}
+function b3vnoise(x, y, z, sd){
+  const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+  const fx = x - ix, fy = y - iy, fz = z - iz;
+  const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy), uz = fz * fz * (3 - 2 * fz);
+  const c000 = b3vhash(ix, iy, iz, sd), c100 = b3vhash(ix + 1, iy, iz, sd);
+  const c010 = b3vhash(ix, iy + 1, iz, sd), c110 = b3vhash(ix + 1, iy + 1, iz, sd);
+  const c001 = b3vhash(ix, iy, iz + 1, sd), c101 = b3vhash(ix + 1, iy, iz + 1, sd);
+  const c011 = b3vhash(ix, iy + 1, iz + 1, sd), c111 = b3vhash(ix + 1, iy + 1, iz + 1, sd);
+  const x00 = c000 + (c100 - c000) * ux, x10 = c010 + (c110 - c010) * ux;
+  const x01 = c001 + (c101 - c001) * ux, x11 = c011 + (c111 - c011) * ux;
+  const y0 = x00 + (x10 - x00) * uy, y1 = x01 + (x11 - x01) * uy;
+  return y0 + (y1 - y0) * uz;
+}
+function b3scoopGeo(THREE, seed, sharp){
+  const k = "s" + seed + (sharp ? "x" : "");
   if (b3scoopCache[k]) return b3scoopCache[k];
   const R = 0.52;
-  const g = new THREE.SphereGeometry(R, 84, 60);
+  const g = new THREE.SphereGeometry(R, 48, 32);
   const p = g.attributes.position;
+  const cols = new Float32Array(p.count * 3);
   const v = new THREE.Vector3();
+  const sd = Math.round(seed * 977) + 13;
   for (let i = 0; i < p.count; i++){
     v.fromBufferAttribute(p, i);
     const nx = v.x / R, ny = v.y / R, nz = v.z / R;
+    /* ridged noise: sharp folds and torn edges, not soft lumps */
+    const r1 = 1 - Math.abs(b3vnoise(nx * 9, ny * 9, nz * 9, sd + 7));
+    const r2 = 1 - Math.abs(b3vnoise(nx * 20, ny * 20, nz * 20, sd + 19));
+    let d = 0.095 * (r1 - 0.55) + 0.048 * (r2 - 0.55);
+    if (sharp){
+      const r3 = 1 - Math.abs(b3vnoise(nx * 32, ny * 32, nz * 32, sd + 53));
+      d += 0.040 * (r3 - 0.55);
+    }
+    /* fine grain everywhere: breaks the cloth look without touching the silhouette */
+    d += 0.006 * b3vnoise(nx * 45, ny * 45, nz * 45, sd + 61);
+    /* the sweep of the scoop: ridges wrapping around the ball with a slight twist */
     const az = Math.atan2(nz, nx);
-    /* a hand-scooped ball: broad soft swirl ridges that catch the light */
-    const swirl = Math.sin(az * 3 + seed * 1.27 + ny * 2.25);
-    const fold = Math.sin(az * 2 + seed * 0.81 - ny * 2.9);
-    v.multiplyScalar(1 + swirl * 0.024 + fold * 0.013);
-    /* tiny off-centre crest where the scoop was pulled away */
-    const dx = nx - 0.22, dz = nz + 0.16, dy = ny - 0.82;
-    const crest = Math.exp(-(dx * dx + dz * dz + dy * dy) * 6.5);
-    v.x += crest * R * 0.07;
-    v.z -= crest * R * 0.05;
-    v.y += crest * R * 0.05;
-    /* domed top, resting on a flattened base with a softly flared skirt */
-    v.y *= 0.94;
-    const cut = -R * 0.60;
+    const sweep = Math.sin(az * 3.1 + ny * 2.4 + seed * 0.7) * (0.55 + 0.45 * b3vnoise(nx * 4.2, ny * 4.2, nz * 4.2, sd + 41));
+    d += 0.012 * sweep;
+    /* barely any low-frequency lobe: just enough that it is not a perfect ball */
+    d += 0.010 * b3vnoise(nx * 1.35 + 3.1, ny * 1.35 - 1.7, nz * 1.35 + 0.6, sd + 31);
+    /* the pulled-away crest of a real scoop */
+    const dx = nx - 0.22, dz = nz + 0.16, dy = ny - 0.84;
+    d += 0.010 * Math.exp(-(dx * dx + dz * dz + dy * dy) * 6.0);
+    d = Math.max(-0.10, Math.min(0.10, d));
+    v.multiplyScalar(1 + d);
+    /* pressed-down base: compress everything below -0.35R with a soft blend */
+    const cut = -R * 0.30;
     if (v.y < cut){
-      const over = cut - v.y;
-      v.y = cut - over * 0.26;
-      const flare = 1 + over * 1.15;
-      v.x *= flare; v.z *= flare;
+      const t = Math.min(1, (cut - v.y) / (R * 0.26));
+      const flat = cut - (cut - v.y) * 0.22;
+      v.y = v.y + (flat - v.y) * t;
     }
     p.setXYZ(i, v.x, v.y, v.z);
+    /* darker tone in the crevices */
+    const shade = 0.88 + 0.12 * Math.max(0, Math.min(1, (d + 0.085) / 0.17));
+    cols[i * 3] = shade; cols[i * 3 + 1] = shade; cols[i * 3 + 2] = shade;
   }
+  g.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+  /* every scoop gets the same flat bottom line, so seating is identical across flavours */
+  g.computeBoundingBox();
+  const seat = -R * 0.30 - g.boundingBox.min.y;
+  if (Math.abs(seat) > 1e-6) g.translate(0, seat, 0);
   g.computeVertexNormals();
   b3scoopCache[k] = g;
   return g;
 }
 
-
-
+/* small flavour chips sunk into the scoop surface */
+function b3chipSpec(name){
+  const n = String(name || "").toLowerCase();
+  if (/chocolate|choco|nutella|brownie|oreo/.test(n)) return 0x3b2416;
+  if (/biscoff|hazelnut|caramel|dry fruit|kulfi/.test(n)) return 0x9a6326;
+  if (/pista|pistachio/.test(n)) return 0x6f8f45;
+  if (/strawberry|mango/.test(n)) return 0xc9552f;
+  return null;
+}
+function b3addChips(THREE, mesh, name, seed){
+  const hex = b3chipSpec(name);
+  if (hex === null || !mesh || !mesh.geometry) return;
+  if (!b3.chipMats) b3.chipMats = {};
+  const key = "c" + hex;
+  if (!b3.chipMats[key]){
+    const mm = new THREE.MeshStandardMaterial({ color: new THREE.Color(hex), roughness: 0.92, metalness: 0 });
+    mm.userData.b3cached = true; b3.chipMats[key] = mm;
+  }
+  const mat = b3.chipMats[key];
+  const pos = mesh.geometry.attributes.position;
+  const v = new THREE.Vector3();
+  const count = 10;
+  for (let i = 0; i < count; i++){
+    const t = (i * 0.6180339887 + seed * 0.317) % 1;
+    const idx = Math.floor(t * pos.count) % pos.count;
+    v.fromBufferAttribute(pos, idx);
+    const r = 0.020 + ((i * 37 + seed * 11) % 7) / 7 * 0.016;
+    const chip = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), mat);
+    chip.position.copy(v).multiplyScalar(0.93);
+    chip.scale.set(1, 0.62, 1);
+    chip.rotation.set(i * 0.7, i * 1.3, i * 0.4);
+    chip.userData.chip = true;
+    mesh.add(chip);
+  }
+}

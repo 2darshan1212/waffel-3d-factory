@@ -162,17 +162,23 @@ function b3addToppingScatter(THREE, root, name, ti, opts){
   const zSquash = o.zSquash || 0.86;
   const low = name.toLowerCase();
   const group = new THREE.Group(); root.add(group);
-  const tops = surface === "sundae" ? (o.scoopTops || []).filter(t => t && typeof t.y === "number") : [];
+  /* With scoops on the dessert, scatter toppings ride the surface of the scoop
+     cluster: each piece sits on a spherical cap around one scoop, so it is on the
+     ice cream instead of on the waffle underneath it. */
+  const tops = (o.scoopTops || []).filter(t => t && typeof t.y === "number");
   const place = (j, rad, extraY) => {
     if (tops.length){
       const c = tops[j % tops.length];
       const sc = c.s || 0.85;
       const a = j * 2.399963 + ti * 1.37 + (j % tops.length) * 1.1;
-      const rr = (0.05 + rad * 0.30) * sc;
+      const R = 0.555 * sc;                      /* scoop surface radius */
+      const pol = 0.10 + rad * 0.86;             /* angle from the scoop's top */
+      const sp2 = Math.sin(pol), cp = Math.cos(pol);
+      const cy = c.y - 0.47 * sc;                /* scoop centre, down from its top */
       return new THREE.Vector3(
-        c.x + Math.cos(a) * rr,
-        c.y + (extraY || 0) - rr * rr * 1.05,
-        c.z + Math.sin(a) * rr * zSquash
+        c.x + Math.cos(a) * R * sp2,
+        cy + R * cp + (extraY || 0) * 0.35,
+        c.z + Math.sin(a) * R * sp2
       );
     }
     const a = j * 2.399963 + ti * 1.37;
@@ -272,15 +278,17 @@ function b3addToppingScatter(THREE, root, name, ti, opts){
 function b3addToppings(THREE, root, cfg){
   const topY = cfg.topY, maxR = cfg.maxR, label = cfg.kind;
   const scoopTops = cfg.scoopTops || [];
-  const tops = label === "sundae" ? scoopTops : [];
+  const tops = scoopTops;
   const highTop = tops.length ? tops.reduce((a, b) => (b.y > a.y ? b : a), tops[0]) : null;
   const lowTop = tops.length ? tops.reduce((a, b) => (b.y < a.y ? b : a), tops[0]) : null;
   B.toppings.forEach((name, ti) => {
     const low = name.toLowerCase();
     if (low === "whipped cream"){
       if (tops.length && highTop){
-        const cream = b3whippedCream(THREE, 0.92);
-        cream.position.set(highTop.x * 0.92, highTop.y - 0.08, highTop.z * 0.92);
+        /* perched on the crown of the highest scoop, not sunk into its side */
+        const sc = highTop.s || 0.85;
+        const cream = b3whippedCream(THREE, 0.90 * (sc / 0.82));
+        cream.position.set(highTop.x, highTop.y + 0.01, highTop.z);
         root.add(cream);
       } else {
         const anchor = scoopTops[0] || { x:0, y:topY, z:0 };
@@ -316,23 +324,36 @@ function b3addToppings(THREE, root, cfg){
     if (low === "wafer roll"){
       let spots;
       if (tops.length){
-        const a0 = highTop || tops[0], a1 = tops[1] || tops[0];
-        spots = [
-          [a0.x - 0.22, a0.y + 0.30, a0.z - 0.06, -0.32, 0.12, 0],
-          [a1.x + 0.24, a1.y + 0.26, a1.z - 0.08, 0.30, -0.10, 0]
-        ];
-      } else if (label === "sundae"){
-        spots = [[0.40, topY + 0.20, -0.22, -0.26, 0.1, 0.42], [-0.42, topY + 0.18, -0.10, 0.32, -0.12, 0.42]];
-      } else if (scoopTops.length){
-        spots = [[scoopTops[0].x + 0.36, scoopTops[0].y + 0.16, scoopTops[0].z - 0.04, -0.34, 0.12, 0.42],
-                 [scoopTops[0].x - 0.36, scoopTops[0].y + 0.13, scoopTops[0].z - 0.1, 0.3, -0.1, 0.42]];
+        /* each roll leans outward from the centre of the scoop cluster */
+        let cx = 0, cz = 0;
+        tops.forEach(t => { cx += t.x; cz += t.z; });
+        cx /= tops.length; cz /= tops.length;
+        const picks = tops.length > 1 ? [highTop || tops[0], tops[1]] : [tops[0], tops[0]];
+        const tilt = 0.85, ct = Math.cos(tilt), st = Math.sin(tilt);
+        spots = [];
+        for (let i = 0; i < 2; i++){
+          const an = picks[i];
+          let dx = an.x - cx, dz = an.z - cz, m = Math.hypot(dx, dz);
+          if (m < 0.06){ dx = i ? 1 : -1; dz = 0; m = 1; }   /* one scoop: opposite sides */
+          dx /= m; dz /= m;
+          const L = 0.80 - i * 0.06, half = L / 2;
+          const ax = an.x + dx * 0.10, ay = an.y - 0.26, az = an.z + dz * 0.10;
+          spots.push([ax + dx * half * st, ay + half * ct, az + dz * half * st, dx, dz, L]);
+        }
       } else {
-        spots = [[0.78, topY + 0.22, -0.62, -0.34, 0.1, 0.42], [-0.78, topY + 0.2, -0.6, 0.32, -0.1, 0.42]];
+        /* no scoops: the rolls rest on the base itself, leaning outward, never floating */
+        const tilt = 0.85, ct = Math.cos(tilt), st = Math.sin(tilt);
+        spots = [];
+        for (let i = 0; i < 2; i++){
+          const dir = i ? 1 : -1, L = 0.74 - i * 0.05, half = L / 2;
+          const bx = dir * 0.34, bz = i ? 0.10 : -0.10;
+          spots.push([bx + dir * half * st, topY + half * ct, bz, dir, 0, L]);
+        }
       }
       spots.forEach((sp, i) => {
-        const roll = b3waferRoll(THREE, 1.02 - i * 0.08, 0.085);
-        roll.position.set(sp[0], sp[1] + sp[5], sp[2]);
-        roll.rotation.set(sp[4], i * 0.8, sp[3]);
+        const roll = b3waferRoll(THREE, sp[5], 0.085);
+        roll.position.set(sp[0], sp[1], sp[2]);
+        roll.quaternion.setFromAxisAngle(new THREE.Vector3(sp[4], 0, -sp[3]).normalize(), 0.85);
         root.add(roll);
       });
       return;
@@ -341,23 +362,27 @@ function b3addToppings(THREE, root, cfg){
       let sticks;
       if (tops.length){
         const a = lowTop || tops[0];
-        sticks = [
-          [a.x + 0.15, a.y + 0.38, a.z - 0.15, -0.24, 0.12],
-          [a.x, a.y + 0.42, a.z - 0.19, 0.1, -0.14],
-          [a.x - 0.13, a.y + 0.36, a.z - 0.12, 0.27, 0.06]
-        ];
+        const tilt = 0.95;
+        sticks = [];
+        for (let i = 0; i < 3; i++){
+          const L = 0.72 - i * 0.05, half = L / 2;
+          const ax = a.x + (i - 1) * 0.20, ay = a.y - 0.08, az = a.z - 0.02 + (i - 1) * 0.10;
+          sticks.push([ax + half * Math.sin(tilt), ay + half * Math.cos(tilt), az, -tilt, 0, L]);
+        }
       } else {
-        const base = label === "sundae" ? topY - 0.10 : topY + 0.08;
-        sticks = [
-          [0.22, base + 0.6, -0.35, -0.26, 0.12],
-          [0.05, base + 0.64, -0.42, 0.1, -0.15],
-          [-0.12, base + 0.62, -0.38, 0.3, 0.06]
-        ];
+        /* no scoops: the sticks rest on the base, leaning, all parallel so none crosses */
+        const tilt = 0.95, ct = Math.cos(tilt), st = Math.sin(tilt);
+        sticks = [];
+        for (let i = 0; i < 3; i++){
+          const L = 0.70 - i * 0.05, half = L / 2;
+          const bx = (i - 1) * 0.26, bz = (i - 1) * 0.12;
+          sticks.push([bx + half * st, topY + half * ct, bz, 1, 0, L]);
+        }
       }
       sticks.forEach((sp, i) => {
-        const stick = b3chocoStick(THREE, 1.16 - i * 0.1, 0.05);
+        const stick = b3chocoStick(THREE, sp[5], 0.05);
         stick.position.set(sp[0], sp[1], sp[2]);
-        stick.rotation.set(sp[4], i * 1.1, sp[3]);
+        stick.rotation.set(0, 0, sp[3]);
         root.add(stick);
       });
       return;
@@ -387,17 +412,18 @@ function b3addToppings(THREE, root, cfg){
       const mat = b3phys(THREE, 0xe9a324, 0.15, { clearcoat:1, clearcoatRoughness:0.05, envMapIntensity:1.4, transparent:true, opacity:0.94 });
       if (tops.length){
         tops.slice(0, 3).forEach((t, si) => {
-          const pts = [], sc = t.s || 0.85;
-          for (let j = 0; j <= 14; j++){
-            const u = j / 14, a = u * Math.PI * 3.1 + si * 1.3;
-            const rr = (0.06 + Math.abs(Math.sin(u * Math.PI)) * 0.26) * sc;
+          const sc = t.s || 0.85, R = 0.562 * sc, cy = t.y - 0.47 * sc;
+          const pts = [];
+          for (let j = 0; j <= 16; j++){
+            const u = j / 16, pol = 0.18 + u * 1.02, a = u * Math.PI * 3.4 + si * 1.3;
+            const sp2 = Math.sin(pol), cp = Math.cos(pol);
             pts.push(new THREE.Vector3(
-              t.x + Math.cos(a) * rr,
-              t.y + 0.015 - rr * rr * 0.95 + Math.sin(u * 15) * 0.010,
-              t.z + Math.sin(a) * rr * 0.92
+              t.x + Math.cos(a) * R * sp2,
+              cy + R * cp + 0.018,
+              t.z + Math.sin(a) * R * sp2
             ));
           }
-          const mesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 52, 0.019, 7, false), mat);
+          const mesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 52, 0.023, 7, false), mat);
           mesh.castShadow = true; root.add(mesh);
         });
       } else {
@@ -489,9 +515,10 @@ function b3buildWaffleBase(THREE, root){
   const look = B3_BASE_LOOK[B.base] || B3_BASE_LOOK["Cream Waffle"];
   const ripple = b3waffleRipple(THREE);
   const plateMat = b3phys(THREE, 0xfffdf8, 0.22, { clearcoat:0.85, clearcoatRoughness:0.16, envMapIntensity:0.8 });
-  const plate = new THREE.Mesh(new THREE.CylinderGeometry(1.47, 1.30, 0.12, 72), plateMat);
+  /* plate wide enough that the waffle's corners rest on it, not over the edge */
+  const plate = new THREE.Mesh(new THREE.CylinderGeometry(1.82, 1.60, 0.12, 72), plateMat);
   plate.position.y = 0.06; plate.receiveShadow = true; plate.castShadow = true; root.add(plate);
-  const plateRim = new THREE.Mesh(new THREE.TorusGeometry(1.44, 0.035, 10, 80),
+  const plateRim = new THREE.Mesh(new THREE.TorusGeometry(1.79, 0.035, 10, 80),
     b3phys(THREE, 0xffffff, 0.18, { clearcoat:0.9, clearcoatRoughness:0.14 }));
   plateRim.rotation.x = Math.PI / 2; plateRim.position.y = 0.125; plateRim.receiveShadow = true; root.add(plateRim);
   const well = new THREE.Mesh(new THREE.CylinderGeometry(1.03, 1.09, 0.018, 64),
@@ -831,14 +858,15 @@ const B3_EASE = {
 };
 const B3_LAYOUT = {
   waffle: {
-    1: [[0, 0.735, 0, 0.88]],
-    2: [[-0.44, 0.715, 0.08, 0.82], [0.44, 0.715, -0.06, 0.82]],
-    3: [[0, 0.845, -0.26, 0.80], [-0.53, 0.715, 0.30, 0.76], [0.53, 0.715, 0.28, 0.76]]
+    /* seats pressed a little into the waffle grid (grid top is 0.399) */
+    1: [[0, 0.506, 0, 0.88]],
+    2: [[-0.40, 0.500, 0.06, 0.84], [0.40, 0.500, -0.05, 0.84]],
+    3: [[0, 0.631, -0.16, 0.82], [-0.50, 0.491, 0.26, 0.78], [0.50, 0.491, 0.24, 0.78]]
   },
   sundae: {
-    1: [[0, 2.24, 0, 1.04]],
-    2: [[-0.40, 2.20, 0.07, 0.98], [0.40, 2.20, -0.05, 0.98]],
-    3: [[0, 2.46, -0.15, 0.94], [-0.44, 2.19, 0.19, 0.90], [0.44, 2.19, 0.15, 0.90]]
+    1: [[0, 2.26, 0, 1.04]],
+    2: [[-0.32, 2.24, 0.05, 0.98], [0.32, 2.24, -0.04, 0.98]],
+    3: [[0, 2.50, -0.12, 0.94], [-0.34, 2.22, 0.14, 0.90], [0.34, 2.22, 0.11, 0.90]]
   }
 };
 function b3scoopLayout(kind, count){ return (B3_LAYOUT[kind] && B3_LAYOUT[kind][count]) || []; }
@@ -930,7 +958,8 @@ function b3syncScoops(THREE, names){
     }
     const mat = b3scoopMaterial(THREE, name);
     const seed = (kind === "waffle" ? 1.3 : 3.4) + i * (kind === "waffle" ? 2.7 : 4.2);
-    const geo = b3scoopGeo(THREE, seed);
+    const sharp = /chocolate|choco|nutella|brownie|oreo/i.test(String(name));
+    const geo = b3scoopGeo(THREE, seed, sharp);
     geo.userData.b3cached = true;
     const m = new THREE.Mesh(geo, mat);
     m.position.copy(toPos); m.rotation.set(rot[0], rot[1], rot[2]);
@@ -938,9 +967,11 @@ function b3syncScoops(THREE, names){
     m.castShadow = true; m.receiveShadow = true;
     m.userData.scoop = name; m.userData.slot = i;
     b3.parts.scoops.add(m);
+    if (typeof b3addChips === "function") b3addChips(THREE, m, name, seed);
+    /* spawn just above the resting spot: a frozen frame must never look detached */
     const fromPos = toPos.clone();
-    fromPos.y += kind === "waffle" ? 0.30 : 0.24;
-    fromPos.z += 0.05;
+    fromPos.y += 0.05;
+    fromPos.z += 0.03;
     slot = { mesh:m, name, sp, targetScale:sp[3], leaving:false, anim:{ mode:"in", t:0, dur:0.50,
       fromPos, toPos:toPos.clone(), fromScale:0.01, toScale:sp[3] } };
     b3trackPop(slot);
@@ -1075,7 +1106,7 @@ function b3fit(instant){
     cam.lookAt(center); cam.updateMatrixWorld(true); cam.updateProjectionMatrix();
     for (const c of corners){
       v.copy(c).project(cam);
-      if (Math.abs(v.x) > 0.90 || Math.abs(v.y) > 0.84 || v.z > 1) return false;
+      if (Math.abs(v.x) > 0.95 || Math.abs(v.y) > 0.88 || v.z > 1) return false;
     }
     return true;
   };

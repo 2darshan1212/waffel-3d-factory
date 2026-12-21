@@ -546,13 +546,10 @@ function b3paintStepBody(){
 
 function b3paintSteps(){
   const box = $("b3steps"); if (!box) return;
-  const has = {
-    base:true,
-    scoops:B.scoops.length > 0,
-    sauce:!!B.sauce,
-    toppings:B.toppings.length > 0,
-    review:false
-  };
+  /* a tick means the step is done: only steps before the current one qualify */
+  const cur = B3_STEPS.findIndex(s => s.id === B.step);
+  const has = {};
+  B3_STEPS.forEach((s, i) => { has[s.id] = i < cur; });
   let btns = box.querySelectorAll("[data-step]");
   if (btns.length !== B3_STEPS.length){
     box.innerHTML = B3_STEPS.map(s => '<button type="button" role="tab" data-step="' + s.id + '" aria-selected="' + (s.id === B.step) + '"' +
@@ -602,6 +599,7 @@ function b3paintNav(){
     next.textContent = idx < B3_STEPS.length - 1 ? "Next: " + B3_STEPS[idx + 1].label + " →" : "Review →";
   }
   const sc = $("b3stepscroll"); const body = $("b3stepbody");
+  const vb = $("v-build"); if (vb) vb.classList.toggle("b3-review", B.step === "review");
   if (body) body.setAttribute("aria-label", B3_STEPS[idx].heading);
   if (sc && sc._b3step !== B.step){ sc.scrollTop = 0; sc._b3step = B.step; }
 }

@@ -8,6 +8,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="logo/favicon-32.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#132848">
+<meta name="build" content="21 Dec 2026, 10:48 am IST · build 20">
 <link rel="apple-touch-icon" sizes="180x180" href="logo/icon-180.png">
 <meta name="apple-mobile-web-app-title" content="MANGO'S">
 <title>MANGO'S — QR order (demo)</title>
@@ -233,12 +234,11 @@
   .poprow .nm{flex:1;font-weight:650}
   .poprow .ct{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
   .poprow .pr{font-weight:800;font-variant-numeric:tabular-nums;min-width:44px;text-align:right}
-  .toast{position:fixed;left:50%;bottom:88px;transform:translate(-50%,20px);background:#12263f;color:#fff;
+  .toast{position:fixed;left:50%;bottom:88px;transform:translate(-50%,0);background:#12263f;color:#fff;
          font-size:12px;font-weight:600;padding:10px 15px;border-radius:11px;opacity:0;pointer-events:none;
-         transition:all .22s;z-index:40;max-width:330px;text-align:center;line-height:1.4}
-  .toast.on{opacity:1;transform:translate(-50%,0)}
-  .toast.up{bottom:auto;top:14px;transform:translate(-50%,-20px)}
-  .toast.up.on{transform:translate(-50%,0)}
+         transition:opacity .22s ease;z-index:40;max-width:330px;text-align:center;line-height:1.4}
+  .toast.on{opacity:1}
+  .toast.up{bottom:auto;top:14px;transform:translate(-50%,0)}
   .spin{display:inline-block;width:12px;height:12px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;
         border-radius:50%;animation:sp .7s linear infinite;vertical-align:-1px;margin-right:6px}
   @keyframes sp{to{transform:rotate(360deg)}}
@@ -267,6 +267,11 @@
   .iline{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:13.5px;color:#12263f}
   .iline .ipr{font-variant-numeric:tabular-nums;font-weight:800;color:#12263f}
   .idet{font-size:11.5px;color:#6b7c8f;font-weight:600;padding-left:2px;line-height:1.5}
+  #v-order .citem{display:block}
+  .shoprow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:12.5px;color:#33475c}
+  .shoprow span{flex:1;min-width:0;line-height:1.35}
+  .shoprow span i{font-style:normal;color:var(--muted);font-size:11px}
+  .shoprow input{flex:0 0 auto;width:132px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;font-family:inherit;font-size:12.5px;color:var(--ink);background:#fff}
   .citem .iline{font-size:13px}
 
   .row .tile{width:46px;height:46px;flex:0 0 auto;border-radius:13px;overflow:hidden;box-shadow:0 1px 0 #efe6d4}
@@ -286,6 +291,7 @@
 @keyframes b3in{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
 #b3stagehost canvas{animation:b3in .5s ease-out both}
 </style>
+<script>try{var t=localStorage.getItem("mg_theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
 <link rel="stylesheet" href="studio.css">
 </head>
 <body>
@@ -302,10 +308,7 @@
         <span class="tag">Ice creams, waffles &amp; shakes</span>
       </div>
     </div>
-    <button class="own" id="ownBtn">OWNER</button>
     <button class="gear" id="gear" aria-label="Settings">&#9881;</button>
-    <p class="addr">#5, Deeksha Arcade, 2nd Cross, Chanukya Layout, Nagawara, Bengaluru 560045</p>
-    <span class="demobadge">Demo build by Darshan &middot; not MANGO'S official app</span>
   </header>
 
   <main id="main">
@@ -1216,11 +1219,34 @@ async function setStatus(id, status){
   loadOwner();
 }
 
+/* ================= theme ================= */
+function themeNow(){
+  const t = document.documentElement.getAttribute("data-theme");
+  return t === "dark" ? "dark" : "light";
+}
+function setTheme(t){
+  const v = t === "dark" ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", v);
+  store.set("mg_theme", v);
+  const m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.setAttribute("content", v === "dark" ? "#0e1720" : "#22303f");
+}
+
+/* the build number lives in one place only: the meta tag in <head> */
+function buildStamp(){
+  const m = document.querySelector('meta[name="build"]');
+  return m ? m.getAttribute("content") : "unknown";
+}
+
 /* ================= settings ================= */
 function openSettings(){
   const cfg = sbConfig();
   const demo = isDemo();
+  const th = themeNow();
   openSheet("Settings",
+    '<div class="setrow"><b>Counter screen (owner)</b><button class="btn sm" id="setOwner">Open</button></div>' +
+    '<div class="setrow"><b>Theme</b><span class="seg"><button id="thLight" class="' + (th === "light" ? "on" : "") + '">Light</button><button id="thDark" class="' + (th === "dark" ? "on" : "") + '">Dark</button></span></div>' +
+    '<div class="shopbox"><b>MANGO\'S</b><p>#5, Deeksha Arcade, 2nd Cross, Chanukya Layout, Nagawara, Bengaluru 560045</p><p>Demo build by Darshan &middot; not MANGO\'S official app</p><p class="bstamp">Build: ' + esc(buildStamp()) + '</p></div>' +
     '<div class="paybox" style="margin-bottom:12px"><b>Orders: ' + (demo ? "demo mode" : "connected to your Supabase project") + '</b><p>' +
       (demo ? "Orders are saved in this browser only, on this device. That is the default: the demo works the moment you open the link, with nothing to set up."
             : "Orders go to the Supabase table you set up, so the counter screen reads them from there.") + '</p></div>' +
@@ -1235,12 +1261,19 @@ function openSettings(){
       '<p class="sub">This key is public by design. Because the owner screen has to read orders with it, anyone who has this key can read the order list, and change a status. That is fine for a demo, not for a live shop.</p></div>' +
     '<p class="photonote">Item photos are sample images (Unsplash License), not Mango\'s own - they get replaced with the shop\'s own photos when they sign up. The 3D food uses sample textures (Pexels License).</p>' +
     '<div class="fld" style="margin-top:14px"><label>Model credits</label>' +
-      '<p class="sub">3D models used under CC BY 4.0 are credited here. Artist names go in as each model is added.</p>' +
-      '<p class="sub" id="modelCredits">Ice Cream Sundae by Discover, licensed CC BY 4.0. Source: sketchfab.com/3d-models/ice-cream-sundae-7fcd555c03de4411a83aa5685fac1b5b. Licence: creativecommons.org/licenses/by/4.0/. Modified: scene props removed, decimated, textures resized and repacked. Waffle and scoops are built in code from sample textures (Pexels License).</p></div>' +
+            '<p class="sub" id="modelCredits">All 3D in this demo is built in code from licensed stock photos (Pexels License): the waffle, the scoops, the sundae glass and the plate. No downloaded 3D model is used.</p></div>' +
     '<button class="btn ghost" id="resetBtn">Reset this demo (clears keys, cart and order on this device)</button>',
     '<button class="btn" id="saveSet">Save</button>' +
     '<button class="btn mango" id="testKey" style="margin-top:8px">Save &amp; test the Groq key</button>' +
     (demo ? '' : '<button class="btn ghost" id="demoBtn" style="margin-top:8px">Back to demo mode (keep orders on this device)</button>'));
+  $("setOwner").onclick = () => { closeSheet(); show("owner"); };
+  const pickTheme = (t) => {
+    setTheme(t);
+    $("thLight").classList.toggle("on", t === "light");
+    $("thDark").classList.toggle("on", t === "dark");
+  };
+  $("thLight").onclick = () => pickTheme("light");
+  $("thDark").onclick = () => pickTheme("dark");
   $("saveSet").onclick = () => {
     store.set("mg_groq_key", $("setKey").value.trim());
     store.set("mg_sb_url", $("setUrl").value.trim());
@@ -1492,7 +1525,7 @@ function boot(){
 
   document.querySelectorAll("nav button").forEach(b => b.onclick = () => show(b.dataset.v));
   $("gear").onclick = openSettings;
-  $("ownBtn").onclick = () => show("owner");
+  const ob = $("ownBtn"); if (ob) ob.onclick = () => show("owner");
   $("back").onclick = () => show("menu");
   $("startBtn").onclick = () => show("menu");
   $("buildBtn").onclick = () => show("build");

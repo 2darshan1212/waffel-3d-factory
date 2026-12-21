@@ -26,20 +26,20 @@
 .app.studio-wide header .tag,
 .app.studio-wide header .kn{display:none}
 .app.studio-wide header .brand{gap:9px;padding-right:78px}
-.app.studio-wide header .logo{width:34px;height:34px;flex-basis:34px}
-.app.studio-wide header .logo img{width:34px;height:34px}
+.app.studio-wide header .logo{width:38px;height:38px;flex:0 0 38px}
+.app.studio-wide header .logo img{width:38px;height:38px}
 .app.studio-wide header .who h1{font-size:16px;letter-spacing:1.2px;line-height:34px}
 .app.studio-wide .own,.app.studio-wide .gear{top:9px;width:30px;height:30px;font-size:12px}
 .app.studio-wide .own{right:48px;width:auto;min-width:46px;padding:0 8px;font-size:10.5px;letter-spacing:.35px}
 .app.studio-wide .gear{right:10px;font-size:12px}
 
 /* ---------- studio shell ---------- */
-#main.b3-open{overflow:hidden;padding-bottom:calc(54px + env(safe-area-inset-bottom))}
+#main.b3-open{overflow:hidden;padding-bottom:calc(62px + env(safe-area-inset-bottom))}
 #v-build{background:radial-gradient(ellipse at 20% 0%,#fffdf8 0%,#fff8ec 42%,#f7ebd9 100%);position:relative}
 #v-build.on{display:flex;flex-direction:column;height:100%;overflow:hidden;padding-bottom:0}
 #v-build [hidden]{display:none!important}
 
-.b3top{flex:0 0 auto;padding:11px 16px 8px;display:flex;flex-direction:column;gap:5px}
+.b3top{flex:0 0 auto;padding:8px 14px 5px;display:flex;flex-direction:column;gap:3px}
 .b3titlebar{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .b3titlewrap{min-width:0}
 .b3eyebrow{display:flex;align-items:center;gap:5px;font-size:8.5px;font-weight:900;letter-spacing:1.25px;
@@ -66,7 +66,7 @@
 /* ---------- 3D stage ---------- */
 /* The CSS backdrop stays see-through behind the transparent WebGL canvas, so the
    cream-to-mango glow, bokeh and brand watermark always fill the stage. */
-.b3stage{position:relative;flex:0 0 auto;height:clamp(228px,36vh,390px);margin:2px 12px 0;border-radius:26px;overflow:hidden;
+.b3stage{position:relative;flex:0 0 auto;height:clamp(172px,30vh,300px);margin:2px 12px 0;border-radius:24px;overflow:hidden;
   isolation:isolate;border:1px solid rgba(160,124,78,.22);
   background:
     radial-gradient(110% 82% at 50% 12%,#fffefb 0%,#fff8e9 30%,#ffeccb 56%,#ffe0ae 78%,#f8cf92 100%);
@@ -132,10 +132,11 @@
 .b3steps button .l{font-size:9.5px;font-weight:800;line-height:1.15;letter-spacing:.1px}
 .b3steps button.on{background:#172d47;color:#fff;box-shadow:0 4px 10px rgba(18,38,63,.2)}
 .b3steps button.on .n{color:#ffc94f;opacity:1}
-.b3steps button.has:not(.on):after{content:"";position:absolute;top:5px;right:7px;width:5px;height:5px;border-radius:50%;
-  background:#f5a623;box-shadow:0 0 0 2px #fffaf2}
+.b3steps button.has:not(.on):after{content:"\2713";position:absolute;top:2px;right:5px;font-size:8px;line-height:1;
+  font-weight:900;color:#2f9e6b;background:none;box-shadow:none}
+.b3steps button.on:after{display:none}
 .b3stepscroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
-  padding:12px 4px 10px 2px;scrollbar-width:thin;scrollbar-color:rgba(180,148,102,.55) transparent}
+  padding:12px 4px 18px 2px;scroll-padding-bottom:18px;scrollbar-width:thin;scrollbar-color:rgba(180,148,102,.55) transparent}
 .b3stepscroll::-webkit-scrollbar{width:4px}
 .b3stepscroll::-webkit-scrollbar-thumb{background:rgba(180,148,102,.45);border-radius:4px}
 .b3stepscroll::-webkit-scrollbar-track{background:transparent}
@@ -286,7 +287,7 @@
 .b3saveddel:active{transform:scale(.94)}
 
 /* ---------- step nav & sticky foot ---------- */
-.b3stepnav{flex:0 0 auto;display:flex;gap:8px;padding:6px 2px 6px}
+.b3stepnav{flex:0 0 auto;display:flex;gap:8px;padding:5px 2px 4px}
 .b3navbtn{flex:1;min-height:38px;border:1.5px solid #e5d5bd;border-radius:12px;background:#fffaf2;color:#52647a;
   font:850 11px/1 inherit;padding:10px 12px;cursor:pointer;transition:transform .14s ease,background .15s ease}
 .b3navbtn:active{transform:scale(.985)}
@@ -298,7 +299,7 @@
 .b3price{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.15}
 .b3plabel{font-size:8px;font-weight:900;letter-spacing:.9px;text-transform:uppercase;color:#a08a6d;margin-bottom:1px}
 #b3total{font-size:21px;font-weight:900;color:#152b44;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
-#b3line{font-size:9px;font-weight:700;color:#927d61;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+#b3line{font-size:9px;font-weight:700;color:#927d61;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;margin-top:1px;max-height:2.6em}
 .b3addbtn{flex:0 0 auto;border:0;border-radius:14px;padding:0 15px;min-height:47px;display:inline-flex;align-items:center;
   gap:7px;background:linear-gradient(135deg,#ffbe38,#ff9800);color:#3a2300;font:900 12px/1 inherit;cursor:pointer;
   box-shadow:0 6px 16px rgba(238,147,0,.32),inset 0 1px 0 rgba(255,255,255,.45);transition:transform .14s ease,box-shadow .15s ease}
@@ -311,9 +312,10 @@
   .b3eyebrow{font-size:8px;letter-spacing:1px}
   .b3switch button{padding:7px 9px;font-size:10px}
   .b3top{padding:9px 11px 6px}
-  .b3stage{height:clamp(214px,35vh,330px);margin-left:8px;margin-right:8px;border-radius:22px}
+  .b3stage{height:clamp(150px,27vh,255px);margin-left:8px;margin-right:8px;border-radius:20px}
   .b3panel{padding-left:10px;padding-right:10px}
-  .b3foot{margin-left:-10px;margin-right:-10px;padding-left:10px;padding-right:10px}
+  .b3foot{margin-left:0;margin-right:0;padding-left:14px;padding-right:14px}
+  .b3stepscroll{padding-bottom:22px}
   .b3tools{gap:4px;right:8px;top:8px}
   .b3tools button{width:31px;height:31px;border-radius:10px}
   .b3tools button[data-b3action="serve"]{padding:0 8px 0 6px;font-size:9px}
@@ -327,7 +329,7 @@
   .b3sub{font-size:9.5px}
 }
 @media(max-height:690px) and (max-width:899px){
-  .b3stage{height:clamp(205px,33vh,300px)}
+  .b3stage{height:clamp(140px,24vh,230px)}
   .b3sub{display:none}
   .b3top{padding-top:8px;padding-bottom:5px}
 }
@@ -356,4 +358,217 @@
   .b3basecard,.b3sizecard,.b3sauce,.b3topping,.b3actbtn,.b3navbtn,.b3addbtn,.b3slot{transition:none}
 }
 
+/* studio toast: sits over the header brand block (logo, shop name, tagline), which is
+   not tappable and is not what he is reading in the moment. It covers that block whole,
+   so no word is cut, and it stays clear of the gear, every other control and the 3D
+   stage. One line, fading in and out where it stands. */
+body:has(#main.b3-open) .toast,
+body:has(#main.b3-open) .toast.up{top:10px;bottom:auto;left:14px;right:auto;transform:none;
+  width:min(286px,calc(100% - 74px));height:55px;max-width:none;
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:650;padding:0 12px;border-radius:14px;line-height:1.25;
+  text-align:center;white-space:normal;opacity:0;transition:opacity .16s ease}
+body:has(#main.b3-open) .toast.on{opacity:1}
 
+/* one way to move between steps: the step bar. total bar only on Review. */
+.b3stepnav{display:none}
+#v-build .b3foot{display:none}
+#v-build.b3-review .b3foot{display:flex}
+
+/* the step bar must show the current step instantly: no fade between states */
+.b3steps button{transition:none}
+
+/* ========== compact header (phone) ========== */
+@media (max-width:899px){
+  header{padding:10px 14px 11px}
+  .brand{padding-right:48px;gap:10px}
+  .logo{width:40px;height:40px;flex:0 0 40px}
+  .logo img{width:40px;height:40px}
+  .who h1{font-size:18px;letter-spacing:1.4px}
+  .kn{font-size:10px;margin-bottom:0}
+  .tag{margin-top:4px;font-size:8.4px;padding:2px 6px}
+  .gear{top:10px;right:12px}
+}
+
+/* ========== settings rows ========== */
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.setrow b{font-size:13px}
+.seg{display:inline-flex;background:var(--cream);border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{border:0;background:transparent;font:700 12px/1 inherit;color:var(--muted);padding:8px 13px;border-radius:8px;cursor:pointer}
+.seg button.on{background:#1b3a5c;color:#fff}
+.shopbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin:12px 0}
+.shopbox b{font-size:12.5px}
+.shopbox p{margin:4px 0 0;font-size:11.5px;line-height:1.55;color:var(--muted)}
+
+/* ========== dark theme ========== */
+:root[data-theme="dark"]{
+  --cream:#0e1720;--card:#17222e;--ink:#e8eef5;--muted:#95a7b8;--line:#26323e;
+  --mango:#ffb020;--mango-dk:#ffc247;--green:#2ed39a;--red:#ff8a7a;--navy:#1b3a5c;--navy2:#24507a;
+  color-scheme:dark;
+}
+:root[data-theme="dark"] body{background:#080d13}
+:root[data-theme="dark"] .chips,
+:root[data-theme="dark"] .chip,
+:root[data-theme="dark"] .list,
+:root[data-theme="dark"] .aibtn,
+:root[data-theme="dark"] nav,
+:root[data-theme="dark"] .sheet,
+:root[data-theme="dark"] .sheet .foot,
+:root[data-theme="dark"] .citem,
+:root[data-theme="dark"] .bill,
+:root[data-theme="dark"] .ocard,
+:root[data-theme="dark"] .ownerbar,
+:root[data-theme="dark"] .pill,
+:root[data-theme="dark"] .qty button,
+:root[data-theme="dark"] .buildpromo{background:var(--card);border-color:var(--line);color:var(--ink)}
+:root[data-theme="dark"] .chips{border-bottom-color:var(--line)}
+:root[data-theme="dark"] .chip{color:var(--ink)}
+:root[data-theme="dark"] .row{border-bottom-color:#1e2833}
+:root[data-theme="dark"] .row:active{background:#1d2937}
+:root[data-theme="dark"] .cathead h3,
+:root[data-theme="dark"] .row .pr,
+:root[data-theme="dark"] .totline.big,
+:root[data-theme="dark"] .otok,
+:root[data-theme="dark"] .aiout .item,
+:root[data-theme="dark"] nav button.on{color:#ffd27a}
+:root[data-theme="dark"] nav button{color:#8fa2b3}
+:root[data-theme="dark"] .totline,
+:root[data-theme="dark"] .oitems{color:#c3d1de}
+:root[data-theme="dark"] .row .add{background:#22303c;color:#ffc247;border-color:#ffb020}
+:root[data-theme="dark"] .pill.on,
+:root[data-theme="dark"] .chip.on{background:#ffb020;color:#2a1a00;border-color:#ffb020}
+:root[data-theme="dark"] .btn:not(.mango):not(.ghost){background:#2b4a6a;color:#fff}
+:root[data-theme="dark"] .btn.mango{background:linear-gradient(135deg,#ffb020,#ff9500);color:#2a1a00}
+:root[data-theme="dark"] .btn.ghost{background:transparent;border:1.5px solid #4a6076;color:#e8eef5}
+:root[data-theme="dark"] .btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+:root[data-theme="dark"] .paybox{background:#2a2210;border-color:#4a3a12}
+:root[data-theme="dark"] .paybox b{color:#ffd27a}
+:root[data-theme="dark"] .paybox p{color:#d9c48c}
+:root[data-theme="dark"] .warn{background:#2a1512;border-color:#4a2620;color:#ffb3a3}
+:root[data-theme="dark"] .onote{background:#2a2210;color:#ffd27a}
+:root[data-theme="dark"] .oact.gray{background:#232e3a;color:#b9c8d6}
+:root[data-theme="dark"] .sheet .sh .x{background:#232e3a;color:#c9d7e4}
+:root[data-theme="dark"] .sheet .grab{background:#39485a}
+:root[data-theme="dark"] .toast{background:#e8eef5;color:#12263f}
+:root[data-theme="dark"] .live.demo{background:#2a2210;color:#ffd27a}
+:root[data-theme="dark"] .fld input,
+:root[data-theme="dark"] .fld select{color:var(--ink);background:#111a24;border-color:var(--line)}
+:root[data-theme="dark"] .seg{background:#111a24}
+:root[data-theme="dark"] .seg button.on{background:#ffb020;color:#2a1a00}
+:root[data-theme="dark"] .scanframe{background:#f6f2ea}
+/* 3D build screen */
+:root[data-theme="dark"] #v-build{background:radial-gradient(ellipse at 20% 0%,#131d28 0%,#0f1822 45%,#0b1219 100%)}
+:root[data-theme="dark"] .b3stage:before{background:radial-gradient(circle at 22% 16%,rgba(255,176,32,.18),transparent 62%),radial-gradient(circle at 78% 74%,rgba(23,195,162,.16),transparent 60%),linear-gradient(160deg,#111b26,#0b131b)}
+:root[data-theme="dark"] .b3stage:after{color:rgba(255,255,255,.05)}
+:root[data-theme="dark"] .b3panel{background:rgba(18,27,37,.92);border-color:#26323e}
+:root[data-theme="dark"] .b3steps{background:rgba(20,29,39,.9);border-color:#26323e}
+:root[data-theme="dark"] .b3steps button{color:#c9d7e4}
+:root[data-theme="dark"] .b3steps button.on{background:#ffb020;color:#2a1a00;box-shadow:0 4px 10px rgba(0,0,0,.35)}
+:root[data-theme="dark"] .b3basecard,
+:root[data-theme="dark"] .b3sizecard,
+:root[data-theme="dark"] .b3sauce,
+:root[data-theme="dark"] .b3topping,
+:root[data-theme="dark"] .b3flavor,
+:root[data-theme="dark"] .b3savedrow{background:#182430;color:#e7eef5;border-color:#2b3743;box-shadow:none}
+:root[data-theme="dark"] .b3basecard.on,
+:root[data-theme="dark"] .b3sizecard.on,
+:root[data-theme="dark"] .b3sauce.on,
+:root[data-theme="dark"] .b3topping.on{background:#243040;border-color:#ffb020;box-shadow:0 0 0 1px #ffb020}
+:root[data-theme="dark"] #v-build small{color:#93a5b6}
+:root[data-theme="dark"] #v-build .tx b,
+:root[data-theme="dark"] .b3stephead h4{color:#e7eef5}
+:root[data-theme="dark"] .b3stephead p,
+:root[data-theme="dark"] .b3eyebrow,
+:root[data-theme="dark"] .b3sect span{color:#93a5b6}
+:root[data-theme="dark"] .b3sect:after{background:linear-gradient(90deg,#2b3743,transparent)}
+:root[data-theme="dark"] .b3foot{background:rgba(18,27,37,.96);border-color:#26323e}
+:root[data-theme="dark"] #b3total{color:#fff}
+:root[data-theme="dark"] .b3tools button{background:rgba(20,29,39,.9);color:#e7eef5;border-color:#33414f}
+:root[data-theme="dark"] .b3tools button:hover{background:#22303c}
+:root[data-theme="dark"] .b3switch{background:#1b2734;border-color:#2b3743}
+:root[data-theme="dark"] .b3switch button{color:#b9c8d6}
+:root[data-theme="dark"] .b3switch button.on{background:#ffb020;color:#2a1a00}
+:root[data-theme="dark"] .b3hint{background:rgba(20,29,39,.86);color:#c9d7e4;border-color:#2b3743}
+:root[data-theme="dark"] .b3histbtn{background:#1b2734;color:#c9d7e4;border-color:#2b3743}
+:root[data-theme="dark"] .b3base{background:rgba(20,29,39,.88);color:#c9d7e4;border-color:#2b3743}
+:root[data-theme="dark"] .b3rline{border-bottom-color:#1e2833}
+:root[data-theme="dark"] .b3rline .rl{color:#e7eef5}
+:root[data-theme="dark"] .b3savedload{background:#182430;border-color:#2b3743;color:#e7eef5}
+/* dark theme: build screen text */
+:root[data-theme="dark"] #b3title{color:#e7eef5}
+:root[data-theme="dark"] .b3hint{color:#c9d7e4}
+:root[data-theme="dark"] .b3hint b{color:#fff}
+:root[data-theme="dark"] .b3nothree{color:#ffd27a;background:#2a2210;border-color:#4a3a12}
+:root[data-theme="dark"] .b3stephead h4{color:#e7eef5}
+:root[data-theme="dark"] .b3stephead p,
+:root[data-theme="dark"] .b3stepkicker,
+:root[data-theme="dark"] .b3sect span,
+:root[data-theme="dark"] .b3sub,
+:root[data-theme="dark"] .b3mininote,
+:root[data-theme="dark"] .b3slotinfo small,
+:root[data-theme="dark"] .b3maxmsg,
+:root[data-theme="dark"] .b3eyebrow{color:#a9bac9}
+:root[data-theme="dark"] .b3basecard .tx small,
+:root[data-theme="dark"] .b3sizecard .tx small,
+:root[data-theme="dark"] .b3sauce .tx small{color:#93a5b6}
+:root[data-theme="dark"] .b3basecard .tx b,
+:root[data-theme="dark"] .b3sizecard .tx b,
+:root[data-theme="dark"] .b3sauce .tx b,
+:root[data-theme="dark"] .b3flavor .fn,
+:root[data-theme="dark"] .b3slotinfo b{color:#e7eef5}
+:root[data-theme="dark"] .b3basecard.on .tx b,
+:root[data-theme="dark"] .b3sizecard.on .tx b,
+:root[data-theme="dark"] .b3sauce.on .tx b{color:#fff}
+:root[data-theme="dark"] .b3basecard.on .tx small,
+:root[data-theme="dark"] .b3sizecard.on .tx small,
+:root[data-theme="dark"] .b3sauce.on .tx small{color:#ffd27a}
+:root[data-theme="dark"] .b3histbtn{color:#c9d7e4}
+:root[data-theme="dark"] .b3base{color:#c9d7e4}
+:root[data-theme="dark"] .b3slot.empty{color:#7d8fa1}
+:root[data-theme="dark"] .b3stpbtn{color:#fff;background:#2b3743;border-color:#45586c}
+:root[data-theme="dark"] .b3stpbtn:disabled{opacity:.45}
+:root[data-theme="dark"] .b3flavor.has{color:#ffd27a}
+:root[data-theme="dark"] .b3rline .rl small,
+:root[data-theme="dark"] .b3plabel{color:#93a5b6}
+.bstamp{font-size:10.5px;color:var(--muted);margin-top:6px;letter-spacing:.2px}
+
+/* same header on the build screen as on the menu (phone) */
+@media (max-width:899px){
+  .app.studio-wide header{padding:10px 14px 11px}
+  .app.studio-wide header .brand{gap:10px;padding-right:48px}
+  .app.studio-wide header .kn{display:block;font-size:10px;margin-bottom:0}
+  .app.studio-wide header .tag{display:inline-block;margin-top:4px;font-size:8.4px;padding:2px 6px}
+  .app.studio-wide header .logo{width:40px;height:40px;flex:0 0 40px}
+  .app.studio-wide header .logo img{width:40px;height:40px}
+  .app.studio-wide header .who h1{font-size:18px;letter-spacing:1.4px;line-height:1.1}
+  .app.studio-wide .gear{top:10px;width:34px;height:34px;font-size:14px;right:12px}
+}
+/* dark theme: scoop slot card and its helper lines */
+:root[data-theme="dark"] .b3slots{background:#182430;border:1px solid #2b3743;border-radius:14px}
+:root[data-theme="dark"] .b3slotinfo b{color:#e7eef5}
+:root[data-theme="dark"] .b3slotinfo small,
+:root[data-theme="dark"] .b3maxmsg,
+:root[data-theme="dark"] .b3mininote{color:#a9bac9}
+/* step content must start below the sticky step bar, never under it */
+.b3stepscroll{scroll-padding-top:10px}
+.b3stepscroll > *:first-child{margin-top:0}
+
+/* dark: review step, action buttons, toast, demo note */
+:root[data-theme="dark"] .b3review{background:#121b25;border-color:#26323e;box-shadow:none}
+:root[data-theme="dark"] .b3rline .rp{color:#fff}
+:root[data-theme="dark"] .b3rline .rp.pending{background:#2a2210;color:#ffd27a}
+:root[data-theme="dark"] .b3actbtn{background:#182430;border-color:#2b3743;color:#e7eef5}
+:root[data-theme="dark"] .b3actbtn svg{color:#ffb020}
+:root[data-theme="dark"] .b3actbtn.warm{background:#2a2210;border-color:#4a3a12;color:#ffd27a}
+:root[data-theme="dark"] .b3actbtn:hover{background:#22303c}
+:root[data-theme="dark"] .toast{background:#1b2734;color:#e7eef5;border:1px solid #2b3743}
+:root[data-theme="dark"] .b3steps button.on .n{color:#6b4200}
+:root[data-theme="dark"] input[type="number"]{background:#182430;color:#e7eef5;border-color:#2b3743}
+:root[data-theme="dark"] .statusnote[style]{background:#2a2210!important;color:#ffd27a!important;border:1px solid #4a3a12}
+:root[data-theme="dark"] .b3steps button.has:not(.on):after{color:#57d39b}
+
+/* dark: scoop slot chips keep their flavour colour */
+:root[data-theme="dark"] .b3slot{background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.55),transparent 46%),var(--sc,#ffd27a);border-color:#0f1720;box-shadow:0 3px 8px rgba(0,0,0,.45),inset 0 -5px 9px rgba(0,0,0,.22)}
+:root[data-theme="dark"] .b3slot.empty{background:#141e29;border:1.5px dashed #2b3743;color:#7d8fa1;box-shadow:none}
+:root[data-theme="dark"] .b3flavor .fp{color:#dbe6f0}
+:root[data-theme="dark"] .b3flavor .cnt{color:#e7eef5}
