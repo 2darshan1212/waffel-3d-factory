@@ -48,3 +48,9 @@ The scene combines the project's existing 3D assets with procedural Three.js geo
 - Sauce colour and topping choices visibly affect the sundae.
 - Expanded garnish choices: fresh strawberry, mango cubes, blueberry, marshmallows, caramel pearls and pecan praline.
 - Scoops can be tapped in the 3D scene to remove them; price and cart customisation data remain connected to the same builder state.
+
+
+## Two versions kept here
+
+- `index.html` — the build currently in this repository, the ChatGPT version described above.
+- `index-chatgpt-version.html` — an exact copy of that same file, added on 20 December 2026 so it survives whichever version is chosen later. Its bytes are identical to the `index.html` above at the time of copying.

@@ -171,6 +171,8 @@
   .citem{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--line);
          border-radius:13px;padding:11px 12px;margin-bottom:9px}
   .citem .nm{flex:1;font-size:13px;font-weight:650;line-height:1.35}
+  .citem .ilwrap{flex:1 1 auto;min-width:0}
+  .citem .ilwrap .iline{display:flex;justify-content:space-between;gap:8px}
   .citem .op{display:block;font-size:10.5px;color:var(--muted);margin-top:3px;line-height:1.4}
   .citem .pr{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
   .citem .qty{margin-top:7px;gap:8px}
@@ -281,6 +283,8 @@
   .catbanner img{width:100%;height:100%;object-fit:cover;object-position:center 45%;display:block}
   .catbanner .cbcap{position:absolute;left:10px;bottom:8px;font-size:10.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.55)}
   .catart svg{width:100%;height:100%;display:block}
+@keyframes b3in{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+#b3stagehost canvas{animation:b3in .5s ease-out both}
 </style>
 <link rel="stylesheet" href="studio.css">
 </head>
@@ -1094,7 +1098,9 @@ function itemLineHTML(i, opts){
     if (sub) out += '<div class="idet">' + esc(sub) + '</div>';
   }
   if (i.note) out += '<div class="idet">Note: ' + esc(i.note) + '</div>';
-  return out;
+  /* the card is a flex row, so every line has to sit inside one column or they
+     run across the card side by side and overflow */
+  return '<div class="ilwrap">' + out + '</div>';
 }
 
 function ownerCards(rows){
@@ -1138,7 +1144,10 @@ function renderOwner(){
     '<div class="pad" style="padding:0 14px 22px" id="shopPrices">' +
       '<div class="optlabel" style="padding-left:0">Prices the shop sets</div>' +
       '<p class="sub" style="margin:0 0 10px">Sauces, toppings and half size are not printed on the boards, so they have no price here. Fill them in and the app uses them everywhere - the customiser, the cart and the bill. Leave one blank and it keeps saying "shop sets this price".</p>' +
-      '<div id="shopPriceRows"></div></div>';
+      '<div id="shopPriceRows"></div>' +
+      '<div class="optlabel" style="padding-left:0;margin-top:18px">Extras you can switch on</div>' +
+      '<p class="sub" style="margin:0 0 10px">These are not on your printed boards. They stay hidden from customers until you switch them on here, and they carry no price until you set one above.</p>' +
+      '<div id="extraRows"></div></div>';
   $("ownSet").onclick = openSettings;
   paintShopPrices();
   loadOwner();
@@ -1156,6 +1165,16 @@ function paintShopPrices(){
       '<input type="number" min="0" step="1" inputmode="numeric" data-pk="' + r[0] + '" data-pn="' + esc(r[1]) + '"' +
       ' placeholder="shop sets this" value="' + (v === null ? "" : v) + '"></div>';
   }).join("");
+  const eb = $("extraRows");
+  if (eb){
+    eb.innerHTML = EXTRA_TOPPINGS.map(n =>
+      '<label class="shoprow" style="cursor:pointer"><span>' + esc(n) + ' <i>extra</i></span>' +
+      '<input type="checkbox" data-extra="' + esc(n) + '"' + (extraOn(n) ? " checked" : "") +
+      ' style="flex:0 0 auto;width:22px;height:22px;accent-color:#f0a02a"></label>').join("");
+    eb.querySelectorAll("input[data-extra]").forEach(cb => {
+      cb.onchange = () => { setExtraOn(cb.dataset.extra, cb.checked); toast(cb.checked ? "Switched on" : "Hidden again"); };
+    });
+  }
   box.querySelectorAll("input[data-pk]").forEach(inp => {
     inp.onchange = () => {
       const raw = inp.value.trim();
@@ -1349,6 +1368,23 @@ const AI_SYSTEM = "You help a customer choose at MANGO'S, an ice cream, waffle a
   "Never call something a bestseller or say it is popular: you do not know the shop's sales. " +
   "Do not talk about health, allergies or medicine beyond what the menu says.\n\nMENU\n" + menuForPrompt();
 
+/* Third guard: the helper may only quote a price the shop actually charges.
+   Any rupee figure that is not a real menu price is dropped from the answer. */
+function realPriceSet(){
+  const set = {};
+  MENU.forEach(c => c.groups.forEach(g => g.items.forEach(it => {
+    set[it[1]] = 1;
+    (it[2] || []).forEach(o => { if (o && o[1]) set[o[1]] = 1; });
+  })));
+  return set;
+}
+function guardPrices(text){
+  const ok = realPriceSet();
+  let s = String(text == null ? "" : text).replace(/(?:\u20B9|Rs\.?\s*)(\d{2,4})/gi, (m, n) => ok[Number(n)] ? m : "the menu price");
+  s = s.replace(/\b([Tt]he)\s+the menu price/g, "$1 menu price");
+  return s.replace(/\s{2,}/g, " ").trim();
+}
+
 function matchMenu(text){
   const t = String(text).toLowerCase();
   const hits = [];
@@ -1393,13 +1429,14 @@ function openAIChoose(){
     const r = await streamGroq(d.model, [
       { role:"system", content:AI_SYSTEM },
       { role:"user", content:"I am at the counter. " + ask }
-    ], txt => { out.textContent = txt; });
+    ], txt => { out.textContent = guardPrices(txt); });
     if (r.error){ out.innerHTML = '<p class="errline">' + esc(r.error.text) + '</p>'; return; }
-    const hits = matchMenu(r.text);
+    const safe = guardPrices(r.text);
+    const hits = matchMenu(safe);
     if (!hits.length){
-      out.innerHTML = esc(r.text) + '<p class="errline">None of that matches an item on the board, so treat it as an idea, not an order. The menu above is the only thing you can actually order.</p>';
+      out.innerHTML = esc(safe) + '<p class="errline">None of that matches an item on the board, so treat it as an idea, not an order. The menu above is the only thing you can actually order.</p>';
     } else {
-      out.innerHTML = esc(r.text) + '<p class="okline">On the menu: ' + hits.map(h => esc(h.n) + " " + money0(h.p)).join(" &middot; ") + '</p>';
+      out.innerHTML = esc(safe) + '<p class="okline">On the menu: ' + hits.map(h => esc(h.n) + " " + money0(h.p)).join(" &middot; ") + '</p>';
     }
   };
 }

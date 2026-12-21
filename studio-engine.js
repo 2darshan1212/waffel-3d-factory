@@ -779,11 +779,30 @@ function b3serve(){
   const hint = $("b3hint");
   if (hint) hint.classList.add("quiet");
 }
+function b3cycleView(){
+  if (!b3) return null;
+  const views = [
+    { rx:0.16, zoom:1.00, label:"Classic view" },
+    { rx:0.44, zoom:1.16, label:"Closer look" },
+    { rx:0.04, zoom:0.92, label:"Low angle" }
+  ];
+  b3.viewIdx = ((b3.viewIdx || 0) + 1) % views.length;
+  const v = views[b3.viewIdx];
+  b3.rx = v.rx; b3.zoom = v.zoom; b3.vel = 0; b3.ry = (b3.ry || 0) + 0.5;
+  const btn = document.querySelector('#v-build [data-b3action="view"]');
+  if (btn){
+    btn.title = "Camera angle " + (b3.viewIdx + 1) + " of 3 \u00b7 " + v.label;
+    btn.setAttribute("aria-label", btn.title);
+  }
+  return v;
+}
 function b3resetView(){
   if (!b3) return;
-  b3.ry = 0.42; b3.rx = 0.16; b3.zoom = 1; b3.vel = 0; b3.serveT = 1;
+  b3.ry = 0.42; b3.rx = 0.16; b3.zoom = 1; b3.vel = 0; b3.serveT = 1; b3.viewIdx = 0;
   b3.group.position.y = 0;
   if (b3.root) b3.root.position.y = 0;
+  const vb = document.querySelector('#v-build [data-b3action="view"]');
+  if (vb){ vb.title = "Camera angle 1 of 3 \u00b7 Classic view"; vb.setAttribute("aria-label", vb.title); }
   b3applyCam(true);
 }
 
@@ -1121,7 +1140,7 @@ function b3bindCanvas(canvas){
     try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
     if (b3.pointers.size === 1){
       b3.drag = true; b3.moved = 0; b3.lx = e.clientX; b3.ly = e.clientY; b3.vel = 0;
-      b3.downTime = performance.now(); b3.wasPinch = false;
+      b3.downTime = performance.now(); b3.moveT = 0; b3.wasPinch = false;
       canvas.style.cursor = "grabbing";
     } else {
       b3.drag = false; b3.wasPinch = true; b3.pinchDist = b3pinchDist();
@@ -1153,8 +1172,11 @@ function b3bindCanvas(canvas){
     }
     const dx = e.clientX - b3.lx, dy = e.clientY - b3.ly;
     b3.moved += Math.abs(dx) + Math.abs(dy);
-    b3.vel = dx * 0.0082;
-    b3.ry += b3.vel;
+    b3.ry += dx * 0.0082;
+    const nowMs = performance.now();
+    const gap = Math.max(8, Math.min(120, nowMs - (b3.moveT || nowMs - 16))) / 1000;
+    b3.moveT = nowMs;
+    b3.vel = Math.max(-9, Math.min(9, (dx * 0.0082) / gap));
     b3.rx = Math.max(-0.32, Math.min(0.82, b3.rx + dy * 0.0052));
     b3.lx = e.clientX; b3.ly = e.clientY;
   });
@@ -1294,12 +1316,11 @@ function b3loop(now){
   b3lastT = t;
   if (!(dt > 0)) dt = 0.016;
   dt = Math.min(0.05, dt);
-  const f = dt * 60;
   const g = b3.group;
   if (!b3.drag){
-    if (Math.abs(b3.vel || 0) > 0.0006){
-      b3.ry += b3.vel * f;
-      b3.vel *= Math.exp(-3.7 * dt);
+    if (Math.abs(b3.vel || 0) > 0.006){
+      b3.ry += b3.vel * dt;
+      b3.vel *= Math.exp(-9 * dt);
     } else {
       b3.vel = 0;
       if (b3.autoSpin && b3.serveT >= 1) b3.ry += 0.2 * dt;
@@ -1603,6 +1624,7 @@ function b3handleAction(kind){
     return;
   }
   if (kind === "serve"){ b3serve(); return; }
+  if (kind === "view"){ const v = b3cycleView(); if (v) toast("Camera angle " + ((b3.viewIdx || 0) + 1) + " of 3 \u00b7 " + v.label); return; }
   if (kind === "reset"){ b3resetView(); toast("Camera reset"); return; }
   if (kind === "photo"){ b3photo(); return; }
   if (kind === "surprise"){ b3surprise(); return; }
@@ -1618,7 +1640,7 @@ function b3surprise(){
   const scoops = [];
   for (let i = 0; i < count; i++) scoops.push(SCOOPS[Math.floor(Math.random() * SCOOPS.length)][0]);
   const sauce = Math.random() < 0.8 ? SAUCES[Math.floor(Math.random() * SAUCES.length)][0] : "";
-  const pool = TOPPINGS.slice();
+  const pool = TOPPINGS.filter(extraOn);
   for (let i = pool.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
   const toppings = pool.slice(0, 2 + Math.floor(Math.random() * 3));
   const size = Math.random() < 0.26 ? "Half" : "Full";

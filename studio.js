@@ -21,6 +21,13 @@ const BUILD_BASES = {
 const SAUCES = [["Chocolate",0x3f1d12],["White chocolate",0xf3e6cf],["Caramel",0xb5711f],["Strawberry",0xd23a5a]];
 const TOPPINGS = ["Sprinkles","Chocolate chips","Crushed nuts","Wafer roll","Brownie bits","Biscoff crumb","Cherry","Whipped cream","Honey drizzle","Choco sticks","Fresh strawberry","Mango cubes","Blueberry","Mini marshmallows","Caramel pearls","Pecan praline"];
 const SIZES = ["Half","Full"];
+/* Toppings that are not on the printed boards. They stay out of the customiser
+   until the shop switches them on in the owner screen. */
+const EXTRA_TOPPINGS = ["Fresh strawberry","Mango cubes","Blueberry","Mini marshmallows","Caramel pearls","Pecan praline"];
+const EXTRA_PK = "mg_extra_on";
+function extrasOn(){ try{ return JSON.parse(localStorage.getItem(EXTRA_PK) || "{}") || {}; }catch(e){ return {}; } }
+function extraOn(name){ return EXTRA_TOPPINGS.indexOf(name) < 0 ? true : !!extrasOn()[name]; }
+function setExtraOn(name, val){ const o = extrasOn(); if (val) o[name] = true; else delete o[name]; localStorage.setItem(EXTRA_PK, JSON.stringify(o)); }
 const SHOP_PK = "mg_shop_prices";
 const B3_DRAFT_PK = "mg_build_draft_v2";
 const B3_SAVED_PK = "mg_saved_builds_v2";
@@ -255,10 +262,30 @@ const B3_ICON = {
   reset:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v5h5"/><circle cx="12" cy="12" r="2.2"/></svg>',
   photo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.2-2h5.4l1.2 2h1.6A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.2"/></svg>',
   check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg>',
+  view:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>',
   dice:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="15" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="9" r="1.2" fill="currentColor" stroke="none"/><circle cx="9" cy="15" r="1.2" fill="currentColor" stroke="none"/></svg>',
   heart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 20s-7-4.35-7-9.5A4.1 4.1 0 0 1 12 7.6 4.1 4.1 0 0 1 19 10.5C19 15.65 12 20 12 20z"/></svg>',
   link:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
   bag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5.5 8h13l-1 11.2a1.6 1.6 0 0 1-1.6 1.4H8.1a1.6 1.6 0 0 1-1.6-1.4z"/><path d="M9 8V6.3a3 3 0 0 1 6 0V8"/></svg>'
+};
+
+/* Test hooks: set or read the customiser state in one call. */
+window.mgSetBuild = function(patch, skipRender){
+  const next = Object.assign({}, B, patch || {});
+  const n = b3normalise(next);
+  n.step = b3stepValid(next.step);
+  Object.assign(B, n);
+  const el = document.getElementById("v-build");
+  const shown = el && el.offsetParent !== null;
+  if (!skipRender && shown) renderBuild();
+  return JSON.parse(JSON.stringify(B));
+};
+window.mgGetBuild = function(){ return JSON.parse(JSON.stringify(B)); };
+window.mgInfo = function(){
+  if (!b3) return { noB3:true };
+  const names = [];
+  b3.group.traverse(o => { if (o.isMesh && o.visible) names.push(o.name || o.type); });
+  return { kids:b3.group.children.length, meshes:names.slice(0, 25), scoopMeshes:b3.scoopMeshes.length, slots:(b3.slots || []).filter(Boolean).length, pops:b3.pops.length };
 };
 
 function buildSkeleton(){
@@ -279,6 +306,7 @@ function buildSkeleton(){
       '<div class="b3tools" role="toolbar" aria-label="3D view controls">' +
         '<button type="button" data-b3action="spin" aria-pressed="true" aria-label="Pause auto-spin" title="Pause auto-spin">' + B3_ICON.pause + '</button>' +
         '<button type="button" data-b3action="serve" aria-label="Present your dessert" title="Present your dessert">' + B3_ICON.serve + '<span>Serve</span></button>' +
+        '<button type="button" data-b3action="view" aria-label="Change camera angle" title="Camera angle 1 of 3">' + B3_ICON.view + '</button>' +
         '<button type="button" data-b3action="reset" aria-label="Reset camera view" title="Reset view">' + B3_ICON.reset + '</button>' +
         '<button type="button" data-b3action="photo" aria-label="Save a photo of your build" title="Save photo">' + B3_ICON.photo + '</button></div>' +
       '<div class="b3hint" id="b3hint"><b>Drag</b> to spin · <b>Pinch</b> to zoom · <b>Tap a scoop</b> to remove</div>' +
@@ -451,8 +479,10 @@ function b3stepSauceHTML(){
 function b3stepToppingsHTML(){
   let html = b3stepHead("toppings", "Tap to add or remove. Everything you pick is placed in 3D and listed in your review.");
   TOPPING_GROUPS.forEach(g => {
+    const items = g.items.filter(extraOn);
+    if (!items.length) return;
     html += '<div class="b3topgroup"><p class="b3toplabel">' + esc(g.label) + '</p><div class="b3tops">';
-    g.items.forEach(n => {
+    items.forEach(n => {
       const on = B.toppings.includes(n);
       const col = TOPPING_COLORS[n] || "#d9b382";
       html += '<button type="button" class="b3topping' + (on ? " on" : "") + '" data-topping="' + esc(n) + '" aria-pressed="' + on + '">' +
