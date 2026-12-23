@@ -4,11 +4,42 @@ let b3envCache = null;
 function b3env(THREE, renderer){
   if (b3envCache) return b3envCache;
   try{
+    /* A tiny custom "cafe studio" rendered into a PMREM cube map: a big warm
+       overhead softbox, a cool window panel, a warm bounce card and a thin rim
+       strip. Real food photography lighting gives glossy sauces, glass and
+       ceramic believable highlights instead of a flat neutral room. */
     const pm = new THREE.PMREMGenerator(renderer);
     pm.compileEquirectangularShader();
-    const room = new THREE.RoomEnvironment();
-    const rt = pm.fromScene(room, 0.04);
+    const env = new THREE.Scene();
+    const shell = new THREE.Mesh(new THREE.BoxGeometry(34, 24, 34),
+      new THREE.MeshBasicMaterial({ color:0x2a1c11, side:THREE.BackSide }));
+    env.add(shell);
+    const panel = (w, h, r, g, b, x, y, z, look) => {
+      const col = new THREE.Color(r, g, b);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
+        new THREE.MeshBasicMaterial({ color:col, side:THREE.DoubleSide }));
+      m.position.set(x, y, z);
+      m.lookAt(look ? look[0] : 0, look ? look[1] : 0, look ? look[2] : 0);
+      env.add(m);
+    };
+    /* warm overhead key softbox */
+    panel(11, 8, 10.5, 8.8, 6.8, 0.6, 9.5, 1.5);
+    /* cool daylight window from the left */
+    panel(5.5, 9, 4.4, 5.3, 6.4, -10, 4.5, 6.5);
+    /* golden bounce card on the right / back */
+    panel(9, 6, 5.2, 3.4, 1.75, 10, 3.6, -4);
+    /* thin bright strip behind: crisp rim speculars on glass and sauce */
+    panel(10, 0.8, 7.6, 6.8, 5.8, 0, 6.4, -10);
+    /* soft front fill so faces towards the camera never fall flat */
+    panel(7, 5, 2.6, 2.3, 2.0, 1.5, 3.0, 11);
+    /* warm table bounce from below */
+    panel(16, 16, 1.5, 1.02, 0.62, 0, -7, 0, [0, 0, 0]);
+    const rt = pm.fromScene(env, 0.035);
     pm.dispose();
+    env.traverse(o => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) o.material.dispose();
+    });
     b3envCache = rt.texture;
     return b3envCache;
   }catch(err){ return null; }
@@ -83,17 +114,91 @@ function b3t(key, opt){
   b3tCache[ck] = t;
   return t;
 }
-/* ice cream: one real close-up photo of creamy ice cream, tinted per flavour */
-function b3scoopMat(THREE, hex){
-  /* matte, waxy ice cream: no clearcoat, no sheen, very rough */
-  const m = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(hex), roughness: 0.95, metalness: 0.0,
-    envMapIntensity: 0.25, vertexColors: true
+/* ice cream: one real close-up photo of creamy ice cream, tinted per flavour.
+   Physical material with a soft sheen gives the creamy rim-light and matte
+   frosty finish of freshly scooped ice cream instead of chalky plastic. */
+/* fine churned crumb grain: tileable canvas bump so the scoops show frosty
+   curd lumps and tiny frozen-crystal pores over the sculpted folds */
+let b3scoopBumpCache = null;
+function b3scoopBumpTex(THREE){
+  if (b3scoopBumpCache) return b3scoopBumpCache;
+  const N = 256, c = document.createElement("canvas"); c.width = c.height = N;
+  const x = c.getContext("2d");
+  x.fillStyle = "#808080"; x.fillRect(0, 0, N, N);
+  const rnd = i => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+  const dot = (px, py, rad, g, a) => {
+    for (const dx of [-N, 0, N]) for (const dy of [-N, 0, N]){
+      const cx = px + dx, cy = py + dy;
+      if (cx + rad < 0 || cx - rad > N || cy + rad < 0 || cy - rad > N) continue;
+      const gr = x.createRadialGradient(cx, cy, 0, cx, cy, rad);
+      gr.addColorStop(0, "rgba(" + g + "," + g + "," + g + "," + a + ")");
+      gr.addColorStop(1, "rgba(" + g + "," + g + "," + g + ",0)");
+      x.fillStyle = gr; x.beginPath(); x.arc(cx, cy, rad, 0, 7); x.fill();
+    }
+  };
+  /* creamy curd lumps: soft bright domes with a darker crease beside them */
+  for (let i = 0; i < 150; i++){
+    const px = rnd(i * 2.17 + 1) * N, py = rnd(i * 3.31 + 2) * N;
+    const rad = 5 + rnd(i * 1.7 + 3) * 11;
+    const g = Math.round(196 + rnd(i * 4.1 + 5) * 52);
+    dot(px, py, rad, g, 0.30);
+    dot(px + rad * 0.85, py + rad * 0.55, rad * 0.55, 60, 0.16);
+  }
+  /* fine frost / crumb grain and tiny air pores */
+  for (let i = 0; i < 950; i++){
+    const px = rnd(i * 1.41 + 11) * N, py = rnd(i * 2.63 + 17) * N;
+    const rad = 1.0 + rnd(i * 3.7 + 7) * 2.6;
+    const k = i % 3;
+    dot(px, py, rad, k === 0 ? 235 : k === 1 ? 92 : 160, k === 0 ? 0.34 : 0.26);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(7.5, 7.5);
+  t.anisotropy = 4;
+  b3scoopBumpCache = t;
+  return t;
+}
+function b3scoopMat(THREE, hex, name){
+  const base = new THREE.Color(hex);
+  /* the ice-cream photo is a pale mid-grey detail map: the flavour tint is
+     raised above it and pushed toward each flavour's real dairy colour (warm
+     vanilla cream, deep strawberry rose, rich milk chocolate) instead of
+     washing every flavour out to pastel chalk */
+  const nm = String(name || "");
+  let mul = [1.06, 1.0, 0.94];
+  if (/vanilla/i.test(nm)) mul = [0.97, 0.88, 0.62];
+  else if (/malai/i.test(nm)) mul = [0.98, 0.90, 0.66];
+  else if (/strawberry/i.test(nm)) mul = [0.90, 0.36, 0.42];
+  else if (/chocolate/i.test(nm)) mul = [1.42, 1.04, 0.84];
+  else if (/mango/i.test(nm)) mul = [1.02, 0.98, 0.86];
+  else if (/butterscotch/i.test(nm)) mul = [1.06, 0.92, 0.80];
+  else if (/currant/i.test(nm)) mul = [1.06, 0.92, 1.08];
+  else if (/pista|pistachio/i.test(nm)) mul = [0.96, 1.0, 0.84];
+  else if (/fig|honey/i.test(nm)) mul = [1.06, 0.96, 0.80];
+  else if (/kesar/i.test(nm)) mul = [1.04, 0.96, 0.72];
+  const tint = base.clone().setRGB(base.r * mul[0], base.g * mul[1], base.b * mul[2]);
+  const lum = base.r * 0.3 + base.g * 0.59 + base.b * 0.11;
+  const light = Math.max(0, Math.min(1, (lum - 0.04) / 0.62));
+  /* keep the studio's softboxes from turning pale flavours into chalk:
+     a modest sheen tinted with the flavour itself, and only a little wet
+     clearcoat; the photo normal + crumb bump give the frosty surface detail */
+  const m = new THREE.MeshPhysicalMaterial({
+    color: tint, roughness: 0.60 - 0.05 * light, metalness: 0.0,
+    envMapIntensity: 0.46 + 0.10 * light, vertexColors: true,
+    sheen: 0.22, sheenRoughness: 0.44,
+    sheenColor: base.clone().lerp(new THREE.Color(0xfff2dc), 0.12),
+    clearcoat: 0.06 + 0.05 * light, clearcoatRoughness: 0.34,
+    specularIntensity: 0.80, ior: 1.38
   });
-  const c = b3t("scoop-c", {srgb:true, rep:2.1});
+  m.normalScale = new THREE.Vector2(1.3, 1.3);
+  const c = b3t("scoop-c", {srgb:true, rep:1.9});
   if (c) m.map = c;
-  const n = b3t("scoop-n", {rep:2.1}); if (n){ m.normalMap = n; m.normalScale = new THREE.Vector2(0.35, 0.35); }
-  const r = b3t("scoop-r", {rep:2.1}); if (r) m.roughnessMap = r;
+  const n = b3t("scoop-n", {rep:1.9}); if (n) m.normalMap = n;
+  /* the macro swells stay in the normal map; roughness follows the photo's
+     glossy churn streaks; the bump slot carries the fine frosty crumb grain */
+  const r = b3t("scoop-r", {rep:1.9});
+  if (r) m.roughnessMap = r;
+  m.bumpMap = b3scoopBumpTex(THREE); m.bumpScale = 1.25;
   return m;
 }
 
@@ -162,36 +267,63 @@ function b3scoopGeo(THREE, seed, sharp){
   const k = "s" + seed + (sharp ? "x" : "");
   if (b3scoopCache[k]) return b3scoopCache[k];
   const R = 0.52;
-  const g = new THREE.SphereGeometry(R, 48, 32);
+  const g = new THREE.SphereGeometry(R, 104, 72);
+  /* put the sphere's UV poles on the sides: the photo maps then lie flat
+     across the top of the scoop instead of pinching toward a point there */
+  g.rotateZ(Math.PI / 2); g.rotateY(seed * 1.3);
   const p = g.attributes.position;
   const cols = new Float32Array(p.count * 3);
   const v = new THREE.Vector3();
   const sd = Math.round(seed * 977) + 13;
+  /* each scoop gets its own tilted sweep axis, so the folded ribbons roll
+     diagonally around the ball and never converge into a pinched top */
+  const tiltA = 0.30 + 0.20 * Math.sin(seed * 2.3 + 0.4);
+  const tiltB = seed * 1.9 + 0.7;
+  const AX = Math.sin(tiltA) * Math.cos(tiltB), AY = Math.cos(tiltA), AZ = Math.sin(tiltA) * Math.sin(tiltB);
+  const E1X = -Math.sin(tiltB), E1Y = 0, E1Z = Math.cos(tiltB);
+  const E2X = AY * E1Z, E2Y = AZ * E1X - AX * E1Z, E2Z = -AY * E1X;
   for (let i = 0; i < p.count; i++){
     v.fromBufferAttribute(p, i);
     const nx = v.x / R, ny = v.y / R, nz = v.z / R;
-    /* ridged noise: sharp folds and torn edges, not soft lumps */
-    const r1 = 1 - Math.abs(b3vnoise(nx * 9, ny * 9, nz * 9, sd + 7));
-    const r2 = 1 - Math.abs(b3vnoise(nx * 20, ny * 20, nz * 20, sd + 19));
-    let d = 0.095 * (r1 - 0.55) + 0.048 * (r2 - 0.55);
-    if (sharp){
-      const r3 = 1 - Math.abs(b3vnoise(nx * 32, ny * 32, nz * 32, sd + 53));
-      d += 0.040 * (r3 - 0.55);
-    }
-    /* fine grain everywhere: breaks the cloth look without touching the silhouette */
-    d += 0.006 * b3vnoise(nx * 45, ny * 45, nz * 45, sd + 61);
-    /* the sweep of the scoop: ridges wrapping around the ball with a slight twist */
-    const az = Math.atan2(nz, nx);
-    const sweep = Math.sin(az * 3.1 + ny * 2.4 + seed * 0.7) * (0.55 + 0.45 * b3vnoise(nx * 4.2, ny * 4.2, nz * 4.2, sd + 41));
-    d += 0.012 * sweep;
-    /* barely any low-frequency lobe: just enough that it is not a perfect ball */
-    d += 0.010 * b3vnoise(nx * 1.35 + 3.1, ny * 1.35 - 1.7, nz * 1.35 + 0.6, sd + 31);
-    /* the pulled-away crest of a real scoop */
-    const dx = nx - 0.22, dz = nz + 0.16, dy = ny - 0.84;
-    d += 0.010 * Math.exp(-(dx * dx + dz * dz + dy * dy) * 6.0);
-    d = Math.max(-0.10, Math.min(0.10, d));
+    /* hand-packed low-frequency wobble */
+    const l1 = b3vnoise(nx * 1.55 + seed * 3.7, ny * 1.55 - seed * 1.3, nz * 1.55 + seed * 2.1, sd + 5);
+    const l2 = b3vnoise(nx * 3.05 - seed * 1.1, ny * 3.05 + 2.4, nz * 3.05 + seed, sd + 9);
+    const w1 = b3vnoise(nx * 4.4 + 1.3, ny * 4.4 - 0.7, nz * 4.4 + seed, sd + 17);
+    /* torn churned ridges at three scales (ridged noise = sharp crests) */
+    const r1 = 1 - Math.abs(b3vnoise(nx * 5.4 + 0.5 * w1, ny * 5.4 - 0.45 * w1, nz * 5.4 + 0.55 * w1, sd + 23));
+    const r2 = 1 - Math.abs(b3vnoise(nx * 10.8 + 0.5 * l2, ny * 10.8 - 0.3 * w1, nz * 10.8 + 0.4 * l2, sd + 29));
+    const r3 = 1 - Math.abs(b3vnoise(nx * 21.0, ny * 21.0, nz * 21.0, sd + 37));
+    /* squared ridges keep narrow torn crests with broad hollows between them */
+    const c1 = r1 * r1, c2 = r2 * r2, c3 = r3 * r3;
+    /* sweep coordinates: u along the tilted axis, phi around it */
+    const u = nx * AX + ny * AY + nz * AZ;
+    const rho = Math.sqrt(Math.max(0, 1 - u * u));
+    const phi = Math.atan2(nx * E2X + ny * E2Y + nz * E2Z, nx * E1X + ny * E1Y + nz * E1Z);
+    /* layered ribbons left by the scoop rolling the cream over; the swirl
+       term fades out at the axis poles so the relief stays smooth there */
+    const phase = u * 5.0 + 0.9 * phi * rho + 1.55 * l1 + 0.90 * l2 + 0.50 * w1;
+    let band = 1 - Math.abs(Math.sin(phase));
+    band = Math.pow(band, 2.15);
+    /* two ragged lips, the broad one where the scoop released the ball and
+       a softer one folded over the far cheek */
+    const lipU = 0.46 + 0.14 * l1;
+    const lipW = 0.22 + 0.07 * w1;
+    const lip = Math.exp(-Math.pow((u - lipU) / lipW, 2)) * (0.55 + 0.45 * Math.sin(phi * 2.2 + 1.5 * l2 + seed * 1.1));
+    const lip2U = -0.22 + 0.16 * l2;
+    const lip2 = Math.exp(-Math.pow((u - lip2U) / 0.20, 2)) * (0.5 + 0.5 * Math.sin(phi * 2.6 - 1.2 * l1 + seed * 0.6));
+    /* narrow tear grooves where the scoop dragged across the ball */
+    const gn = b3vnoise(nx * 3.5 + 0.8 * seed, ny * 3.5 - 0.6 * seed, nz * 3.5 + 0.4, sd + 43);
+    const groove = Math.exp(-Math.pow(Math.abs(gn) * 5.2, 1.2)) * (0.55 + 0.45 * Math.abs(w1));
+    /* ragged torn rim just above the pressed base */
+    const rim = Math.exp(-Math.pow((ny + 0.30) / 0.09, 2)) * (0.022 * w1 + 0.020 * Math.sin(phi * 5.0 + 2.0 * l1 + seed));
+    let d = 0.076 * l1 + 0.032 * l2
+          + 0.088 * (band - 0.36) * (0.72 + 0.28 * rho)
+          + 0.038 * (c1 - 0.38) + 0.016 * (c2 - 0.38) + 0.006 * (c3 - 0.38)
+          + 0.055 * lip + 0.028 * lip2 - 0.026 * groove + rim;
+    if (sharp) d += 0.022 * (c1 - 0.38);
+    d = Math.max(-0.15, Math.min(0.135, d));
     v.multiplyScalar(1 + d);
-    /* pressed-down base: compress everything below -0.35R with a soft blend */
+    /* pressed-down base: compress everything below -0.30R with a soft blend */
     const cut = -R * 0.30;
     if (v.y < cut){
       const t = Math.min(1, (cut - v.y) / (R * 0.26));
@@ -199,9 +331,14 @@ function b3scoopGeo(THREE, seed, sharp){
       v.y = v.y + (flat - v.y) * t;
     }
     p.setXYZ(i, v.x, v.y, v.z);
-    /* darker tone in the crevices */
-    const shade = 0.88 + 0.12 * Math.max(0, Math.min(1, (d + 0.085) / 0.17));
-    cols[i * 3] = shade; cols[i * 3 + 1] = shade; cols[i * 3 + 2] = shade;
+    /* creamy self-shadowing: grooves and the underside deepen, fold crests
+       and the ragged lip stay warm and luminous */
+    const lvl = Math.max(0, Math.min(1, 0.40 + 0.34 * (band - 0.34) + 0.26 * (c1 - 0.38) + 0.15 * (c2 - 0.38) + 0.20 * l1 + 0.30 * (lip - 0.30) - 0.34 * groove));
+    const ao = 0.68 + 0.32 * Math.max(0, Math.min(1, (ny + 0.75) / 1.05));
+    const shade = (0.52 + 0.56 * lvl) * ao;
+    cols[i * 3] = Math.min(1, shade * 1.03);
+    cols[i * 3 + 1] = Math.min(1, shade);
+    cols[i * 3 + 2] = Math.min(1, shade * 0.93);
   }
   g.setAttribute("color", new THREE.BufferAttribute(cols, 3));
   /* every scoop gets the same flat bottom line, so seating is identical across flavours */
@@ -209,8 +346,56 @@ function b3scoopGeo(THREE, seed, sharp){
   const seat = -R * 0.30 - g.boundingBox.min.y;
   if (Math.abs(seat) > 1e-6) g.translate(0, seat, 0);
   g.computeVertexNormals();
+  /* radial height table around the scoop's real centre (0, seat, 0): lets sauce and
+     toppings ride the actual bumpy surface instead of an idealised sphere */
+  {
+    const AZ = 56, POL = 30, POLMAX = 1.95;
+    const tbl = new Float32Array(AZ * POL);
+    const pp = g.attributes.position;
+    for (let i = 0; i < pp.count; i++){
+      const vx = pp.getX(i), vy = pp.getY(i) - seat, vz = pp.getZ(i);
+      const rr = Math.hypot(vx, vy, vz); if (rr < 1e-4) continue;
+      const pol = Math.acos(Math.max(-1, Math.min(1, vy / rr)));
+      if (pol > POLMAX) continue;
+      let az = Math.atan2(vz, vx); if (az < 0) az += Math.PI * 2;
+      const ia = Math.min(AZ - 1, Math.floor(az / (Math.PI * 2) * AZ));
+      const ip = Math.min(POL - 1, Math.floor(pol / POLMAX * POL));
+      const kk = ip * AZ + ia;
+      if (rr > tbl[kk]) tbl[kk] = rr;
+    }
+    for (let pass = 0; pass < 4; pass++){
+      for (let ip = 0; ip < POL; ip++) for (let ia = 0; ia < AZ; ia++){
+        const kk = ip * AZ + ia; if (tbl[kk] > 0) continue;
+        let sum = 0, n = 0;
+        const nb = [[0, 1], [0, -1], [1, 0], [-1, 0]];
+        for (let q = 0; q < 4; q++){
+          const jp = ip + nb[q][0], ja = (ia + nb[q][1] + AZ) % AZ;
+          if (jp < 0 || jp >= POL) continue;
+          const vv = tbl[jp * AZ + ja]; if (vv > 0){ sum += vv; n++; }
+        }
+        if (n) tbl[kk] = sum / n;
+      }
+    }
+    for (let i = 0; i < tbl.length; i++) if (!(tbl[i] > 0)) tbl[i] = R;
+    g.userData.surf = { az:AZ, pol:POL, polMax:POLMAX, c0:seat, r:R, tbl:tbl };
+  }
   b3scoopCache[k] = g;
   return g;
+}
+/* radial distance to the scoop surface along a local-space direction (from its centre) */
+function b3scoopSurfR(geo, dx, dy, dz){
+  const S = geo && geo.userData && geo.userData.surf; if (!S) return 0.54;
+  const L = Math.hypot(dx, dy, dz) || 1; dx /= L; dy /= L; dz /= L;
+  const pol = Math.acos(Math.max(-1, Math.min(1, dy)));
+  if (pol >= S.polMax) return S.r;
+  let az = Math.atan2(dz, dx); if (az < 0) az += Math.PI * 2;
+  const fa = az / (Math.PI * 2) * S.az, fp = pol / S.polMax * S.pol;
+  const ia = Math.floor(fa), ip = Math.floor(fp), ta = fa - ia, tp = fp - ip;
+  const A = S.az, P = S.pol, ia1 = (ia + 1) % A, ip1 = Math.min(P - 1, ip + 1);
+  const at = (i, j) => S.tbl[j * A + i];
+  const r0 = at(ia, ip) * (1 - ta) + at(ia1, ip) * ta;
+  const r1 = at(ia, ip1) * (1 - ta) + at(ia1, ip1) * ta;
+  return r0 * (1 - tp) + r1 * tp;
 }
 
 /* small flavour chips sunk into the scoop surface */
@@ -247,4 +432,75 @@ function b3addChips(THREE, mesh, name, seed){
     chip.userData.chip = true;
     mesh.add(chip);
   }
+}
+
+/* ---------- baked waffle crumb texture ----------
+   A seamless, tileable crumb painted procedurally: warm batter base, soft
+   toasted/light mottling and tiny pores. It is used as colour + bump map on
+   the real 3D waffle grid and crust, so the baked surface carries detail
+   without fighting the geometry (pockets and ridges are shaped in 3D). */
+let b3waffleTexCache = null;
+function b3waffleTex(THREE){
+  if (b3waffleTexCache) return b3waffleTexCache;
+  const N = 512;
+  const c = document.createElement("canvas"); c.width = c.height = N;
+  const x = c.getContext("2d");
+  const rnd = i => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+  x.fillStyle = "#bd8a44"; x.fillRect(0, 0, N, N);
+  /* wrapped soft blobs so the tile repeats without seams */
+  const blob = (px, py, rad, rgb, alpha) => {
+    for (const dx of [-N, 0, N]) for (const dy of [-N, 0, N]){
+      const cx = px + dx, cy = py + dy;
+      if (cx + rad < 0 || cx - rad > N || cy + rad < 0 || cy - rad > N) continue;
+      const g = x.createRadialGradient(cx, cy, 0, cx, cy, rad);
+      g.addColorStop(0, "rgba(" + rgb + "," + alpha.toFixed(3) + ")");
+      g.addColorStop(1, "rgba(" + rgb + ",0)");
+      x.fillStyle = g; x.beginPath(); x.arc(cx, cy, rad, 0, 7); x.fill();
+    }
+  };
+  /* broad oven-browned / pale batter patches */
+  for (let i = 0; i < 62; i++){
+    const px = rnd(i * 3.17 + 1) * N, py = rnd(i * 5.71 + 2) * N;
+    const rad = 26 + rnd(i * 7.3 + 3) * 58;
+    const k = i % 3;
+    if (k === 0) blob(px, py, rad, "255,228,160", 0.20);
+    else if (k === 1) blob(px, py, rad, "118,70,28", 0.28);
+    else blob(px, py, rad, "178,120,50", 0.28);
+  }
+  /* mid-size crumb mottling */
+  for (let i = 0; i < 340; i++){
+    const px = rnd(i * 1.91 + 20) * N, py = rnd(i * 2.63 + 30) * N;
+    const rad = 2.2 + rnd(i * 4.7 + 6) * 7.5;
+    const k = i % 4;
+    if (k === 0) blob(px, py, rad, "96,54,20", 0.32);
+    else if (k === 1) blob(px, py, rad, "255,230,168", 0.26);
+    else if (k === 2) blob(px, py, rad, "188,128,54", 0.28);
+    else blob(px, py, rad, "232,184,104", 0.24);
+  }
+  /* fine pores, toasted specks and tiny sugar glints */
+  for (let i = 0; i < 1900; i++){
+    const px = rnd(i * 1.37 + 40) * N, py = rnd(i * 2.11 + 50) * N;
+    const r = 0.6 + rnd(i * 3.3 + 7) * 1.7;
+    const k = i % 4;
+    x.fillStyle = k === 0 ? "rgba(74,40,16,0.42)" : k === 1 ? "rgba(255,236,186,0.38)" : k === 2 ? "rgba(110,62,24,0.30)" : "rgba(244,202,128,0.36)";
+    x.beginPath(); x.arc(px, py, r, 0, 7); x.fill();
+  }
+  /* bump source: desaturated luminance of the same tile */
+  const b = document.createElement("canvas"); b.width = b.height = N;
+  const bx = b.getContext("2d");
+  try{ bx.filter = "grayscale(1) contrast(2.1) brightness(0.96)"; }catch(e){}
+  bx.drawImage(c, 0, 0);
+
+  const map = new THREE.CanvasTexture(c);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  if (THREE.SRGBColorSpace !== undefined) map.colorSpace = THREE.SRGBColorSpace;
+  else if (THREE.sRGBEncoding !== undefined) map.encoding = THREE.sRGBEncoding;
+  map.repeat.set(3.2, 3.2);
+  map.anisotropy = 8;
+  const bump = new THREE.CanvasTexture(b);
+  bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
+  bump.repeat.set(3.2, 3.2);
+  bump.anisotropy = 8;
+  b3waffleTexCache = { map, bump };
+  return b3waffleTexCache;
 }

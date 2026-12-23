@@ -19,10 +19,10 @@ const B3_BASE_LOOK = {
   "Nutella Waffle Sundae": { body:0x7f5034, ridge:0x9a6846, crust:0x54301d, sundae:0x70402c, crumb:0x4a2c1c }
 };
 const B3_SAUCE_LOOK = {
-  "Chocolate":      { color:0x4b2617, rough:0.16 },
-  "White chocolate":{ color:0xf3e6cf, rough:0.22 },
-  "Caramel":        { color:0xb5711f, rough:0.14 },
-  "Strawberry":     { color:0xd23a5a, rough:0.15 }
+  "Chocolate":      { color:0x3c1507, rough:0.24 },
+  "White chocolate":{ color:0xdec17e, rough:0.27 },
+  "Caramel":        { color:0x88420a, rough:0.25 },
+  "Strawberry":     { color:0x9e0f27, rough:0.27 }
 };
 function b3rand(seed){
   const v = Math.sin(seed * 127.1 + 31.7) * 43758.5453;
@@ -54,106 +54,303 @@ function b3phys(THREE, color, rough, extra){
   }, extra || {}));
 }
 
+/* ---------- shared surface maths ----------
+   The waffle top is a heightfield inside a rounded square. The same profile
+   feeds the 3D geometry and the sauce / topping placement, so poured sauce
+   really climbs the ridges and settles into the pockets. */
+const B3_W = { HALF:1.26, CR:0.14, LINES:[-1.0, -0.6, -0.2, 0.2, 0.6, 1.0], RIDGE:0.092, RIDGEW:0.078, BASE:0.326 };
+/* raised crisp crust frame shared by the surface maths and the rendered top */
+const B3_FRAME = { IN0:0.02, IN1:0.20, LIFT:1.18, BEVEL:0.055 };
+function b3smooth01(a, b, t){ const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); }
+function b3ridgeAt(v){
+  let d = 9;
+  for (let i = 0; i < B3_W.LINES.length; i++){ const q = Math.abs(v - B3_W.LINES[i]); if (q < d) d = q; }
+  /* flat golden ridge top with a steep shoulder rolling into the pocket */
+  const t = Math.max(0, Math.min(1, (1 - d / B3_W.RIDGEW) / 0.62));
+  return t * t * (3 - 2 * t);
+}
+function b3waffleEdgeDist(x, z){
+  const ax = Math.abs(x), az = Math.abs(z);
+  const qx = Math.max(ax - (B3_W.HALF - B3_W.CR), 0), qz = Math.max(az - (B3_W.HALF - B3_W.CR), 0);
+  return B3_W.CR - Math.hypot(qx, qz);
+}
+function b3waffleTopY(x, z){
+  const d = b3waffleEdgeDist(x, z);
+  if (d <= 0) return B3_W.BASE;
+  const gx = b3ridgeAt(x), gz = b3ridgeAt(z), gridM = Math.max(gx, gz);
+  const frame = 1 - b3smooth01(B3_FRAME.IN0, B3_FRAME.IN1, d);
+  const bevel = b3smooth01(0.0, B3_FRAME.BEVEL, d);
+  const mask = Math.max(gridM, frame * B3_FRAME.LIFT) * bevel;
+  let h = B3_W.RIDGE * mask;
+  if (gridM < 0.02) h -= 0.005 * (1 - Math.min(1, Math.hypot(x, z) / 1.15));
+  return B3_W.BASE + h;
+}
+/* top of the sundae crown (cream mound) at x,z */
+function b3crownY(x, z){
+  const rr = x * x + z * z;
+  return 1.86 + 0.336 * Math.sqrt(Math.max(0, 1 - rr / 0.64));
+}
+function b3baseSurfaceY(kind, x, z){
+  return kind === "waffle" ? b3waffleTopY(x, z) : b3crownY(x, z);
+}
+/* highest dessert surface under (x,z): waffle/sundae base or any scoop cap */
+function b3dessertY(kind, x, z, tops, inflate){
+  let y = b3baseSurfaceY(kind, x, z);
+  const inf = inflate || 0;
+  (tops || []).forEach(t => {
+    const sc = t.s || 0.85, R = 0.535 * sc + inf, dx = x - t.x, dz = z - t.z;
+    const q = R * R - dx * dx - dz * dz;
+    if (q > 0){
+      const yy = (t.y - 0.47 * sc) + Math.sqrt(q);
+      if (yy > y) y = yy;
+    }
+  });
+  return y;
+}
+
+/* smooth flow surface for poured sauce: bridges the waffle pockets, crowns the
+   ridges, follows the sundae crown and climbs over any scoop caps */
+function b3waffleFlowY(x, z){
+  const n1 = b3vnoise(x * 1.7 + 2.3, 0.5, z * 1.7 - 1.1, 7);
+  const n2 = b3vnoise(x * 4.1 - 1.2, 0.5, z * 4.1 + 2.6, 11);
+  const edge = Math.max(Math.abs(x), Math.abs(z)) / 1.26;
+  /* ride just above the ridge crowns (B3_W.BASE + B3_W.RIDGE) and feather down at the rim */
+  return B3_W.BASE + B3_W.RIDGE - 0.014 + 0.008 * n1 + 0.003 * n2 - 0.012 * Math.pow(Math.min(1, edge), 8);
+}
+function b3sauceFlowY(kind, x, z, tops){
+  let y = kind === "waffle" ? b3waffleFlowY(x, z) : (b3crownY(x, z) + 0.008);
+  (tops || []).forEach(t => {
+    const sc = t.s || 0.85, R = 0.545 * sc, dx = x - t.x, dz = z - t.z;
+    const q = R * R - dx * dx - dz * dz;
+    if (q > 0){
+      const yy = (t.y - 0.47 * sc) + Math.sqrt(q);
+      if (yy > y) y = yy;
+    }
+  });
+  return y;
+}
+function b3sauceNormal(THREE, kind, x, z, tops, e){
+  const h = e || 0.06;
+  const dx = b3sauceFlowY(kind, x + h, z, tops) - b3sauceFlowY(kind, x - h, z, tops);
+  const dz = b3sauceFlowY(kind, x, z + h, tops) - b3sauceFlowY(kind, x, z - h, tops);
+  return new THREE.Vector3(-dx / (2 * h), 1, -dz / (2 * h)).normalize();
+}
+
 /* ---------- reusable garnish builders ---------- */
 function b3waferRoll(THREE, len, r){
+  /* rolled wafer: hollow baked tube with a spiral seam, toasted rims and a cream core */
   const g = new THREE.Group();
-  const shell = new THREE.Mesh(
-    new THREE.CylinderGeometry(r, r * 0.96, len, 20, 5, true),
-    new THREE.MeshStandardMaterial({ color:0xc58a52, roughness:0.72, side:THREE.DoubleSide })
-  );
-  shell.castShadow = true; g.add(shell);
-  const inner = new THREE.Mesh(
-    new THREE.CylinderGeometry(r * 0.82, r * 0.82, len * 0.96, 18, 1, true),
-    new THREE.MeshStandardMaterial({ color:0x6e4222, roughness:0.86, side:THREE.DoubleSide })
-  );
+  const R = r, L = len;
+  const waferMat = new THREE.MeshStandardMaterial({ color:0xd8a15a, roughness:0.72, metalness:0, side:THREE.DoubleSide });
+  const ripple = b3waffleRipple(THREE);
+  waferMat.bumpMap = ripple; waferMat.bumpScale = 0.014;
+  const outer = new THREE.Mesh(new THREE.CylinderGeometry(R, R * 0.985, L, 28, 6, true), waferMat);
+  outer.castShadow = true; g.add(outer);
+  /* the spiral seam of the rolled sheet, slightly raised and more baked */
+  const turns = 2.25, steps = 84, seamPts = [];
+  for (let i = 0; i <= steps; i++){
+    const t = i / steps, a = t * turns * Math.PI * 2 + 0.4;
+    seamPts.push(new THREE.Vector3(Math.cos(a) * (R + 0.0015), -L / 2 + t * L, Math.sin(a) * (R + 0.0015)));
+  }
+  const seam = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(seamPts), 100, 0.0072, 6, false),
+    new THREE.MeshStandardMaterial({ color:0xb0743a, roughness:0.76 }));
+  seam.castShadow = true; g.add(seam);
+  /* a lighter edge of the wafer sheet just beside the seam */
+  const edgePts = [];
+  for (let i = 0; i <= steps; i++){
+    const t = i / steps, a = t * turns * Math.PI * 2 + 0.4 - 0.07;
+    edgePts.push(new THREE.Vector3(Math.cos(a) * (R + 0.001), -L / 2 + t * L, Math.sin(a) * (R + 0.001)));
+  }
+  const edge = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(edgePts), 100, 0.0042, 5, false),
+    new THREE.MeshStandardMaterial({ color:0xe7bd80, roughness:0.7 }));
+  g.add(edge);
+  /* toasted rims, hollow interior and the cream filling peeking out of both ends */
+  const rimMat = new THREE.MeshStandardMaterial({ color:0x9c612c, roughness:0.8 });
+  for (const end of [-1, 1]){
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(R * 0.95, 0.013, 8, 28), rimMat);
+    rim.rotation.x = Math.PI / 2; rim.position.y = end * L / 2; g.add(rim);
+  }
+  const inner = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.88, R * 0.88, L * 0.985, 24, 1, true),
+    new THREE.MeshStandardMaterial({ color:0x734420, roughness:0.9, side:THREE.BackSide }));
   g.add(inner);
-  const cream = new THREE.Mesh(
-    new THREE.CylinderGeometry(r * 0.78, r * 0.78, len * 0.93, 18),
-    new THREE.MeshStandardMaterial({ color:0xf1d8a9, roughness:0.8 })
-  );
+  const creamMat = new THREE.MeshPhysicalMaterial({ color:0xf1dfbc, roughness:0.66, clearcoat:0.12, clearcoatRoughness:0.5, envMapIntensity:0.5 });
+  const cream = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.72, R * 0.72, L * 0.94, 22), creamMat);
   g.add(cream);
   for (const end of [-1, 1]){
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(r * 0.9, r * 0.13, 8, 22),
-      new THREE.MeshStandardMaterial({ color:0xa96b36, roughness:0.72 }));
-    rim.rotation.x = Math.PI / 2; rim.position.y = end * len / 2; g.add(rim);
-  }
-  for (let i = 0; i < 3; i++){
-    const band = new THREE.Mesh(new THREE.TorusGeometry(r * 1.012, r * 0.065, 6, 22),
-      new THREE.MeshStandardMaterial({ color:0xb5763f, roughness:0.75 }));
-    band.rotation.x = Math.PI / 2; band.position.y = (-0.32 + i * 0.32) * len; g.add(band);
+    const cap = new THREE.Mesh(new THREE.CircleGeometry(R * 0.72, 22), creamMat);
+    cap.rotation.x = end > 0 ? -Math.PI / 2 : Math.PI / 2;
+    cap.position.y = end * L * 0.471; g.add(cap);
   }
   return g;
 }
 function b3whippedCream(THREE, scale){
   const s = scale || 1, g = new THREE.Group();
-  const mat = b3phys(THREE, 0xfff8ec, 0.36, { clearcoat:0.42, clearcoatRoughness:0.35, sheen:0.5, envMapIntensity:0.7 });
-  const layers = [
-    { y:0.00, r:0.27, h:0.16 }, { y:0.12, r:0.215, h:0.16 },
-    { y:0.235, r:0.16, h:0.15 }, { y:0.335, r:0.105, h:0.14 }
-  ];
-  layers.forEach((l, i) => {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(l.r, 22, 14), mat);
-    m.scale.set(1, l.h / l.r * 0.92, 1);
-    m.position.y = l.y; m.rotation.y = i * 0.5; m.castShadow = true; m.receiveShadow = true; g.add(m);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(l.r * 0.86, 0.022, 8, 26), mat);
-    ring.rotation.x = Math.PI / 2; ring.position.y = l.y - 0.025; g.add(ring);
+  const mat = new THREE.MeshPhysicalMaterial({
+    color:0xfff7e8, roughness:0.5, metalness:0, clearcoat:0.22, clearcoatRoughness:0.4,
+    envMapIntensity:0.75, sheen:1.0, sheenRoughness:0.48, sheenColor:new THREE.Color(0xfff1d8)
   });
-  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.062, 0.16, 16, 1, true), mat);
-  tip.position.y = 0.475; tip.rotation.z = 0.22; tip.castShadow = true; g.add(tip);
+  /* piped rosette: a fluted star-nozzle ribbon swept up a tightening spiral */
+  const SEG = 60, RING = 16, FLUTES = 7;
+  const pos = [], idx = [];
+  const P = new THREE.Vector3(), T = new THREE.Vector3(), S = new THREE.Vector3(), U = new THREE.Vector3();
+  const prevS = new THREE.Vector3(1, 0, 0);
+  const TURNS = 2.35;
+  const pathAt = u => {
+    const ang = u * Math.PI * 2 * TURNS + 0.2;
+    const r = 0.185 * Math.pow(1 - u, 0.80) + 0.016;
+    return [Math.cos(ang) * r, 0.052 + 0.35 * Math.pow(u, 0.90), Math.sin(ang) * r];
+  };
+  for (let i = 0; i <= SEG; i++){
+    const u = i / SEG;
+    const a = pathAt(u), b = pathAt(Math.min(1, u + 0.01));
+    P.set(a[0], a[1], a[2]);
+    T.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize();
+    S.copy(prevS).addScaledVector(T, -prevS.dot(T));
+    if (S.lengthSq() < 1e-5) S.set(1, 0, 0);
+    S.normalize(); prevS.copy(S);
+    U.crossVectors(T, S).normalize();
+    const tubeR = 0.106 * Math.pow(1 - u, 0.70) + 0.017;
+    for (let j = 0; j < RING; j++){
+      const th = j / RING * Math.PI * 2;
+      /* star-nozzle flutes: ridges stay crisp low on the swirl and soften at the tip */
+      const flute = 1 + (0.20 - 0.08 * u) * Math.cos(FLUTES * th + u * 6.4);
+      const rr = tubeR * flute;
+      const cx = Math.cos(th) * rr, cy = Math.sin(th) * rr;
+      pos.push(P.x + S.x * cx + U.x * cy, P.y + S.y * cx + U.y * cy, P.z + S.z * cx + U.z * cy);
+    }
+    if (i < SEG){
+      for (let j = 0; j < RING; j++){
+        const a0 = i * RING + j, b0 = i * RING + (j + 1) % RING;
+        const c0 = (i + 1) * RING + j, d0 = (i + 1) * RING + (j + 1) % RING;
+        idx.push(a0, b0, c0, b0, d0, c0);
+      }
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx); geo.computeVertexNormals(); geo.computeBoundingSphere();
+  const body = new THREE.Mesh(geo, mat);
+  body.castShadow = true; body.receiveShadow = true; g.add(body);
+  /* curled peak at the tip */
+  const angEnd = Math.PI * 2 * TURNS + 0.2;
+  const peak = new THREE.Mesh(new THREE.ConeGeometry(0.044, 0.12, 14, 3), mat);
+  peak.geometry.translate(0, 0.06, 0);
+  peak.position.set(Math.cos(angEnd) * 0.016, 0.392, Math.sin(angEnd) * 0.016);
+  peak.rotation.set(Math.sin(angEnd) * 0.22, 0, -Math.cos(angEnd) * 0.22);
+  peak.castShadow = true; g.add(peak);
   g.scale.setScalar(s);
   return g;
 }
+/* seat a base-origin garnish on a surface: local +Y becomes the surface
+   normal, then yaw spins it around that normal and tilt leans it */
+function b3seat(THREE, obj, pos, normal, yaw, tilt){
+  const n = normal && normal.lengthSq && normal.lengthSq() > 1e-6 ? normal.clone().normalize() : new THREE.Vector3(0, 1, 0);
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n);
+  const qy = new THREE.Quaternion().setFromAxisAngle(n, yaw || 0);
+  obj.quaternion.copy(qy).multiply(q);
+  if (tilt) obj.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), tilt));
+  obj.position.copy(pos);
+  return obj;
+}
 function b3cherry(THREE, scale){
   const s = scale || 1, g = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.SphereGeometry(0.155, 22, 16),
-    b3phys(THREE, 0xc21e38, 0.2, { clearcoat:0.95, clearcoatRoughness:0.1, envMapIntensity:1.1 }));
-  body.scale.set(1, 0.92, 1); body.position.y = 0.14; body.castShadow = true; g.add(body);
-  const dent = new THREE.Mesh(new THREE.SphereGeometry(0.038, 10, 8), new THREE.MeshStandardMaterial({ color:0x7a0f22, roughness:0.6 }));
-  dent.scale.set(1, 0.35, 1); dent.position.y = 0.285; g.add(dent);
+  /* lathed cherry: plump shoulder, softened bottom, a dimple where the stem sits */
+  const prof = [
+    [0.012, 0.004], [0.085, 0.006], [0.132, 0.030], [0.152, 0.075],
+    [0.156, 0.125], [0.142, 0.175], [0.115, 0.215], [0.078, 0.242],
+    [0.045, 0.252], [0.030, 0.238], [0.012, 0.232]
+  ].map(q => new THREE.Vector2(q[0], q[1]));
+  const body = new THREE.Mesh(new THREE.LatheGeometry(prof, 28),
+    b3phys(THREE, 0xa8112b, 0.17, { clearcoat:1, clearcoatRoughness:0.07, envMapIntensity:1.15 }));
+  body.castShadow = true; body.receiveShadow = true; g.add(body);
+  /* curved brown-green stem rising out of the dimple */
   const stemCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 0.28, 0), new THREE.Vector3(0.035, 0.45, 0.01), new THREE.Vector3(0.14, 0.58, 0.035)
+    new THREE.Vector3(0.004, 0.232, 0), new THREE.Vector3(0.020, 0.315, 0.008),
+    new THREE.Vector3(0.058, 0.385, 0.020), new THREE.Vector3(0.118, 0.425, 0.032)
   ]);
-  const stem = new THREE.Mesh(new THREE.TubeGeometry(stemCurve, 14, 0.015, 6, false),
-    new THREE.MeshStandardMaterial({ color:0x4d6d31, roughness:0.7 }));
+  const stem = new THREE.Mesh(new THREE.TubeGeometry(stemCurve, 16, 0.0105, 7, false),
+    new THREE.MeshStandardMaterial({ color:0x55602a, roughness:0.72 }));
   stem.castShadow = true; g.add(stem);
-  const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 6),
-    new THREE.MeshStandardMaterial({ color:0x5a8b3a, roughness:0.68 }));
-  leaf.scale.set(1.5, 0.2, 0.7); leaf.position.set(0.16, 0.59, 0.04); leaf.rotation.z = -0.45; g.add(leaf);
   g.scale.setScalar(s);
   return g;
 }
 function b3strawberry(THREE, scale){
   const s = scale || 1, g = new THREE.Group();
-  const mat = b3phys(THREE, 0xe2364f, 0.3, { clearcoat:0.6, clearcoatRoughness:0.25 });
-  const body = new THREE.Mesh(new THREE.SphereGeometry(0.13, 18, 14), mat);
-  body.scale.set(0.92, 1.28, 0.92); body.position.y = 0.16; body.castShadow = true; g.add(body);
-  const leafMat = new THREE.MeshStandardMaterial({ color:0x4f903b, roughness:0.66, side:THREE.DoubleSide });
-  for (let i = 0; i < 5; i++){
-    const a = i / 5 * Math.PI * 2;
-    const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.16, 4), leafMat);
-    leaf.scale.set(1, 1, 0.22);
-    leaf.position.set(Math.cos(a) * 0.075, 0.31, Math.sin(a) * 0.075);
-    leaf.rotation.z = Math.PI / 2 - 0.55; leaf.rotation.y = -a; g.add(leaf);
+  /* conical heart-shaped body by lathe, tip at the bottom (y=0) */
+  const prof = [
+    [0.002, 0.002], [0.026, 0.020], [0.052, 0.060], [0.082, 0.115],
+    [0.104, 0.175], [0.118, 0.230], [0.116, 0.272], [0.096, 0.300],
+    [0.058, 0.314], [0.012, 0.316]
+  ].map(q => new THREE.Vector2(q[0], q[1]));
+  const bodyGeo = new THREE.LatheGeometry(prof, 30);
+  { /* gentle lobes like a real berry's shoulders */
+    const p = bodyGeo.attributes.position;
+    for (let i = 0; i < p.count; i++){
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      const rr = Math.hypot(x, z); if (rr < 1e-4) continue;
+      const az = Math.atan2(z, x);
+      const k = 1 + 0.028 * Math.sin(az * 7 + y * 4) + 0.012 * Math.sin(az * 13 - y * 9);
+      p.setX(i, x * k); p.setZ(i, z * k);
+    }
+    bodyGeo.computeVertexNormals();
   }
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.03, 0.13, 8), leafMat);
-  stem.position.y = 0.39; g.add(stem);
-  for (let i = 0; i < 12; i++){
-    const seed = new THREE.Mesh(new THREE.SphereGeometry(0.011, 6, 4),
-      new THREE.MeshStandardMaterial({ color:0xffe0a4, roughness:0.7 }));
-    const a = i * 2.4, y = 0.1 + (i % 4) * 0.055;
-    const rad = 0.108 - Math.abs(y - 0.14) * 0.18;
-    seed.position.set(Math.cos(a) * rad, y, Math.sin(a) * rad); g.add(seed);
+  const body = new THREE.Mesh(bodyGeo,
+    b3phys(THREE, 0xd81f3c, 0.26, { clearcoat:0.75, clearcoatRoughness:0.16, envMapIntensity:0.9 }));
+  body.castShadow = true; body.receiveShadow = true; g.add(body);
+  /* achenes (seeds) in golden-angle rows, half-sunk into the flesh */
+  const seedGeo = b3sharedGeo("berry-seed", () => {
+    const sg = new THREE.SphereGeometry(0.011, 8, 6);
+    sg.scale(0.72, 1.5, 0.55); sg.translate(0, 0.004, 0);
+    return sg;
+  });
+  const seedMat = new THREE.MeshStandardMaterial({ color:0xf6d98a, roughness:0.55 });
+  const radAt = y => y < 0.06 ? 0.030 + y * 0.45 : y < 0.17 ? 0.057 + (y - 0.06) * 0.42 : 0.103 + (y - 0.17) * 0.10;
+  for (let i = 0; i < 30; i++){
+    const t = i / 29, y = 0.030 + t * 0.235;
+    const az = i * 2.399963, r = radAt(y) * 0.985;
+    const seed = new THREE.Mesh(seedGeo, seedMat);
+    seed.position.set(Math.cos(az) * r, y, Math.sin(az) * r);
+    const out = new THREE.Vector3(Math.cos(az), 0.28, Math.sin(az)).normalize();
+    seed.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), out);
+    g.add(seed);
   }
+  /* calyx: pointed leaves hugging the shoulder, plus a short stalk */
+  const leafMat = new THREE.MeshStandardMaterial({ color:0x3e7d2e, roughness:0.62, side:THREE.DoubleSide });
+  const leafGeo = b3sharedGeo("berry-leaf", () => {
+    const lg = new THREE.ConeGeometry(0.030, 0.115, 6);
+    lg.scale(1, 1, 0.30); lg.translate(0, 0.050, 0);
+    return lg;
+  });
+  for (let i = 0; i < 6; i++){
+    const a = i / 6 * Math.PI * 2 + 0.35;
+    const leaf = new THREE.Mesh(leafGeo, leafMat);
+    leaf.position.set(Math.cos(a) * 0.038, 0.298, Math.sin(a) * 0.038);
+    const dir = new THREE.Vector3(Math.cos(a) * 0.92, 0.30, Math.sin(a) * 0.92).normalize();
+    leaf.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+    leaf.castShadow = true; g.add(leaf);
+  }
+  const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.019, 0.055, 8), leafMat);
+  stalk.position.set(0.012, 0.332, 0); stalk.rotation.z = -0.30; stalk.castShadow = true; g.add(stalk);
   g.scale.setScalar(s);
   return g;
 }
 function b3chocoStick(THREE, len, r){
+  /* pocky-style stick: exposed biscuit at the base, chocolate coating above */
   const g = new THREE.Group();
-  const mat = b3phys(THREE, 0x3b2319, 0.34, { clearcoat:0.55, clearcoatRoughness:0.3 });
-  const stick = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.92, len, 12), mat);
-  stick.castShadow = true; g.add(stick);
-  const tip = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), mat);
-  tip.position.y = len / 2; g.add(tip);
+  const L = len, R = r, coatStart = L * 0.24;
+  const biscuitMat = new THREE.MeshStandardMaterial({ color:0xd9a75e, roughness:0.82 });
+  const ripple = b3waffleRipple(THREE);
+  biscuitMat.bumpMap = ripple; biscuitMat.bumpScale = 0.01;
+  const biscuit = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.92, R * 0.95, coatStart + 0.01, 14), biscuitMat);
+  biscuit.position.y = (coatStart + 0.01) / 2; biscuit.castShadow = true; g.add(biscuit);
+  const chocMat = b3phys(THREE, 0x4a2a18, 0.30, { clearcoat:0.65, clearcoatRoughness:0.28, envMapIntensity:0.8 });
+  const coatLen = L - coatStart;
+  const coat = new THREE.Mesh(new THREE.CylinderGeometry(R, R * 1.04, coatLen, 16), chocMat);
+  coat.position.y = coatStart + coatLen / 2; coat.castShadow = true; g.add(coat);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(R, 16, 10), chocMat);
+  dome.scale.set(1, 0.72, 1); dome.position.y = L; dome.castShadow = true; g.add(dome);
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(R * 1.01, R * 0.16, 8, 18), chocMat);
+  lip.rotation.x = Math.PI / 2; lip.position.y = coatStart + 0.004; g.add(lip);
   return g;
 }
 function b3addToppingScatter(THREE, root, name, ti, opts){
@@ -162,114 +359,195 @@ function b3addToppingScatter(THREE, root, name, ti, opts){
   const zSquash = o.zSquash || 0.86;
   const low = name.toLowerCase();
   const group = new THREE.Group(); root.add(group);
-  /* With scoops on the dessert, scatter toppings ride the surface of the scoop
-     cluster: each piece sits on a spherical cap around one scoop, so it is on the
-     ice cream instead of on the waffle underneath it. */
+  /* Every scatter piece is built base-origin (bottom at local y=0) and seated
+     on the real surface: on a scoop cap when scoops are present (point on the
+     scoop sphere, up = radial direction), on the waffle heightfield, or on the
+     sundae crown. Pieces lie along the surface instead of floating or sinking. */
   const tops = (o.scoopTops || []).filter(t => t && typeof t.y === "number");
-  const place = (j, rad, extraY) => {
+  const baseKind = o.surface || "waffle";
+  const scoopCentre = c => {
+    const sc = c.s || 0.85;
+    return { sc, cx: c.x, cy: c.y - 0.47 * sc + 0.135 * sc, cz: c.z, R: 0.545 * sc };
+  };
+  const placeS = (j, rad) => {
     if (tops.length){
-      const c = tops[j % tops.length];
-      const sc = c.s || 0.85;
+      const c = tops[j % tops.length], s = scoopCentre(c);
       const a = j * 2.399963 + ti * 1.37 + (j % tops.length) * 1.1;
-      const R = 0.555 * sc;                      /* scoop surface radius */
-      const pol = 0.10 + rad * 0.86;             /* angle from the scoop's top */
-      const sp2 = Math.sin(pol), cp = Math.cos(pol);
-      const cy = c.y - 0.47 * sc;                /* scoop centre, down from its top */
-      return new THREE.Vector3(
-        c.x + Math.cos(a) * R * sp2,
-        cy + R * cp + (extraY || 0) * 0.35,
-        c.z + Math.sin(a) * R * sp2
-      );
+      const pol = 0.12 + (rad == null ? 0.5 : rad) * 0.95;
+      const dir = new THREE.Vector3(Math.sin(pol) * Math.cos(a), Math.cos(pol), Math.sin(pol) * Math.sin(a));
+      const p = new THREE.Vector3(s.cx + dir.x * s.R, s.cy + dir.y * s.R, s.cz + dir.z * s.R);
+      return { p, n: dir };
+    }
+    if (baseKind === "waffle"){
+      const fx = ((j * 0.7548776662 + ti * 0.3183) % 1 + 1) % 1;
+      const fz = ((j * 0.56984029 + ti * 0.6117) % 1 + 1) % 1;
+      const x = (fx - 0.5) * 2.0, z = (fz - 0.5) * 2.0;
+      const n = b3dessertNormal(THREE, "waffle", x, z, [], 0.05);
+      return { p: new THREE.Vector3(x, b3waffleTopY(x, z) + 0.002, z), n };
     }
     const a = j * 2.399963 + ti * 1.37;
-    const rr = minR + rad * (maxR - minR);
-    return new THREE.Vector3(Math.cos(a) * rr, topY + (extraY || 0), Math.sin(a) * rr * zSquash);
+    const rr = 0.05 + (rad == null ? 0.5 : rad) * 0.5;
+    const x = Math.cos(a) * rr, z = Math.sin(a) * rr;
+    const n = b3dessertNormal(THREE, "sundae", x, z, [], 0.05);
+    return { p: new THREE.Vector3(x, b3crownY(x, z) + 0.004, z), n };
   };
+  const seatPiece = (obj, j, rad, embed, tiltMax) => {
+    const s = placeS(j, rad);
+    const pos = s.p.clone().addScaledVector(s.n, -(embed || 0));
+    b3seat(THREE, obj, pos, s.n, b3rand(j * 1.71 + ti * 3.3) * Math.PI * 2,
+      tiltMax ? (b3rand(j * 2.53 + ti) - 0.5) * 2 * tiltMax : 0);
+    obj.traverse(m => { if (m.isMesh){ m.castShadow = true; m.receiveShadow = true; } });
+    group.add(obj);
+    return obj;
+  };
+  /* shared base-origin geometries for the scatter pieces */
+  const chipGeo = b3sharedGeo("top-chip", () => {
+    const pts = [[0.004, 0], [0.033, 0.001], [0.041, 0.010], [0.039, 0.026], [0.027, 0.043], [0.011, 0.054], [0.002, 0.057]]
+      .map(q => new THREE.Vector2(q[0], q[1]));
+    return new THREE.LatheGeometry(pts, 16);
+  });
+  const nutGeo = b3sharedGeo("top-nut", () => {
+    const g2 = new THREE.DodecahedronGeometry(0.046, 0);
+    g2.scale(1, 0.52, 0.82); g2.translate(0, 0.024, 0);
+    return g2;
+  });
+  const crumbGeo = b3sharedGeo("top-crumb", () => {
+    const g2 = new THREE.DodecahedronGeometry(0.030, 0);
+    g2.scale(1, 0.55, 0.85); g2.translate(0, 0.016, 0);
+    return g2;
+  });
+  const shardGeo = b3sharedGeo("top-shard", () => {
+    const g2 = b3rbox(THREE, 0.095, 0.013, 0.062, 0.005);
+    g2.translate(0, 0.007, 0);
+    return g2;
+  });
+  const brownieGeos = [0, 1, 2].map(k => b3sharedGeo("top-brownie-" + k, () => {
+    const sz = 0.082 + k * 0.014;
+    const g2 = b3rbox(THREE, sz, sz * 0.62, sz * 0.85, 0.018);
+    g2.translate(0, sz * 0.31, 0);
+    return g2;
+  }));
+  const mangoGeo = b3sharedGeo("top-mango", () => {
+    const g2 = b3rbox(THREE, 0.088, 0.070, 0.086, 0.026);
+    g2.translate(0, 0.035, 0);
+    return g2;
+  });
+  const marshGeo = b3sharedGeo("top-marsh", () => {
+    const pts = [[0.002, 0], [0.052, 0.001], [0.061, 0.008], [0.063, 0.016], [0.062, 0.048], [0.058, 0.058], [0.048, 0.064], [0.002, 0.065]]
+      .map(q => new THREE.Vector2(q[0], q[1]));
+    return new THREE.LatheGeometry(pts, 20);
+  });
+  const pearlGeo = b3sharedGeo("top-pearl", () => {
+    const g2 = new THREE.SphereGeometry(0.050, 18, 14);
+    g2.translate(0, 0.026, 0);
+    return g2;
+  });
+  const pecanGeo = b3sharedGeo("top-pecan", () => {
+    const g2 = new THREE.SphereGeometry(0.055, 20, 14);
+    const p = g2.attributes.position;
+    for (let i = 0; i < p.count; i++){
+      let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      const taper = x > 0 ? Math.max(0.30, 1 - x * 3.4) : 1;   /* pointed tip at +x */
+      const az = Math.atan2(z, y);
+      const ridge = 1 - 0.10 * Math.pow(Math.abs(Math.sin(az * 3)), 1.4);
+      x *= 1.75; y = y * 0.48 * taper * ridge; z = z * 0.92 * taper * (1 - 0.05 * Math.sin(az * 3));
+      p.setXYZ(i, x, y + 0.028, z);
+    }
+    g2.computeVertexNormals();
+    return g2;
+  });
+  const blueGeo = b3sharedGeo("top-blueberry", () => {
+    const g2 = new THREE.SphereGeometry(0.052, 18, 14);
+    g2.scale(1, 0.84, 1); g2.translate(0, 0.036, 0);
+    return g2;
+  });
+  const blueCrownGeo = b3sharedGeo("top-bluecrown", () => {
+    const g2 = new THREE.ConeGeometry(0.021, 0.018, 5);
+    g2.rotateX(Math.PI); g2.translate(0, 0.078, 0);
+    return g2;
+  });
+  const sprinkleGeo = b3sharedGeo("top-sprinkle", () => {
+    const g2 = new THREE.CapsuleGeometry(0.013, 0.052, 2, 8);
+    g2.rotateZ(Math.PI / 2); g2.translate(0, 0.013, 0);
+    return g2;
+  });
   if (/^sprinkles$/.test(low)){
-    const palette = [0xff6f91, 0x4bc0e0, 0xffd04d, 0x7ac074, 0xffffff, 0xb88be8, 0xff9a4d];
-    for (let j = 0; j < 34; j++){
-      const p = place(j, 0.15 + b3rand(j * 3.1 + ti) * 0.85, 0.035);
-      const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.016, 0.068, 2, 6),
-        new THREE.MeshStandardMaterial({ color:palette[j % palette.length], roughness:0.42 }));
-      m.position.copy(p); m.rotation.set(b3rand(j) * 2, b3rand(j + 4) * 6, b3rand(j + 8) * 2);
-      m.castShadow = true; group.add(m);
+    const palette = [0xff5d8a, 0x35b6e8, 0xffc42e, 0x5cb85c, 0xffffff, 0x9b6de8, 0xff7a29, 0xe84e7a];
+    const mats = palette.map(c => new THREE.MeshStandardMaterial({ color:c, roughness:0.38 }));
+    for (let j = 0; j < 46; j++){
+      const m = new THREE.Mesh(sprinkleGeo, mats[j % mats.length]);
+      const sc = 0.85 + b3rand(j * 1.3 + ti) * 0.35;
+      m.scale.set(sc, 1, sc);
+      seatPiece(m, j, 0.12 + b3rand(j * 3.1 + ti) * 0.85, 0.005, 0.22);
     }
   } else if (/chocolate chips/.test(low)){
-    const mat = b3phys(THREE, 0x3a2116, 0.42, { clearcoat:0.35 });
-    for (let j = 0; j < 18; j++){
-      const m = new THREE.Mesh(new THREE.SphereGeometry(0.058, 10, 8), mat);
-      m.scale.set(1, 0.58, 1); m.position.copy(place(j, 0.1 + b3rand(j * 2.3 + ti) * 0.9, 0.045));
-      m.rotation.set(b3rand(j) * 0.7, b3rand(j + 2) * 6, b3rand(j + 5) * 0.7);
-      m.castShadow = true; group.add(m);
+    const mat = b3phys(THREE, 0x38200f, 0.50, { clearcoat:0.28, clearcoatRoughness:0.38, envMapIntensity:0.55 });
+    for (let j = 0; j < 24; j++){
+      const m = new THREE.Mesh(chipGeo, mat);
+      m.scale.setScalar(0.86 + b3rand(j * 1.7 + ti) * 0.34);
+      const tumbled = b3rand(j * 4.3 + ti) < 0.20;
+      seatPiece(m, j, 0.10 + b3rand(j * 2.3 + ti) * 0.9, tumbled ? 0.022 : 0.008, tumbled ? 1.25 : 0.18);
     }
   } else if (/crushed nuts/.test(low)){
-    const cols = [0xd9b47c, 0xc89a5e, 0xe6c795, 0xb88750];
-    for (let j = 0; j < 20; j++){
-      const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.038 + b3rand(j) * 0.03, 0),
-        new THREE.MeshStandardMaterial({ color:cols[j % cols.length], roughness:0.82 }));
-      m.position.copy(place(j, 0.1 + b3rand(j * 3.7 + ti) * 0.9, 0.04));
-      m.rotation.set(b3rand(j) * 3, b3rand(j + 3) * 4, b3rand(j + 7) * 3);
-      m.castShadow = true; group.add(m);
+    const cols = [0xd9b47c, 0xc89a5e, 0xe6c795, 0xa87c46];
+    const mats = cols.map(c => new THREE.MeshStandardMaterial({ color:c, roughness:0.9, flatShading:true }));
+    for (let j = 0; j < 24; j++){
+      const m = new THREE.Mesh(nutGeo, mats[j % mats.length]);
+      m.scale.setScalar(0.75 + b3rand(j * 1.9 + ti) * 0.55);
+      seatPiece(m, j, 0.10 + b3rand(j * 3.7 + ti) * 0.9, 0.012, 0.30);
     }
   } else if (/brownie bits/.test(low)){
+    const mats = [0x3a2119, 0x2e1a13, 0x4a2c1e].map(c => new THREE.MeshStandardMaterial({ color:c, roughness:0.88 }));
     for (let j = 0; j < 12; j++){
-      const sz = 0.09 + b3rand(j + ti) * 0.055;
-      const m = new THREE.Mesh(b3rbox(THREE, sz, sz * 0.8, sz * 0.92, 0.02),
-        new THREE.MeshStandardMaterial({ color:j % 3 ? 0x40271d : 0x583625, roughness:0.86 }));
-      m.position.copy(place(j, 0.1 + b3rand(j * 2.9 + ti) * 0.88, 0.055));
-      m.rotation.set(b3rand(j) * 1.4, b3rand(j + 4) * 6, b3rand(j + 6) * 1.4);
-      m.castShadow = true; group.add(m);
+      const m = new THREE.Mesh(brownieGeos[j % 3], mats[j % mats.length]);
+      seatPiece(m, j, 0.10 + b3rand(j * 2.9 + ti) * 0.88, 0.008, 0.28);
     }
   } else if (/biscoff crumb/.test(low)){
-    for (let j = 0; j < 28; j++){
-      const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.032 + b3rand(j) * 0.026, 0),
-        new THREE.MeshStandardMaterial({ color:j % 2 ? 0xc4864a : 0xa96b37, roughness:0.86 }));
-      m.position.copy(place(j, 0.1 + b3rand(j * 4.1 + ti) * 0.92, 0.03));
-      m.rotation.set(b3rand(j) * 3, b3rand(j + 2) * 5, b3rand(j + 5) * 3);
-      m.castShadow = true; group.add(m);
+    const mats = [0xb06a34, 0x9a5c2a, 0xc4824a].map(c => new THREE.MeshStandardMaterial({ color:c, roughness:0.9, flatShading:true }));
+    for (let j = 0; j < 40; j++){
+      const shard = b3rand(j * 2.7 + ti) < 0.3;
+      const m = new THREE.Mesh(shard ? shardGeo : crumbGeo, mats[j % mats.length]);
+      m.scale.setScalar(shard ? 0.8 + b3rand(j + ti) * 0.5 : 0.65 + b3rand(j + ti) * 0.55);
+      seatPiece(m, j, 0.10 + b3rand(j * 4.1 + ti) * 0.92, 0.006, 0.24);
     }
   } else if (/mango cubes/.test(low)){
+    const mats = [0xf6a91c, 0xffbe3c, 0xefa00f].map(c => b3phys(THREE, c, 0.32, { clearcoat:0.65, clearcoatRoughness:0.22, envMapIntensity:0.9 }));
     for (let j = 0; j < 12; j++){
-      const sz = 0.1 + b3rand(j + ti) * 0.04;
-      const m = new THREE.Mesh(b3rbox(THREE, sz, sz, sz, 0.02),
-        b3phys(THREE, j % 3 ? 0xf7b122 : 0xffc64a, 0.38, { clearcoat:0.5 }));
-      m.position.copy(place(j, 0.1 + b3rand(j * 2.7 + ti) * 0.86, 0.05));
-      m.rotation.set(b3rand(j) * 0.8, b3rand(j + 4) * 6, b3rand(j + 7) * 0.8);
-      m.castShadow = true; group.add(m);
+      const m = new THREE.Mesh(mangoGeo, mats[j % mats.length]);
+      m.scale.setScalar(0.85 + b3rand(j * 1.6 + ti) * 0.3);
+      seatPiece(m, j, 0.10 + b3rand(j * 2.7 + ti) * 0.86, 0.010, 0.20);
     }
   } else if (/blueberry/.test(low)){
-    const mat = b3phys(THREE, 0x384a8c, 0.32, { clearcoat:0.55 });
-    for (let j = 0; j < 14; j++){
-      const m = new THREE.Mesh(new THREE.SphereGeometry(0.06 + b3rand(j + ti) * 0.015, 12, 10), mat);
-      m.scale.set(1, 0.86, 1); m.position.copy(place(j, 0.08 + b3rand(j * 3.3 + ti) * 0.88, 0.045));
-      m.castShadow = true; group.add(m);
-      const crown = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.022, 6),
-        new THREE.MeshStandardMaterial({ color:0x232c52, roughness:0.8 }));
-      crown.position.copy(m.position); crown.position.y += 0.05; group.add(crown);
+    const mat = b3phys(THREE, 0x36498a, 0.30, { clearcoat:0.7, clearcoatRoughness:0.18, envMapIntensity:0.9 });
+    const crownMat = new THREE.MeshStandardMaterial({ color:0x232c52, roughness:0.85 });
+    for (let j = 0; j < 13; j++){
+      const g3 = new THREE.Group();
+      g3.add(new THREE.Mesh(blueGeo, mat));
+      g3.add(new THREE.Mesh(blueCrownGeo, crownMat));
+      g3.scale.setScalar(0.88 + b3rand(j * 1.4 + ti) * 0.3);
+      seatPiece(g3, j, 0.08 + b3rand(j * 3.3 + ti) * 0.88, 0.014, 0.30);
     }
   } else if (/mini marshmallows/.test(low)){
     const cols = [0xfff3e4, 0xffd7e1, 0xfff0c2, 0xf6cfe2];
-    for (let j = 0; j < 13; j++){
-      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.066, 0.088, 14),
-        b3phys(THREE, cols[j % cols.length], 0.5, { clearcoat:0.25 }));
-      m.position.copy(place(j, 0.08 + b3rand(j * 3.1 + ti) * 0.88, 0.055));
-      m.rotation.set(b3rand(j) * 0.55, b3rand(j + 2) * 6, b3rand(j + 5) * 0.55);
-      m.castShadow = true; group.add(m);
+    const mats = cols.map(c => b3phys(THREE, c, 0.52, { clearcoat:0.28, clearcoatRoughness:0.5, envMapIntensity:0.6 }));
+    for (let j = 0; j < 9; j++){
+      const m = new THREE.Mesh(marshGeo, mats[j % mats.length]);
+      m.scale.set(0.9 + b3rand(j * 1.5 + ti) * 0.25, 0.9 + b3rand(j * 2.1 + ti) * 0.25, 0.9 + b3rand(j * 1.5 + ti) * 0.25);
+      seatPiece(m, j, 0.10 + b3rand(j * 3.1 + ti) * 0.86, 0.008, 0.24);
     }
   } else if (/caramel pearls/.test(low)){
-    const mat = b3phys(THREE, 0xc17a27, 0.16, { clearcoat:1, clearcoatRoughness:0.08, envMapIntensity:1.2 });
-    for (let j = 0; j < 12; j++){
-      const m = new THREE.Mesh(new THREE.SphereGeometry(0.055, 14, 10), mat);
-      m.position.copy(place(j, 0.08 + b3rand(j * 2.2 + ti) * 0.88, 0.045));
-      m.castShadow = true; group.add(m);
+    const mat = b3phys(THREE, 0xb96a1e, 0.13, { clearcoat:1, clearcoatRoughness:0.07, envMapIntensity:1.3 });
+    for (let j = 0; j < 10; j++){
+      const m = new THREE.Mesh(pearlGeo, mat);
+      m.scale.setScalar(0.62 + b3rand(j * 1.8 + ti) * 0.16);
+      seatPiece(m, j, 0.10 + b3rand(j * 2.2 + ti) * 0.86, 0.024, 0.12);
     }
   } else if (/pecan praline/.test(low)){
-    for (let j = 0; j < 14; j++){
-      const m = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8),
-        new THREE.MeshStandardMaterial({ color:j % 2 ? 0xb57a49 : 0xcf925d, roughness:0.72 }));
-      m.scale.set(1.8, 0.62, 0.85); m.position.copy(place(j, 0.1 + b3rand(j * 3.4 + ti) * 0.88, 0.04));
-      m.rotation.set(b3rand(j) * 0.6, b3rand(j + 2) * 6, b3rand(j + 5) * 0.5);
-      m.castShadow = true; group.add(m);
+    const mats = [0xa5662f, 0x8f5224, 0xb57a42].map(c => b3phys(THREE, c, 0.38, { clearcoat:0.6, clearcoatRoughness:0.3, envMapIntensity:0.85 }));
+    for (let j = 0; j < 12; j++){
+      const m = new THREE.Mesh(pecanGeo, mats[j % mats.length]);
+      m.scale.setScalar(0.9 + b3rand(j * 1.6 + ti) * 0.3);
+      seatPiece(m, j, 0.10 + b3rand(j * 3.4 + ti) * 0.88, 0.010, 0.30);
     }
   }
   return group;
@@ -299,145 +577,224 @@ function b3addToppings(THREE, root, cfg){
       return;
     }
     if (low === "cherry"){
-      let positions;
+      const kind2 = label;
+      const spots = [];
       if (tops.length){
-        positions = tops.slice(0, 3).map((t, i) => [
-          t.x + (i === 0 ? 0.10 : (i === 1 ? -0.16 : 0.15)),
-          t.y - 0.055,
-          t.z + (i === 1 ? 0.14 : -0.02)
-        ]);
-      } else if (label === "sundae"){
-        positions = [[0.18, topY + 0.0, 0.24], [-0.34, topY - 0.02, 0.08], [0.04, topY - 0.02, -0.32]];
-      } else if (scoopTops.length){
-        positions = [[scoopTops[0].x + 0.12, scoopTops[0].y + 0.04, scoopTops[0].z + 0.1]];
+        const azs = [0.65, 2.45, 4.45], pols = [0.38, 0.52, 0.44];
+        tops.slice(0, 3).forEach((t, i) => {
+          const sc = t.s || 0.85;
+          const cy = t.y - 0.47 * sc + 0.135 * sc, R = 0.545 * sc;
+          const az = azs[i % 3] + ti, pol = pols[i % 3];
+          const dir = new THREE.Vector3(Math.sin(pol) * Math.cos(az), Math.cos(pol), Math.sin(pol) * Math.sin(az));
+          spots.push({
+            p: new THREE.Vector3(t.x + dir.x * R, cy + dir.y * R, t.z + dir.z * R).addScaledVector(dir, -0.018),
+            n: dir, yaw: i * 1.7 + ti, tilt: 0.10 + i * 0.05
+          });
+        });
       } else {
-        positions = [[0.32, topY + 0.02, 0.26], [-0.28, topY + 0.01, -0.32]];
+        const xz = kind2 === "sundae"
+          ? [[0.20, 0.26], [-0.30, 0.10], [0.02, -0.30]]
+          : [[0.34, 0.28], [-0.30, -0.34]];
+        xz.forEach((q, i) => {
+          const n = b3dessertNormal(THREE, kind2, q[0], q[1], [], 0.05);
+          spots.push({
+            p: new THREE.Vector3(q[0], b3dessertY(kind2, q[0], q[1], [], 0) + 0.004, q[1]).addScaledVector(n, -0.016),
+            n, yaw: i * 2.1 + ti, tilt: 0.10
+          });
+        });
       }
-      positions.forEach((p, i) => {
-        const c = b3cherry(THREE, 0.94 + (i === 0 ? 0.1 : 0));
-        c.position.set(p[0], p[1], p[2]);
-        c.rotation.set(0.14 * i, i * 0.65, -0.24 + i * 0.16);
+      spots.forEach((sp, i) => {
+        const c = b3cherry(THREE, 0.94 + (i === 0 ? 0.08 : 0));
+        b3seat(THREE, c, sp.p, sp.n, sp.yaw, sp.tilt);
         root.add(c);
       });
       return;
     }
     if (low === "wafer roll"){
-      let spots;
+      /* b3waferRoll is centre-origin along Y: compute where it leans and where
+         its lower end bites into the ice cream or the base */
+      const spots = [];
+      const addRoll = (base, dir, L) => {
+        dir.normalize();
+        spots.push({ p: base.clone().addScaledVector(dir, L / 2), dir: dir.clone(), L });
+      };
       if (tops.length){
-        /* each roll leans outward from the centre of the scoop cluster */
         let cx = 0, cz = 0;
         tops.forEach(t => { cx += t.x; cz += t.z; });
         cx /= tops.length; cz /= tops.length;
         const picks = tops.length > 1 ? [highTop || tops[0], tops[1]] : [tops[0], tops[0]];
-        const tilt = 0.85, ct = Math.cos(tilt), st = Math.sin(tilt);
-        spots = [];
         for (let i = 0; i < 2; i++){
-          const an = picks[i];
+          const an = picks[i], sc = an.s || 0.85;
           let dx = an.x - cx, dz = an.z - cz, m = Math.hypot(dx, dz);
-          if (m < 0.06){ dx = i ? 1 : -1; dz = 0; m = 1; }   /* one scoop: opposite sides */
+          if (m < 0.06){ dx = i ? 1 : -1; dz = 0; m = 1; }
           dx /= m; dz /= m;
-          const L = 0.80 - i * 0.06, half = L / 2;
-          const ax = an.x + dx * 0.10, ay = an.y - 0.26, az = an.z + dz * 0.10;
-          spots.push([ax + dx * half * st, ay + half * ct, az + dz * half * st, dx, dz, L]);
+          const L = 0.78 - i * 0.06;
+          const cy = an.y - 0.47 * sc + 0.135 * sc, R = 0.545 * sc;
+          const dir = new THREE.Vector3(dx * 0.86, 0.52, dz * 0.86).normalize();
+          const base = new THREE.Vector3(an.x, cy + R * 0.52, an.z).addScaledVector(dir, -L * 0.30);
+          addRoll(base, dir, L);
+        }
+      } else if (label === "sundae"){
+        for (let i = 0; i < 2; i++){
+          const az = i ? 1.1 : 3.9, dx = Math.cos(az), dz = Math.sin(az);
+          const L = 0.76 - i * 0.05;
+          const dir = new THREE.Vector3(dx * 0.88, 0.47, dz * 0.88).normalize();
+          const bx = dx * 0.34, bz = dz * 0.34;
+          const base = new THREE.Vector3(bx, b3crownY(bx, bz) - 0.04, bz);
+          addRoll(base, dir, L);
         }
       } else {
-        /* no scoops: the rolls rest on the base itself, leaning outward, never floating */
-        const tilt = 0.85, ct = Math.cos(tilt), st = Math.sin(tilt);
-        spots = [];
         for (let i = 0; i < 2; i++){
-          const dir = i ? 1 : -1, L = 0.74 - i * 0.05, half = L / 2;
-          const bx = dir * 0.34, bz = i ? 0.10 : -0.10;
-          spots.push([bx + dir * half * st, topY + half * ct, bz, dir, 0, L]);
+          const dirX = i ? 1 : -1, L = 0.74 - i * 0.05;
+          const bx = dirX * 0.32, bz = i ? 0.34 : -0.30;
+          const dir = new THREE.Vector3(dirX * 0.88, 0.44, 0.10).normalize();
+          const base = new THREE.Vector3(bx, b3waffleTopY(bx, bz) - 0.03, bz);
+          addRoll(base, dir, L);
         }
       }
-      spots.forEach((sp, i) => {
-        const roll = b3waferRoll(THREE, sp[5], 0.085);
-        roll.position.set(sp[0], sp[1], sp[2]);
-        roll.quaternion.setFromAxisAngle(new THREE.Vector3(sp[4], 0, -sp[3]).normalize(), 0.85);
+      spots.forEach(sp => {
+        const roll = b3waferRoll(THREE, sp.L, 0.085);
+        roll.position.copy(sp.p);
+        roll.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), sp.dir);
+        roll.traverse(m => { if (m.isMesh){ m.castShadow = true; m.receiveShadow = true; } });
         root.add(roll);
       });
       return;
     }
     if (low === "choco sticks"){
-      let sticks;
+      /* b3chocoStick is base-origin (biscuit end at y=0): plant the biscuit end
+         into the scoop / base and lean the chocolate-coated end up and out */
+      const planted = [];
       if (tops.length){
         const a = lowTop || tops[0];
-        const tilt = 0.95;
-        sticks = [];
+        const sc = a.s || 0.85, cy = a.y - 0.47 * sc + 0.135 * sc, R = 0.545 * sc;
         for (let i = 0; i < 3; i++){
-          const L = 0.72 - i * 0.05, half = L / 2;
-          const ax = a.x + (i - 1) * 0.20, ay = a.y - 0.08, az = a.z - 0.02 + (i - 1) * 0.10;
-          sticks.push([ax + half * Math.sin(tilt), ay + half * Math.cos(tilt), az, -tilt, 0, L]);
+          const az = 0.55 + i * 0.42 + ti * 0.25, pol = 0.58 + i * 0.07;
+          const dir = new THREE.Vector3(Math.sin(pol) * Math.cos(az), Math.cos(pol), Math.sin(pol) * Math.sin(az));
+          const p = new THREE.Vector3(a.x + dir.x * R, cy + dir.y * R, a.z + dir.z * R);
+          const out = new THREE.Vector3(Math.cos(az), 0, Math.sin(az));
+          const axis = dir.clone().multiplyScalar(0.58).addScaledVector(out, 0.78).normalize();
+          planted.push({ p: p.addScaledVector(dir, -0.075), dir: axis, L: 0.74 - i * 0.05 });
+        }
+      } else if (label === "sundae"){
+        for (let i = 0; i < 3; i++){
+          const az = 0.45 + i * 0.52, x = Math.cos(az) * 0.36, z = Math.sin(az) * 0.36;
+          const n = b3dessertNormal(THREE, "sundae", x * 0.5, z * 0.5, [], 0.05);
+          const out = new THREE.Vector3(Math.cos(az), 0, Math.sin(az));
+          planted.push({
+            p: new THREE.Vector3(x, b3crownY(x, z) - 0.07, z),
+            dir: n.multiplyScalar(0.55).addScaledVector(out, 0.80).normalize(),
+            L: 0.70 - i * 0.05
+          });
         }
       } else {
-        /* no scoops: the sticks rest on the base, leaning, all parallel so none crosses */
-        const tilt = 0.95, ct = Math.cos(tilt), st = Math.sin(tilt);
-        sticks = [];
+        /* no scoops: sticks lie fanned across the waffle, base ends tucked into
+           adjacent pockets, tips lifted clear of the crust */
         for (let i = 0; i < 3; i++){
-          const L = 0.70 - i * 0.05, half = L / 2;
-          const bx = (i - 1) * 0.26, bz = (i - 1) * 0.12;
-          sticks.push([bx + half * st, topY + half * ct, bz, 1, 0, L]);
+          const bx = (i - 1) * 0.20, bz = 0.60 - i * 0.07;
+          const by = b3waffleTopY(bx, bz) - 0.035;
+          const outYaw = -0.35 - i * 0.34;
+          const tiltZ = 0.72 + i * 0.05;
+          const dir = new THREE.Vector3(Math.sin(tiltZ) * Math.cos(outYaw), Math.cos(tiltZ), Math.sin(tiltZ) * Math.sin(outYaw)).normalize();
+          planted.push({ p: new THREE.Vector3(bx, by, bz), dir, L: 0.72 - i * 0.05 });
         }
       }
-      sticks.forEach((sp, i) => {
-        const stick = b3chocoStick(THREE, sp[5], 0.05);
-        stick.position.set(sp[0], sp[1], sp[2]);
-        stick.rotation.set(0, 0, sp[3]);
+      planted.forEach(sp => {
+        const stick = b3chocoStick(THREE, sp.L, 0.05);
+        stick.position.copy(sp.p);
+        stick.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), sp.dir);
+        stick.traverse(m => { if (m.isMesh){ m.castShadow = true; m.receiveShadow = true; } });
         root.add(stick);
       });
       return;
     }
     if (low === "fresh strawberry"){
-      let positions;
+      /* b3strawberry is base-origin (blunt tip at y=0, calyx at the top):
+         seat each berry on the real surface with a lazy lean */
+      const spots = [];
       if (tops.length){
-        positions = tops.slice(0, 3).map((t, i) => [
-          t.x + (i === 0 ? 0.19 : (i === 1 ? -0.18 : 0.16)),
-          t.y - 0.085,
-          t.z + (i === 1 ? 0.15 : (i === 2 ? -0.10 : 0.07))
-        ]);
-      } else if (label === "sundae"){
-        positions = [[-0.30, topY - 0.03, 0.26], [0.32, topY - 0.04, 0.18], [0.02, topY - 0.04, -0.30]];
-      } else if (scoopTops.length){
-        positions = [[scoopTops[0].x + 0.3, scoopTops[0].y - 0.06, scoopTops[0].z + 0.28]];
+        const azs = [1.7, 3.9, 5.6], pols = [0.62, 0.78, 0.66];
+        tops.slice(0, 3).forEach((t, i) => {
+          const sc = t.s || 0.85;
+          const cy = t.y - 0.47 * sc + 0.135 * sc, R = 0.545 * sc;
+          const az = azs[i % 3] + ti * 0.6, pol = pols[i % 3];
+          const dir = new THREE.Vector3(Math.sin(pol) * Math.cos(az), Math.cos(pol), Math.sin(pol) * Math.sin(az));
+          spots.push({
+            p: new THREE.Vector3(t.x + dir.x * R, cy + dir.y * R, t.z + dir.z * R).addScaledVector(dir, -0.028),
+            n: dir, yaw: i * 2.3 + ti, tilt: 0.26 + i * 0.10
+          });
+        });
       } else {
-        positions = [[-0.46, topY + 0.03, 0.36], [0.42, topY + 0.02, -0.32]];
+        const xz = label === "sundae"
+          ? [[-0.30, 0.24], [0.30, 0.16], [0.02, -0.30]]
+          : [[-0.48, 0.36], [0.42, -0.34]];
+        xz.forEach((q, i) => {
+          const n = b3dessertNormal(THREE, label, q[0], q[1], [], 0.05);
+          spots.push({
+            p: new THREE.Vector3(q[0], b3dessertY(label === "sundae" ? "sundae" : "waffle", q[0], q[1], [], 0) - 0.018, q[1]),
+            n, yaw: i * 2.1 + ti, tilt: 0.30 - i * 0.12
+          });
+        });
       }
-      positions.forEach((p, i) => {
+      spots.forEach((sp, i) => {
         const s = b3strawberry(THREE, 0.94 + (i === 0 ? 0.08 : 0));
-        s.position.set(p[0], p[1], p[2]); s.rotation.set(0.18 * i, i * 1.3, 0.34 - 0.16 * i); root.add(s);
+        b3seat(THREE, s, sp.p, sp.n, sp.yaw, sp.tilt);
+        s.traverse(m => { if (m.isMesh){ m.castShadow = true; m.receiveShadow = true; } });
+        root.add(s);
       });
       return;
     }
     if (low === "honey drizzle"){
-      const mat = b3phys(THREE, 0xe9a324, 0.15, { clearcoat:1, clearcoatRoughness:0.05, envMapIntensity:1.4, transparent:true, opacity:0.94 });
+      const mat = new THREE.MeshPhysicalMaterial({
+        color:0xc97808, roughness:0.13, metalness:0, clearcoat:0.9, clearcoatRoughness:0.08,
+        envMapIntensity:0.62, transparent:true, opacity:0.90, ior:1.48
+      });
+      const radius = (function(){
+        const x = b3t("honey-n", { rep:3 });
+        if (x){ mat.normalMap = x; mat.normalScale = new THREE.Vector2(0.22, 0.22); }
+        return mat;
+      })();
       if (tops.length){
         tops.slice(0, 3).forEach((t, si) => {
-          const sc = t.s || 0.85, R = 0.562 * sc, cy = t.y - 0.47 * sc;
-          const pts = [];
-          for (let j = 0; j <= 16; j++){
-            const u = j / 16, pol = 0.18 + u * 1.02, a = u * Math.PI * 3.4 + si * 1.3;
-            const sp2 = Math.sin(pol), cp = Math.cos(pol);
-            pts.push(new THREE.Vector3(
-              t.x + Math.cos(a) * R * sp2,
-              cy + R * cp + 0.018,
-              t.z + Math.sin(a) * R * sp2
-            ));
+          const sc = t.s || 0.85, R = 0.548 * sc;
+          const cy = t.y - 0.47 * sc + 0.135 * sc;
+          const radial = (u, P, T, U) => U.copy(P).sub(new THREE.Vector3(t.x, cy, t.z)).normalize();
+          for (let band = 0; band < 2; band++){
+            const ctrl = [];
+            const start = si * 1.9 + band * 2.4 + 0.4, sweep = 2.6 + band * 0.7;
+            for (let j = 0; j <= 20; j++){
+              const u = j / 20, pol = 0.16 + band * 0.36 + u * (0.95 - band * 0.22);
+              const az = start + u * sweep;
+              const sp = Math.sin(pol), cp = Math.cos(pol);
+              const rr = R + 0.010;
+              ctrl.push(new THREE.Vector3(t.x + Math.cos(az) * rr * sp, cy + rr * cp, t.z + Math.sin(az) * rr * sp));
+            }
+            const rib = b3sauceRibbon(THREE, ctrl, {
+              material: radius, segs: 64, ring: 8, width: 0.026, thick: 0.015, lift: 0.001,
+              endPow: 0.34, thickPow: 0.45, normalAt: radial, uvLen: 6,
+              widthFn: u => 0.72 + 0.32 * Math.sin(Math.PI * u) + 0.06 * Math.sin(u * 23 + si)
+            });
+            root.add(rib);
           }
-          const mesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 52, 0.023, 7, false), mat);
-          mesh.castShadow = true; root.add(mesh);
         });
       } else {
-        const n = label === "sundae" ? 3 : 2;
+        const kindH = label === "sundae" ? "sundae" : "waffle";
+        const normalAt = (u, P, T, U) => U.copy(b3dessertNormal(THREE, kindH, P.x, P.z, [], 0.05));
+        const n = kindH === "sundae" ? 3 : 2;
         for (let k2 = 0; k2 < n; k2++){
-          const pts = [];
-          for (let j2 = 0; j2 <= 12; j2++){
-            const t = j2 / 12, a = -1.1 + t * 2.2 + k2 * 0.5;
-            const r = (0.16 + t * 0.30) * (maxR / 0.9);
-            pts.push(new THREE.Vector3(Math.cos(a) * r * 0.9, topY + 0.075 + Math.sin(t * 11 + k2) * 0.025, Math.sin(a) * r * 0.86 + (k2 - 1) * 0.08));
+          const ctrl = [];
+          const rot = k2 * 1.15 + 0.3, span = kindH === "sundae" ? 0.44 : 0.62;
+          for (let j2 = 0; j2 <= 22; j2++){
+            const t = j2 / 22, a = rot + t * Math.PI * 2 * 1.15;
+            const r = (0.10 + 0.72 * Math.sin(Math.PI * t)) * span;
+            const x = Math.cos(a) * r + (k2 - 1) * 0.08, z = Math.sin(a) * r * 0.9 + (k2 - 1) * 0.16;
+            ctrl.push(new THREE.Vector3(x, b3dessertY(kindH, x, z, [], 0) + 0.013, z));
           }
-          const curve = new THREE.CatmullRomCurve3(pts);
-          const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 46, 0.021, 7, false), mat);
-          mesh.castShadow = true; root.add(mesh);
+          root.add(b3sauceRibbon(THREE, ctrl, {
+            material: radius, segs: 80, ring: 8, width: 0.030, thick: 0.016, lift: 0.001,
+            endPow: 0.32, thickPow: 0.45, normalAt, uvLen: 7,
+            widthFn: u => 0.78 + 0.26 * Math.sin(Math.PI * u)
+          }));
         }
       }
       return;
@@ -446,141 +803,535 @@ function b3addToppings(THREE, root, cfg){
   });
 }
 
-/* ---------- shared sauce material & drizzle ---------- */
-function b3sauceMaterial(THREE){
+/* ---------- shared sauce material & helpers ---------- */
+const B3_SHARED_GEO = {};
+function b3sharedGeo(key, make){
+  if (!B3_SHARED_GEO[key]){ const g = make(); g.userData.b3cached = true; B3_SHARED_GEO[key] = g; }
+  return B3_SHARED_GEO[key];
+}
+function b3sauceMaterial(THREE, matte){
   if (!B.sauce) return null;
-  const look = B3_SAUCE_LOOK[B.sauce] || { color:0x6b351f, rough:0.16 };
-  const m = b3phys(THREE, look.color, look.rough, {
-    clearcoat:1, clearcoatRoughness:0.04, envMapIntensity:1.45, specularIntensity:1
+  const look = B3_SAUCE_LOOK[B.sauce] || { color:0x4a2412, rough:0.14 };
+  /* matte = pools lying flat on the waffle: a broad puddle would otherwise
+     mirror the whole studio softbox and wash out to grey, so pools get lower
+     clearcoat, higher roughness and a stronger ripple normal to break up the
+     highlight into believable wet streaks */
+  const m = new THREE.MeshPhysicalMaterial({
+    color: look.color, roughness: look.rough + (matte ? 0.08 : 0.03), metalness: 0,
+    clearcoat: matte ? 0.38 : 0.55, clearcoatRoughness: matte ? 0.20 : 0.10,
+    envMapIntensity: matte ? 0.34 : 0.42, specularIntensity: matte ? 0.62 : 0.72,
+    ior: 1.47, sheen: matte ? 0.02 : 0.08, sheenRoughness: 0.40
   });
-  const n = b3t("sauce-n", { rep:4 });
-  if (n){ m.normalMap = n; m.normalScale = new THREE.Vector2(0.45, 0.45); }
+  m.sheenColor = new THREE.Color(look.color).lerp(new THREE.Color(0xffffff), 0.18);
+  const n = b3t("sauce-n", { rep: matte ? 2 : 3 });
+  if (n){ m.normalMap = n; m.normalScale = new THREE.Vector2(matte ? 0.42 : 0.36, matte ? 0.42 : 0.36); }
   return m;
 }
-function b3drizzleScoop(THREE, sauceMat){
-  const g = new THREE.Group(); g.userData.drizzle = true;
-  const Rs = 0.52;
-  const pts = [];
-  for (let j = 0; j <= 18; j++){
-    const t = j / 18;
-    const ox = (t - 0.5) * 0.88;
-    const oz = 0.11 * Math.sin(t * Math.PI * 2.6 + 0.6) - 0.05;
-    const rr = Math.min(Rs * Rs * 0.96, ox * ox + oz * oz);
-    const oy = 0.94 * Math.sqrt(Math.max(0.0001, Rs * Rs - rr)) + 0.004;
-    pts.push(new THREE.Vector3(ox, oy, oz));
-  }
-  const curve = new THREE.CatmullRomCurve3(pts);
-  const segs = 44, ring = 12;
-  const pos = [], idx = [];
-  const P = new THREE.Vector3(), T = new THREE.Vector3(), S = new THREE.Vector3(), U = new THREE.Vector3();
-  const up = new THREE.Vector3(0, 1, 0);
+/* glossy poured ribbon: the wide axis stays flat on the surface (S = T x normal)
+   and the thin axis follows the surface normal, so sauce hugs ridges, pockets
+   and scoop domes instead of standing up like a paper strip. */
+function b3sauceRibbon(THREE, ctrlPts, o){
+  o = o || {};
+  const segs = o.segs || Math.max(20, Math.min(130, Math.round((ctrlPts.length - 1) * 3.2)));
+  const ring = o.ring || 10;
+  const curve = o.curve || new THREE.CatmullRomCurve3(ctrlPts, false, "centripetal", 0.5);
+  const halfW = o.width == null ? 0.07 : o.width;
+  const halfT = o.thick == null ? 0.022 : o.thick;
+  const lift = o.lift || 0;
+  const flat = o.flat == null ? 0.42 : o.flat;
+  const endPow = o.endPow == null ? 0.24 : o.endPow;
+  const thickPow = o.thickPow == null ? 0.42 : o.thickPow;
+  const wfn = o.widthFn || (() => 1);
+  const normalAt = o.normalAt || null;
+  const fixUp = o.up || null;
+  const P = new THREE.Vector3(), T = new THREE.Vector3(), S = new THREE.Vector3(), N = new THREE.Vector3(), U = new THREE.Vector3();
+  const prevS = new THREE.Vector3(1, 0, 0);
+  const pos = [], uv = [], idx = [];
   for (let i = 0; i <= segs; i++){
-    const t = i / segs;
-    curve.getPointAt(t, P); curve.getTangentAt(t, T);
-    S.crossVectors(T, up).normalize(); if (S.lengthSq() < 0.01) S.set(1, 0, 0);
-    U.crossVectors(S, T).normalize();
-    const w = 0.088 * (0.72 + 0.34 * Math.sin(t * 8.2 + 0.6) + 0.10 * Math.sin(t * 19));
-    const th = 0.019;
+    const u = i / segs;
+    const cu = Math.min(0.9992, Math.max(0.0008, u));
+    curve.getPointAt(cu, P);
+    curve.getTangentAt(cu, T).normalize();
+    if (normalAt) normalAt(u, P, T, U);
+    else if (fixUp) U.copy(fixUp);
+    else U.set(0, 1, 0);
+    if (U.lengthSq() < 1e-8) U.set(0, 1, 0);
+    S.crossVectors(T, U);
+    if (S.lengthSq() < 1e-5) S.copy(prevS).addScaledVector(T, -prevS.dot(T));
+    if (S.lengthSq() < 1e-6) S.set(1, 0, 0);
+    S.normalize(); prevS.copy(S);
+    N.crossVectors(S, T).normalize();
+    if (N.dot(U) < 0) N.negate();
+    const se = Math.sin(Math.PI * u);
+    const wE = Math.max(0.035, Math.pow(Math.max(0, se), endPow));
+    const tE = Math.max(0.20, Math.pow(Math.max(0, se), thickPow));
+    const w = halfW * wfn(u, T) * wE, th = halfT * tE;
+    const px = P.x + N.x * lift, py = P.y + N.y * lift, pz = P.z + N.z * lift;
     for (let j = 0; j < ring; j++){
       const a = j / ring * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
-      pos.push(
-        P.x + S.x * ca * w + U.x * sa * th,
-        P.y + S.y * ca * w + U.y * sa * th,
-        P.z + S.z * ca * w + U.z * sa * th
-      );
+      /* lens cross-section: fullest in the middle, feathering to nothing at the
+         edges so the pour melts into the surface instead of standing on a rim */
+      const prof = 1 - ca * ca;
+      const sw = ca * w, st = (sa < 0 ? -flat : 1) * th * prof;
+      pos.push(px + S.x * sw + N.x * st, py + S.y * sw + N.y * st, pz + S.z * sw + N.z * st);
+      uv.push(j / ring * 2, u * (o.uvLen || 6));
     }
     if (i < segs){
       for (let j = 0; j < ring; j++){
-        const a = i * ring + j, b = i * ring + (j + 1) % ring;
-        const c = (i + 1) * ring + j, d = (i + 1) * ring + (j + 1) % ring;
-        idx.push(a, c, b, b, c, d);
+        const a0 = i * ring + j, b0 = i * ring + (j + 1) % ring;
+        const c0 = (i + 1) * ring + j, d0 = (i + 1) * ring + (j + 1) % ring;
+        idx.push(a0, c0, b0, b0, c0, d0);
       }
     }
   }
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setIndex(idx); geo.computeVertexNormals();
-  const body = new THREE.Mesh(geo, sauceMat);
-  body.castShadow = true; g.add(body);
-  const end = pts[pts.length - 1];
-  const drop = new THREE.Mesh(new THREE.SphereGeometry(0.052, 14, 10), sauceMat);
-  drop.scale.set(0.9, 1.55, 0.9);
-  drop.position.set(end.x, end.y - 0.075, end.z + 0.008);
-  g.add(drop);
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, o.material);
+  mesh.castShadow = o.castShadow !== false;
+  return mesh;
+}
+function b3addBead(THREE, root, mat, p, n, r, elong, depth){
+  const geo = b3sharedGeo("sauce-bead", () => new THREE.SphereGeometry(1, 16, 12));
+  const m = new THREE.Mesh(geo, mat);
+  m.position.copy(p);
+  const nn = n ? n.clone().normalize() : new THREE.Vector3(0, 1, 0);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), nn);
+  m.scale.set(r, r * (elong || 1.2), r * (depth == null ? 0.72 : depth));
+  m.castShadow = true;
+  root.add(m);
+  return m;
+}
+function b3addPool(THREE, root, mat, x, y, z, rx, ry, rz, rotY, seed){
+  const geo = b3sharedGeo("sauce-pool-" + (Math.abs(seed | 0) % 4), () => {
+    const sd = Math.abs(seed | 0) % 4;
+    const g = new THREE.SphereGeometry(1, 32, 16);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++){
+      const px = p.getX(i), py = p.getY(i), pz = p.getZ(i);
+      const a = Math.atan2(pz, px), rr = Math.hypot(px, pz);
+      const k = 1 + 0.15 * Math.sin(a * 2 + sd * 1.9) + 0.09 * Math.sin(a * 3 - sd * 2.7) + 0.045 * Math.sin(a * 5 + sd * 1.3);
+      /* gentle surface undulation on the dome so highlights ripple like wet sauce */
+      const wave = 1 + (py > 0 ? 0.085 * Math.sin(px * 3.1 + sd * 1.7) * Math.sin(pz * 2.6 - sd) + 0.035 * Math.sin(px * 5.6 + pz * 4.7 + sd) : 0);
+      const yy = py < 0 ? py * 0.22 : py * (0.55 + 0.45 * (1 - 0.35 * rr * rr)) * wave;
+      p.setXYZ(i, px * k, yy, pz * k);
+    }
+    g.computeVertexNormals();
+    return g;
+  });
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z); m.rotation.y = rotY || 0; m.scale.set(rx, ry, rz);
+  m.castShadow = true; root.add(m); return m;
+}
+/* a thick puddle of sauce poured onto the waffle: an irregular footprint draped
+   over the real heightfield (coating ridges, filling pockets) with a fat glossy
+   body and a feathered edge that melts into the crust */
+function b3drapePool(THREE, mat, cx, cz, rx, rz, rot, seed, thick){
+  const AZ = 144, RA = 36;
+  const pos = [], uv = [], idx = [];
+  const cr = Math.cos(rot), sr = Math.sin(rot);
+  const radAt = a => 1 + 0.16 * Math.sin(a * 2 + seed * 1.7) + 0.115 * Math.sin(a * 3 - seed * 2.1 + 0.6)
+                      + 0.065 * Math.sin(a * 5 + seed) + 0.032 * Math.sin(a * 8 - seed * 0.7);
+  for (let i = 0; i <= RA; i++){
+    const r = i / RA;
+    const f = 1 - THREE.MathUtils.smoothstep(r, 0.70, 1.0);
+    for (let j = 0; j < AZ; j++){
+      const a = j / AZ * Math.PI * 2;
+      const rr = r * radAt(a);
+      const ex = Math.cos(a) * rr * rx, ez = Math.sin(a) * rr * rz;
+      let x = cx + ex * cr - ez * sr, z = cz + ex * sr + ez * cr;
+      const c = b3clampWaffleXZ(x, z, 0.06); x = c[0]; z = c[1];
+      const H = b3waffleTopY(x, z);
+      const wave = 0.0045 * Math.sin(x * 10.5 + seed * 2.1) * Math.sin(z * 9.2 - seed * 1.3) * f;
+      const lip = 0.012 * Math.exp(-Math.pow((r - 0.90) / 0.07, 2)) * (0.6 + 0.4 * Math.sin(a * 4 + seed));
+      const y = H + 0.004 + thick * f + wave + lip * Math.min(1, f * 2.2);
+      pos.push(x, y, z);
+      uv.push(x * 0.6 + 0.5, z * 0.6 + 0.5);
+    }
+    if (i < RA){
+      for (let j = 0; j < AZ; j++){
+        const j2 = (j + 1) % AZ;
+        const a0 = i * AZ + j, a1 = i * AZ + j2, b0 = (i + 1) * AZ + j, b1 = (i + 1) * AZ + j2;
+        idx.push(a0, a1, b0, a1, b1, b0);
+      }
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  return mesh;
+}
+/* outward normal of the dessert envelope (base + scoop caps) at x,z */
+function b3dessertNormal(THREE, kind, x, z, tops, e){
+  const h = e || 0.045;
+  const dx = b3dessertY(kind, x + h, z, tops, 0) - b3dessertY(kind, x - h, z, tops, 0);
+  const dz = b3dessertY(kind, x, z + h, tops, 0) - b3dessertY(kind, x, z - h, tops, 0);
+  return new THREE.Vector3(-dx / (2 * h), 1, -dz / (2 * h)).normalize();
+}
+/* poured coating cap: a glossy shell that follows a surface from its pole down
+   to a wavy edge, with longer tongues where the pour ran. pointAt(az, pol)
+   returns the surface point (plus any lift) for that direction. */
+function b3pourCap(THREE, mat, pointAt, o){
+  o = o || {};
+  const AZ = o.az || 72, RINGS = o.rings || 12;
+  const seed = o.seed || 1.3, pol0 = o.pol0 || 1.05;
+  const tongues = o.tongues || [];
+  const polEdge = az => {
+    let p = pol0 + 0.15 * Math.sin(az * 3 + seed * 1.7) + 0.085 * Math.sin(az * 5 - seed * 2.3) + 0.04 * Math.sin(az * 9 + seed);
+    for (let i = 0; i < tongues.length; i++){
+      let d = az - tongues[i].az;
+      while (d > Math.PI) d -= Math.PI * 2;
+      while (d < -Math.PI) d += Math.PI * 2;
+      p += tongues[i].len * Math.exp(-(d * d) / (2 * (tongues[i].w || 0.17) * (tongues[i].w || 0.17)));
+    }
+    return p;
+  };
+  const pos = [], uv = [], idx = [];
+  const rows = RINGS + 2;   /* surface rings + tucked skirt ring */
+  for (let i = 0; i < rows; i++){
+    const isSkirt = i === rows - 1;
+    for (let j = 0; j < AZ; j++){
+      const az = j / AZ * Math.PI * 2;
+      const pe = polEdge(az);
+      let pol, liftK;
+      if (isSkirt){ pol = pe + 0.035; liftK = 0.22; }
+      else { const u = i / RINGS; pol = Math.pow(u, 0.92) * pe; liftK = 1 - 0.5 * u * u; }
+      const p = pointAt(az, pol, liftK);
+      pos.push(p.x, p.y, p.z);
+      uv.push(j / AZ * 3, pol * 1.4);
+    }
+    if (i < rows - 1){
+      for (let j = 0; j < AZ; j++){
+        const a0 = i * AZ + j, b0 = i * AZ + (j + 1) % AZ;
+        const c0 = (i + 1) * AZ + j, d0 = (i + 1) * AZ + (j + 1) % AZ;
+        /* outward-facing winding: the coating is seen from outside */
+        idx.push(a0, b0, c0, b0, d0, c0);
+      }
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  mesh.userData.polEdge = polEdge;
+  return mesh;
+}
+/* sauce poured over one scoop (scoop-local space): rides the scoop's real
+   bumpy surface via its radial table, covers the top, runs into drip tongues */
+function b3drizzleScoop(THREE, sauceMat, geo, seed){
+  const g = new THREE.Group(); g.userData.drizzle = true;
+  const sd = seed == null ? 1.3 : seed;
+  const S = geo && geo.userData && geo.userData.surf;
+  const c0 = S ? S.c0 : 0.13;
+  const dirOf = (az, pol) => new THREE.Vector3(Math.sin(pol) * Math.cos(az), Math.cos(pol), Math.sin(pol) * Math.sin(az));
+  const pointAt = (az, pol, liftK) => {
+    const d = dirOf(az, pol);
+    const r = (typeof b3scoopSurfR === "function" ? b3scoopSurfR(geo, d.x, d.y, d.z) : 0.535) + 0.020 * (liftK == null ? 1 : liftK);
+    return new THREE.Vector3(d.x * r, c0 + d.y * r, d.z * r);
+  };
+  const tongues = [0.5, 2.5, 4.4].map((a, k) => ({
+    az: a + sd * 0.7 + k * 0.35,
+    len: 0.23 + 0.11 * b3rand(sd + k * 3.1),
+    w: 0.15 + 0.03 * k
+  }));
+  const cap = b3pourCap(THREE, sauceMat, pointAt, { seed: sd, pol0: 0.88, tongues });
+  g.add(cap);
+  /* plump beads hanging at the tips of the longest tongues */
+  tongues.forEach((tg, k) => {
+    if (k === 1) return;
+    const pe = cap.userData.polEdge(tg.az);
+    const d = dirOf(tg.az, pe);
+    const p = pointAt(tg.az, pe, 0.4);
+    b3addBead(THREE, g, sauceMat, p, d, 0.042, 1.35, 0.7);
+  });
   return g;
 }
 
 /* ---------- waffle ---------- */
+let b3waffleTopGeoCache = null;
+function b3waffleTopGeo(THREE){
+  if (b3waffleTopGeoCache) return b3waffleTopGeoCache;
+  /* A heightfield waffle top: 5x5 deep pockets, crisp golden ridges, an uneven
+     baked crust frame that rolls down into the sides. Footprint 2.52^2.
+     Shares B3_W with b3waffleTopY so sauce, pools, drips and toppings sit on
+     the same surface the renderer draws. */
+  const HALF = B3_W.HALF, CR = B3_W.CR, SEG = 160;
+  const LINES = B3_W.LINES, RIDGE_H = B3_W.RIDGE, RIDGEW = B3_W.RIDGEW;
+  const smooth = b3smooth01;
+  const rrInside = (x, z) => {
+    const qx = Math.max(Math.abs(x) - (HALF - CR), 0), qz = Math.max(Math.abs(z) - (HALF - CR), 0);
+    return CR - Math.hypot(qx, qz);
+  };
+  const clampToBoundary = (x, z) => {
+    const ax = Math.abs(x), az = Math.abs(z);
+    const sx = Math.min(ax, HALF - CR), sz = Math.min(az, HALF - CR);
+    const vx = ax - sx, vz = az - sz, l = Math.hypot(vx, vz);
+    if (l < 1e-6) return [x, z];
+    return [Math.sign(x) * (sx + vx / l * CR), Math.sign(z) * (sz + vz / l * CR)];
+  };
+  const nearestLine = t => {
+    let d = 9;
+    for (let i = 0; i < LINES.length; i++){ const q = Math.abs(t - LINES[i]); if (q < d) d = q; }
+    return d;
+  };
+  const ridgeProfile = d => { const t = Math.max(0, Math.min(1, (1 - d / RIDGEW) / 0.62)); return t * t * (3 - 2 * t); };
+  const geo = new THREE.PlaneGeometry(HALF * 2, HALF * 2, SEG, SEG);
+  geo.rotateX(-Math.PI / 2);
+  geo.deleteAttribute("normal");
+  const p = geo.attributes.position;
+  const uvs = new Float32Array(p.count * 2);
+  const cols = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++){
+    let x = p.getX(i), z = p.getZ(i);
+    if (rrInside(x, z) < 0){ const c = clampToBoundary(x, z); x = c[0]; z = c[1]; }
+    const dEdge = rrInside(x, z);
+    const gx = ridgeProfile(nearestLine(x)), gz = ridgeProfile(nearestLine(z));
+    const gridM = Math.max(gx, gz);
+    /* raised crust frame: a thick crisp lip that stands a touch taller than
+       the grid ridges and rolls down to the body at the outer edge */
+    const frame = 1 - smooth(B3_FRAME.IN0, B3_FRAME.IN1, dEdge);
+    const bevel = smooth(0.0, B3_FRAME.BEVEL, dEdge);
+    const mask = Math.max(gridM, frame * B3_FRAME.LIFT) * bevel;
+    /* micro relief: baked unevenness, small bubbles and a craggy crust rim */
+    const n1 = b3vnoise(x * 3.1 + 1.7, 0.4, z * 3.1 - 2.2, 17);
+    const n2 = b3vnoise(x * 10.5 - 4.0, 1.3, z * 10.5 + 3.0, 23);
+    const n3 = b3vnoise(x * 25.0, 2.2, z * 25.0, 31);
+    const n4 = b3vnoise(x * 42.0 + 8.0, 4.1, z * 42.0 - 5.0, 37);
+    let h = RIDGE_H * mask;
+    h += (0.0085 * n1 + 0.0048 * n2 + 0.0017 * n3) * (0.28 + 0.72 * mask);
+    /* craggy raised rim: the outer crust is thicker and baked unevenly */
+    h += frame * bevel * (0.010 * n2 + 0.010 * n4 + 0.009 * n1);
+    /* pocket centres dip slightly, like a real waffle well */
+    if (gridM < 0.02) h -= 0.005 * (1 - Math.min(1, Math.hypot(x, z) / 1.15));
+    p.setY(i, h);
+    p.setX(i, x); p.setZ(i, z);
+    uvs[i * 2] = (x + HALF) / (HALF * 2);
+    uvs[i * 2 + 1] = (z + HALF) / (HALF * 2);
+
+    /* baked browning in vertex colours (multiplies the crumb texture):
+       deep toasted pocket corners -> warm golden walls -> bright golden ridges,
+       with patchy oven browning and a darker crisp crust around the rim */
+    const lvl = Math.pow(Math.max(0, Math.min(1, mask / 1.06)), 0.50);
+    const t1 = b3vnoise(x * 1.9 + 3.4, 0.7, z * 1.9 + 1.1, 41);
+    const t2 = b3vnoise(x * 5.3 - 2.1, 1.9, z * 5.3 + 6.4, 47);
+    const toast = Math.max(0, Math.min(1, 0.50 + 0.66 * (t1 - 0.5) + 0.32 * (t2 - 0.5)));
+    /* each pocket toasts a little differently, like a real waffle iron; the
+       variation fades out up the walls so ridge crowns stay seamless */
+    const cellRaw = 0.86 + 0.28 * ((b3vhash(Math.round(x / 0.4 + 4), 3, Math.round(z / 0.4 + 4), 53) + 1) * 0.5);
+    const cell = 1 + (cellRaw - 1) * (1 - smooth(0.04, 0.42, gridM));
+    let cr = 0.24 + (1.00 - 0.24) * lvl;
+    let cg = 0.13 + (0.97 - 0.13) * lvl;
+    let cb = 0.05 + (0.56 - 0.05) * lvl;
+    /* pocket floors and corners toast darker; the outer crust ring is baked a
+       deeper brown while ridge crowns stay honey-gold with mottled toast spots */
+    const brown = (1 - 0.30 * (1 - lvl)) * (1 - 0.22 * (1 - smooth(0.02, 0.20, dEdge)));
+    const bake = cell * (0.86 + 0.26 * toast);
+    cr *= brown * bake;
+    cg *= brown * bake * (0.92 + 0.10 * toast);
+    cb *= brown * bake * (0.76 + 0.10 * toast);
+    cols[i * 3] = Math.max(0, Math.min(1, cr));
+    cols[i * 3 + 1] = Math.max(0, Math.min(1, cg));
+    cols[i * 3 + 2] = Math.max(0, Math.min(1, cb));
+  }
+  geo.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+  geo.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+  geo.computeVertexNormals();
+  geo.computeBoundingSphere();
+  b3waffleTopGeoCache = geo;
+  return geo;
+}
+
 function b3buildWaffleBase(THREE, root){
   const look = B3_BASE_LOOK[B.base] || B3_BASE_LOOK["Cream Waffle"];
-  const ripple = b3waffleRipple(THREE);
-  const plateMat = b3phys(THREE, 0xfffdf8, 0.22, { clearcoat:0.85, clearcoatRoughness:0.16, envMapIntensity:0.8 });
-  /* plate wide enough that the waffle's corners rest on it, not over the edge */
-  const plate = new THREE.Mesh(new THREE.CylinderGeometry(1.82, 1.60, 0.12, 72), plateMat);
-  plate.position.y = 0.06; plate.receiveShadow = true; plate.castShadow = true; root.add(plate);
-  const plateRim = new THREE.Mesh(new THREE.TorusGeometry(1.79, 0.035, 10, 80),
-    b3phys(THREE, 0xffffff, 0.18, { clearcoat:0.9, clearcoatRoughness:0.14 }));
-  plateRim.rotation.x = Math.PI / 2; plateRim.position.y = 0.125; plateRim.receiveShadow = true; root.add(plateRim);
-  const well = new THREE.Mesh(new THREE.CylinderGeometry(1.03, 1.09, 0.018, 64),
-    new THREE.MeshStandardMaterial({ color:0xf3e6d1, roughness:0.5 }));
-  well.position.y = 0.132; well.receiveShadow = true; root.add(well);
+  /* glazed ceramic plate with a softly rolled rim */
+  const plateMat = b3phys(THREE, 0xfffdf8, 0.16, { clearcoat:0.95, clearcoatRoughness:0.12, envMapIntensity:1.05, sheen:0.2 });
+  const plateProfile = [
+    [0.0, 0.010], [1.48, 0.004], [1.64, 0.020], [1.79, 0.062], [1.850, 0.102],
+    [1.836, 0.132], [1.770, 0.146], [1.615, 0.148], [1.450, 0.136], [1.250, 0.128],
+    [1.135, 0.124], [0.0, 0.124]
+  ].map(q => new THREE.Vector2(q[0], q[1]));
+  const plate = new THREE.Mesh(new THREE.LatheGeometry(plateProfile, 96), plateMat);
+  plate.castShadow = true; plate.receiveShadow = true; root.add(plate);
+  const plateWell = new THREE.Mesh(new THREE.CylinderGeometry(1.14, 1.14, 0.008, 80),
+    new THREE.MeshStandardMaterial({ color:0xf7ecdb, roughness:0.42 }));
+  plateWell.position.y = 0.128; plateWell.receiveShadow = true; root.add(plateWell);
 
+  /* waffle body: crisp golden sides using the photo edge texture */
   const waffle = new THREE.Group(); root.add(waffle);
-  const bodyMat = b3phys(THREE, look.body, 0.82, { clearcoat:0.14, clearcoatRoughness:0.62, envMapIntensity:0.48, bumpMap:ripple, bumpScale:0.026 });
-  const ridgeMat = b3phys(THREE, look.ridge, 0.76, { clearcoat:0.2, clearcoatRoughness:0.55, envMapIntensity:0.55, bumpMap:ripple, bumpScale:0.036 });
-  const crustMat = b3phys(THREE, look.crust, 0.86, { clearcoat:0.1, clearcoatRoughness:0.7, envMapIntensity:0.4, bumpMap:ripple, bumpScale:0.04 });
-  const body = new THREE.Mesh(b3rbox(THREE, 2.48, 0.22, 2.48, 0.10), bodyMat);
-  body.position.y = 0.215; body.castShadow = true; body.receiveShadow = true; waffle.add(body);
-  /* deep pocket shadows under the raised grid */
-  const pocketMat = new THREE.MeshStandardMaterial({ color:new THREE.Color(look.crust).multiplyScalar(0.72), roughness:0.95 });
-  for (let ix = 0; ix < 5; ix++) for (let iz = 0; iz < 5; iz++){
-    const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.012, 0.31), pocketMat);
-    pocket.position.set(-0.88 + ix * 0.44, 0.327, -0.88 + iz * 0.44); pocket.receiveShadow = true; waffle.add(pocket);
-  }
-  const ridgeY = 0.365;
-  for (let i = 0; i < 6; i++){
-    const off = -1.0 + i * 0.40;
-    const v = new THREE.Mesh(b3rbox(THREE, 0.115, 0.068, 2.34, 0.035), i % 2 ? ridgeMat : crustMat);
-    v.position.set(off, ridgeY, 0); v.castShadow = true; v.receiveShadow = true; waffle.add(v);
-    const h = new THREE.Mesh(b3rbox(THREE, 2.34, 0.068, 0.115, 0.035), i % 2 ? ridgeMat : crustMat);
-    h.position.set(0, ridgeY, off); h.castShadow = true; h.receiveShadow = true; waffle.add(h);
-  }
-  /* crisp outer crust frame */
-  for (const s of [-1, 1]){
-    const c1 = new THREE.Mesh(b3rbox(THREE, 2.48, 0.085, 0.15, 0.045), crustMat);
-    c1.position.set(0, 0.352, s * 1.175); c1.castShadow = true; c1.receiveShadow = true; waffle.add(c1);
-    const c2 = new THREE.Mesh(b3rbox(THREE, 0.15, 0.085, 2.48, 0.045), crustMat);
-    c2.position.set(s * 1.175, 0.352, 0); c2.castShadow = true; c2.receiveShadow = true; waffle.add(c2);
+  const edgeMap = b3t("waffle-edge-c", { srgb:true, rep:2 });
+  const edgeNrm = b3t("waffle-edge-n", { rep:2 });
+  const edgeTint = new THREE.Color(look.crust).lerp(new THREE.Color(look.body), 0.10);
+  const sideMat = new THREE.MeshPhysicalMaterial({
+    color: edgeTint, roughness: 0.70, metalness: 0,
+    clearcoat: 0.14, clearcoatRoughness: 0.58, envMapIntensity: 0.55
+  });
+  if (edgeMap) sideMat.map = edgeMap;
+  if (edgeNrm){ sideMat.normalMap = edgeNrm; sideMat.normalScale = new THREE.Vector2(0.9, 0.9); }
+
+  const wt = b3waffleTex(THREE);
+  /* neutral warm multiplier: the crumb photo and vertex bake carry the hue,
+     so a saturated orange tint here turned the whole waffle terracotta */
+  const crumbTint = new THREE.Color(0xb1a98d).lerp(new THREE.Color(look.body), 0.10);
+  const topMat = new THREE.MeshPhysicalMaterial({
+    color: crumbTint, roughness: 0.58, metalness: 0,
+    clearcoat: 0.14, clearcoatRoughness: 0.46, envMapIntensity: 0.42,
+    vertexColors: true, sheen: 0.08, sheenRoughness: 0.58
+  });
+  topMat.sheenColor = new THREE.Color(look.ridge);
+  if (wt){ topMat.map = wt.map; topMat.bumpMap = wt.bump; topMat.bumpScale = 2.0; }
+
+  const floorMat = new THREE.MeshPhysicalMaterial({
+    color: crumbTint, roughness: 0.82, metalness: 0,
+    clearcoat: 0.15, clearcoatRoughness: 0.62, envMapIntensity: 0.6
+  });
+  if (wt){ floorMat.map = wt.map; floorMat.bumpMap = wt.bump; floorMat.bumpScale = 0.55; }
+  const bottomMat = new THREE.MeshStandardMaterial({ color:new THREE.Color(look.crust).multiplyScalar(0.55), roughness:0.9 });
+
+  const body = new THREE.Mesh(b3rbox(THREE, 2.52, 0.196, 2.52, 0.12),
+    [sideMat, sideMat, floorMat, bottomMat, sideMat, sideMat]);
+  body.position.y = 0.228;   /* bottom on the plate, top at 0.326 */
+  body.castShadow = true; body.receiveShadow = true; waffle.add(body);
+
+  /* heightfield top: deep pockets, domed ridges, rolled crust rim */
+  const top = new THREE.Mesh(b3waffleTopGeo(THREE), topMat);
+  top.position.y = 0.326;
+  top.castShadow = true; top.receiveShadow = true; waffle.add(top);
+
+  /* scattered toasted crumbs on the plate */
+  const crumbCols = [look.body, look.ridge, look.crust, 0xd9a25c];
+  for (let i = 0; i < 16; i++){
+    const a = i * 2.399963 + 0.6, r = 1.13 + b3rand(i + 3) * 0.48;
+    const sz = 0.020 + b3rand(i * 2.3 + 1) * 0.026;
+    const bit = new THREE.Mesh(new THREE.DodecahedronGeometry(sz, 0),
+      new THREE.MeshStandardMaterial({ color: crumbCols[i % crumbCols.length], roughness: 0.86 }));
+    bit.scale.set(1, 0.62, 1);
+    bit.position.set(Math.cos(a) * r, 0.132 + sz * 0.32, Math.sin(a) * r);
+    bit.rotation.set(b3rand(i) * 3, b3rand(i + 2) * 6, b3rand(i + 4) * 3);
+    bit.castShadow = true; root.add(bit);
   }
   const mint = b3mintSprig(THREE, 1.05);
-  mint.position.set(0.74, 0.455, 0.64); root.add(mint);
+  mint.position.set(0.60, 0.394, 0.60); root.add(mint);
+}
+
+function b3clampWaffleXZ(x, z, m){
+  const h = B3_W.HALF - (m == null ? 0.05 : m), cr = B3_W.CR, ex = h - cr;
+  const sx = x < 0 ? -1 : 1, sz = z < 0 ? -1 : 1;
+  let ax = Math.min(Math.abs(x), h), az = Math.min(Math.abs(z), h);
+  if (ax > ex && az > ex){
+    const dx = ax - ex, dz = az - ex, dl = Math.hypot(dx, dz);
+    if (dl > cr){ ax = ex + dx / dl * cr; az = ex + dz / dl * cr; }
+  }
+  return [sx * ax, sz * az];
+}
+/* a drip spilling over the waffle rim and down its side, ending in a hanging bead */
+function b3waffleEdgeDrip(THREE, root, mat, edge, s, len, rad, seed){
+  const HALF = B3_W.HALF;
+  const ep = out => {
+    if (edge === "front") return { x: s, z: HALF + out, nx: 0, nz: 1, tx: 1, tz: 0 };
+    if (edge === "back")  return { x: s, z: -(HALF + out), nx: 0, nz: -1, tx: 1, tz: 0 };
+    if (edge === "right") return { x: HALF + out, z: s, nx: 1, nz: 0, tx: 0, tz: 1 };
+    return { x: -(HALF + out), z: s, nx: -1, nz: 0, tx: 0, tz: 1 };
+  };
+  const yEnd = 0.326 - len;
+  const drift = (b3rand(seed + 2) - 0.5) * 0.12;
+  const W = rad * 1.12;
+  /* dense samples over the rolled rim smooth the shoulder instead of letting
+     the spline overshoot into a hook */
+  const topPts = [-0.195, -0.135, -0.080, -0.042].map(d => {
+    const e = ep(d);
+    return new THREE.Vector3(e.x, b3waffleTopY(e.x, e.z) + 0.012, e.z);
+  });
+  const side = [
+    [-0.002, 0.398], [0.006, 0.389], [0.012, 0.372], [0.017, 0.344],
+    [0.019, 0.312], [0.020, 0.276], [0.020, Math.min(0.246, yEnd + 0.040)],
+    [0.018, yEnd + 0.012], [0.016, yEnd]
+  ].map(q => {
+    const e = ep(q[0]);
+    return new THREE.Vector3(e.x + e.tx * drift * 0.5, q[1], e.z + e.tz * drift * 0.5);
+  });
+  const pts = topPts.concat(side);
+  const nrm = ep(0.02);
+  const outN = new THREE.Vector3(nrm.nx, 0, nrm.nz);
+  const ribbon = b3sauceRibbon(THREE, pts, {
+    material: mat, segs: 72, ring: 14, width: W, thick: rad * 0.96, flat: 0.78,
+    endPow: 0.30, thickPow: 0.42, lift: 0.002, uvLen: 5,
+    normalAt: (u, P, T, U) => {
+      const k = b3smooth01(0.22, 0.52, u);
+      U.set(outN.x * k, 1 - k, outN.z * k).normalize();
+    },
+    widthFn: u => 0.80 + 0.24 * Math.pow(1 - u, 1.35) + 0.07 * Math.sin(u * 13 + seed)
+  });
+  root.add(ribbon);
+  /* pooled head on the rim and a plump bead at the end of the drip */
+  const se = ep(-0.165);
+  b3addBead(THREE, root, mat, new THREE.Vector3(se.x, b3waffleTopY(se.x, se.z) + 0.014, se.z), new THREE.Vector3(0, 1, 0), W * 1.02, 1.24, 0.50);
+  const end = pts[pts.length - 1];
+  b3addBead(THREE, root, mat, new THREE.Vector3(end.x + nrm.nx * 0.008, yEnd - rad * 0.22, end.z + nrm.nz * 0.008), outN, W * 1.22, 1.34, 0.80);
 }
 
 function b3buildWaffleSauce(THREE, root){
-  const sauceMat = b3.sauceMat; if (!sauceMat) return;
-  const TOP = 0.405;
-  /* Glossy poured sauce ribbons + drips only when a sauce is selected */
-  const ptsA = [], ptsB = [];
-  for (let i = 0; i <= 20; i++){
-    const t = i / 20, x = -1.03 + t * 2.06;
-    ptsA.push(new THREE.Vector3(x, TOP + 0.042 + Math.abs(Math.sin(t * 10.5)) * 0.012, 0.50 * Math.sin(t * 7.2 + 0.4)));
-    ptsB.push(new THREE.Vector3(-0.92 + t * 1.84, TOP + 0.046, 0.44 - t * 0.88 + Math.sin(t * 12) * 0.10));
+  const mat = b3.sauceMat; if (!mat) return;
+  const poolMat = b3.saucePoolMat || mat;
+  const tops = b3scoopTopsFromLayout("waffle", (B.scoops || []).length);
+  const kind = "waffle";
+  const flowY = (x, z) => b3sauceFlowY(kind, x, z, tops);
+  const normalAt = (u, P, T, U) => U.copy(b3sauceNormal(THREE, kind, P.x, P.z, tops, 0.06));
+
+  /* sauce pooled in the exposed pockets of the waffle grid */
+  const coverY = (x, z) => b3dessertY(kind, x, z, tops, 0);
+  const pcs = [-0.8, -0.4, 0, 0.4, 0.8], pockets = [];
+  pcs.forEach(px => pcs.forEach(pz => pockets.push([px, pz])));
+  pockets.sort((a, b) => b3rand(a[0] * 7.1 + a[1] * 3.3 + 1.2) - b3rand(b[0] * 7.1 + b[1] * 3.3 + 1.2));
+  let pooled = 0;
+  for (let i = 0; i < pockets.length && pooled < 8; i++){
+    const px = pockets[i][0], pz = pockets[i][1];
+    if (coverY(px, pz) - b3waffleTopY(px, pz) > 0.025) continue;   /* buried under a scoop */
+    const rx = 0.100 + b3rand(i * 2.3 + 5.1) * 0.030, rz = 0.100 + b3rand(i * 3.1 + 2.7) * 0.028, ry = 0.020 + b3rand(i * 1.7 + 9.3) * 0.008;
+    b3addPool(THREE, root, poolMat,
+      px + (b3rand(i + 4.4) - 0.5) * 0.022, 0.3255 + ry * 0.15, pz + (b3rand(i + 7.9) - 0.5) * 0.022,
+      rx, ry, rz, b3rand(i * 1.3) * 3, pooled);
+    pooled++;
   }
-  const ribA = new THREE.Mesh(b3ribbon(THREE, new THREE.CatmullRomCurve3(ptsA), 84, 12, 0.092, 0.017, 0), sauceMat);
-  const ribB = new THREE.Mesh(b3ribbon(THREE, new THREE.CatmullRomCurve3(ptsB), 72, 12, 0.058, 0.015, 0), sauceMat);
-  ribA.castShadow = true; ribB.castShadow = true; root.add(ribA, ribB);
-  [[-0.74, 0.80, 1], [0.18, 0.92, 1], [0.88, -0.62, 0.82]].forEach((d, i) => {
-    const sx = d[0], szStart = d[1];
-    const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(sx, TOP + 0.02, szStart * 1.02),
-      new THREE.Vector3(sx + 0.02, TOP - 0.06, szStart * 1.12),
-      new THREE.Vector3(sx + 0.03, TOP - 0.17 - i * 0.025, szStart * 1.16)
-    ]);
-    const drip = new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.026 - i * 0.002, 8, false), sauceMat);
-    drip.castShadow = true; root.add(drip);
-    const pool = new THREE.Mesh(new THREE.SphereGeometry(0.033, 12, 8), sauceMat);
-    pool.scale.set(1.1, 0.55, 1.1); pool.position.set(sx + 0.03, TOP - 0.20 - i * 0.025, szStart * 1.16); root.add(pool);
-  });
+
+  const gridNormal = (u, P, T, U) => U.copy(b3dessertNormal(THREE, kind, P.x, P.z, [], 0.04));
+  const drizzleRibbon = (pts, w, seed) => {
+    root.add(b3sauceRibbon(THREE, pts, {
+      material: mat, segs: 150, ring: 12, width: w, thick: 0.018, lift: 0.003,
+      endPow: 0.5, thickPow: 0.55, uvLen: 12,
+      widthFn: u => 0.84 + 0.18 * Math.sin(u * Math.PI * 3.1 + seed) + 0.08 * Math.sin(u * 37 + seed)
+    }));
+  };
+
+  if (!tops.length){
+    /* bare waffle: a generous glossy puddle draped over the middle ridges and
+       pockets, a couple of smaller spoonfuls, the pockets of sauce caught in
+       the wells, and a thin finishing drizzle */
+    root.add(b3drapePool(THREE, poolMat, 0.06, 0.02, 0.86, 0.66, 0.30, 2.3, 0.022));
+    root.add(b3drapePool(THREE, poolMat, -0.50, 0.60, 0.42, 0.34, 1.10, 4.7, 0.019));
+    root.add(b3drapePool(THREE, poolMat, 0.56, -0.50, 0.36, 0.32, 2.20, 6.1, 0.018));
+  } else {
+    /* with scoops on top, the waffle gets small bright pools of sauce on the
+       exposed corners; the scoops carry their own poured coating caps */
+    root.add(b3drapePool(THREE, poolMat, -0.58, 0.56, 0.34, 0.26, 1.20, 3.7, 0.019));
+    root.add(b3drapePool(THREE, poolMat, 0.60, -0.54, 0.32, 0.26, 2.60, 5.2, 0.018));
+  }
+
+  /* glossy drips spilling over the edges and down the sides, ending in beads */
+  const drips = [
+    ["front", -0.72, 0.150, 0.040], ["front", 0.54, 0.100, 0.032],
+    ["right", -0.42, 0.125, 0.038], ["left", 0.58, 0.085, 0.033],
+    ["back", 0.18, 0.110, 0.035]
+  ];
+  drips.forEach((d, i) => b3waffleEdgeDrip(THREE, root, mat, d[0], d[1], d[2], d[3], i * 2.3 + 1.1));
 }
 
 function b3mintSprig(THREE, scale){
@@ -611,9 +1362,27 @@ function b3mintSprig(THREE, scale){
 function b3buildSundaeBase(THREE, root){
   const look = B3_BASE_LOOK[B.base] || B3_BASE_LOOK["Cream Waffle Sundae"];
   const mat = (color, rough, extra) => b3phys(THREE, color, rough == null ? 0.5 : rough, extra);
+  /* creamy filling material: ice-cream photo detail with a soft sheen */
+  const creamTex = b3t("scoop-c", { srgb:true, rep:1.6 });
+  const creamNrm = b3t("scoop-n", { rep:1.6 });
+  const creamRgh = b3t("scoop-r", { rep:1.6 });
+  const fillMat = (color, rough) => {
+    const m = new THREE.MeshPhysicalMaterial({
+      color, roughness: rough, metalness: 0, clearcoat: 0.32, clearcoatRoughness: 0.34,
+      sheen: 0.7, sheenRoughness: 0.5, envMapIntensity: 0.75
+    });
+    m.sheenColor = new THREE.Color(0xfff6e8);
+    if (creamTex) m.map = creamTex;
+    if (creamNrm){ m.normalMap = creamNrm; m.normalScale = new THREE.Vector2(0.45, 0.45); }
+    if (creamRgh) m.roughnessMap = creamRgh;
+    return m;
+  };
+  /* real refractive glass cup */
   const glassMat = new THREE.MeshPhysicalMaterial({
-    color:0xeefaff, roughness:0.03, metalness:0, transparent:true, opacity:0.2,
-    clearcoat:1, clearcoatRoughness:0.02, envMapIntensity:1.45, side:THREE.FrontSide, depthWrite:false
+    color:0xf2fbff, roughness:0.04, metalness:0, ior:1.46,
+    transmission:0.93, thickness:0.22, envMapIntensity:1.65,
+    clearcoat:1, clearcoatRoughness:0.03, specularIntensity:1,
+    attenuationColor:new THREE.Color(0xd7eff5), attenuationDistance:2.6
   });
   const glassProfile = [
     new THREE.Vector2(0.48,0.10), new THREE.Vector2(0.56,0.12),
@@ -621,17 +1390,18 @@ function b3buildSundaeBase(THREE, root){
     new THREE.Vector2(0.78,1.06), new THREE.Vector2(0.86,1.63),
     new THREE.Vector2(0.91,2.16), new THREE.Vector2(0.925,2.28)
   ];
-  const glass = new THREE.Mesh(new THREE.LatheGeometry(glassProfile, 80), glassMat);
+  const glass = new THREE.Mesh(new THREE.LatheGeometry(glassProfile, 88), glassMat);
   glass.castShadow = true; glass.receiveShadow = true; root.add(glass);
   const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.62, 0.13, 64),
-    mat(0xfbf9f3, 0.16, { transparent:true, opacity:0.64, metalness:0.05 }));
+    mat(0xf4fbff, 0.08, { transparent:true, opacity:0.55, metalness:0.02, clearcoat:1, clearcoatRoughness:0.04, envMapIntensity:1.4 }));
   foot.position.y = 0.07; foot.castShadow = true; foot.receiveShadow = true; root.add(foot);
-  const footRing = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.035, 12, 72),
-    mat(0xffffff, 0.1, { transparent:true, opacity:0.82 }));
+  const footRing = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.032, 12, 72),
+    mat(0xffffff, 0.06, { transparent:true, opacity:0.85, clearcoat:1, envMapIntensity:1.5 }));
   footRing.rotation.x = Math.PI / 2; footRing.position.y = 0.135; root.add(footRing);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.915, 0.038, 14, 96),
-    mat(0xffffff, 0.08, { transparent:true, opacity:0.9 }));
-  rim.rotation.x = Math.PI / 2; rim.position.y = 2.275; root.add(rim);
+  /* rolled glass rim: bright glint where the lip catches the softbox */
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.917, 0.036, 16, 104),
+    mat(0xffffff, 0.05, { clearcoat:1, envMapIntensity:1.8 }));
+  rim.rotation.x = Math.PI / 2; rim.position.y = 2.278; root.add(rim);
   /* soft reflection streaks on the glass wall so the transparent cup still reads as glass */
   const streakProfile = [
     new THREE.Vector2(0.585,0.28), new THREE.Vector2(0.655,0.64), new THREE.Vector2(0.735,1.14),
@@ -640,8 +1410,8 @@ function b3buildSundaeBase(THREE, root){
   const streakMat = opacity => new THREE.MeshBasicMaterial({
     color:0xffffff, transparent:true, opacity, depthWrite:false, side:THREE.DoubleSide, toneMapped:false
   });
-  const streakA = new THREE.Mesh(new THREE.LatheGeometry(streakProfile, 12, -1.08, 0.24), streakMat(0.32));
-  const streakB = new THREE.Mesh(new THREE.LatheGeometry(streakProfile, 8, 0.72, 0.13), streakMat(0.2));
+  const streakA = new THREE.Mesh(new THREE.LatheGeometry(streakProfile, 12, -1.08, 0.24), streakMat(0.26));
+  const streakB = new THREE.Mesh(new THREE.LatheGeometry(streakProfile, 8, 0.72, 0.13), streakMat(0.16));
   root.add(streakA, streakB);
 
   /* layered filling seen through the glass: dark fruit/crumb base, pale cream, soft cream crown */
@@ -652,14 +1422,14 @@ function b3buildSundaeBase(THREE, root){
   const darkLayer = new THREE.Mesh(new THREE.LatheGeometry([
     new THREE.Vector2(0.01,0.18), new THREE.Vector2(0.47,0.18), new THREE.Vector2(0.535,0.24),
     new THREE.Vector2(0.605,0.58), new THREE.Vector2(0.665,0.94), new THREE.Vector2(0.01,0.94)
-  ], 64), mat(fillDark, 0.58, { clearcoat:0.35, clearcoatRoughness:0.32 }));
+  ], 64), fillMat(fillDark, 0.72));
   darkLayer.castShadow = true; darkLayer.receiveShadow = true; root.add(darkLayer);
   const lightLayer = new THREE.Mesh(new THREE.LatheGeometry([
     new THREE.Vector2(0.01,0.90), new THREE.Vector2(0.655,0.90), new THREE.Vector2(0.705,1.06),
     new THREE.Vector2(0.775,1.50), new THREE.Vector2(0.815,1.70), new THREE.Vector2(0.01,1.70)
-  ], 64), mat(fillLight, 0.46, { clearcoat:0.45, clearcoatRoughness:0.28 }));
+  ], 64), fillMat(fillLight, 0.62));
   lightLayer.castShadow = true; lightLayer.receiveShadow = true; root.add(lightLayer);
-  const crown = new THREE.Mesh(new THREE.SphereGeometry(0.80, 64, 40), mat(fillMid, 0.42, { clearcoat:0.45, clearcoatRoughness:0.28 }));
+  const crown = new THREE.Mesh(new THREE.SphereGeometry(0.80, 64, 40), fillMat(fillMid, 0.58));
   crown.scale.set(1, 0.42, 1); crown.position.y = 1.86;
   crown.castShadow = true; crown.receiveShadow = true; root.add(crown);
 
@@ -706,27 +1476,129 @@ function b3buildSundaeBase(THREE, root){
     bit.rotation.set(b3rand(i) * 2, a, b3rand(i + 6) * 2);
     bit.castShadow = true; root.add(bit);
   }
-  const mint = b3mintSprig(THREE, 1.0);
-  mint.position.set(1.06, 0.035, 0.66); mint.rotation.y = -0.4; root.add(mint);
+  /* mint sprig tucked onto the cream crown as a garnish (no table for the glass to sit on) */
+  const mint = b3mintSprig(THREE, 0.92);
+  mint.position.set(0.50, 2.075, -0.26); mint.rotation.set(0.10, 0.65, -0.22); root.add(mint);
 }
 
+/* outer radius of the lathe glass wall at height y (matches b3buildSundaeBase) */
+function b3glassRadiusAt(y){
+  const P = [[0.70, 0.56], [0.78, 1.06], [0.86, 1.63], [0.91, 2.16], [0.925, 2.28]];
+  if (y <= P[0][1]) return P[0][0];
+  for (let i = 0; i < P.length - 1; i++){
+    if (y <= P[i + 1][1]){
+      const t = (y - P[i][1]) / (P[i + 1][1] - P[i][1]);
+      return P[i][0] + (P[i + 1][0] - P[i][0]) * t;
+    }
+  }
+  return P[P.length - 1][0];
+}
 function b3buildSundaeSauce(THREE, root){
-  const sauceMat = b3.sauceMat; if (!sauceMat) return;
-  /* one glossy ribbon circling the crown under the rim, with slow drips down the glass */
-  const ribbon = new THREE.Mesh(new THREE.TorusGeometry(0.81, 0.026, 12, 104), sauceMat);
-  ribbon.rotation.x = Math.PI / 2; ribbon.position.y = 1.71; ribbon.castShadow = true; root.add(ribbon);
-  [0.5, 2.6, 4.5].forEach((a, i) => {
-    const len = 0.30 + i * 0.11;
-    const rad = 0.812;
-    const pts = [
-      new THREE.Vector3(Math.cos(a) * rad, 1.70, Math.sin(a) * rad),
-      new THREE.Vector3(Math.cos(a + 0.045) * (rad + 0.012), 1.70 - len * 0.5, Math.sin(a + 0.045) * (rad + 0.012)),
-      new THREE.Vector3(Math.cos(a + 0.02) * (rad + 0.006), 1.70 - len, Math.sin(a + 0.02) * (rad + 0.006))
-    ];
-    const drip = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 20, 0.024, 10, false), sauceMat);
-    drip.castShadow = true; root.add(drip);
-    const bead = new THREE.Mesh(new THREE.SphereGeometry(0.036, 14, 10), sauceMat);
-    bead.scale.set(1, 1.3, 1); bead.position.copy(pts[2]); bead.position.y -= 0.024; root.add(bead);
+  const mat = b3.sauceMat; if (!mat) return;
+  const tops = b3scoopTopsFromLayout("sundae", (B.scoops || []).length);
+  const kind = "sundae";
+  const envY = (x, z) => b3sauceFlowY(kind, x, z, tops);
+  const envNormal = (u, P, T, U) => U.copy(b3sauceNormal(THREE, kind, P.x, P.z, tops, 0.06));
+
+  /* 1. sauce poured in a wavy ring around the crown shoulder (rides over scoop bases) */
+  const ring = [], RN = 42, a0 = 0.35, turn = Math.PI * 2 + 0.16;
+  for (let i = 0; i <= RN + 2; i++){
+    const u = i / (RN + 2), a = a0 + u * turn;
+    const rr = 0.745 + 0.036 * Math.sin(a * 3 + 0.4) + 0.020 * Math.sin(a * 5 - 1.1);
+    const x = Math.cos(a) * rr, z = Math.sin(a) * rr;
+    ring.push(new THREE.Vector3(x, envY(x, z) + 0.017, z));
+  }
+  root.add(b3sauceRibbon(THREE, ring, {
+    material: mat, segs: 136, ring: 12, width: 0.074, thick: 0.027, lift: 0.005,
+    normalAt: envNormal, endPow: 0.22, thickPow: 0.4, uvLen: 16,
+    widthFn: u => 0.78 + 0.24 * Math.sin(u * Math.PI * 2 * 5 + 0.7) + 0.10 * Math.sin(u * 61 + 1.3)
+  }));
+
+  /* 2. bare crown: sauce poured over the top as a coating cap with drip tongues
+     running down towards the glass (the streams in section 3 continue them) */
+  if (!tops.length){
+    const C = { x:0, y:1.86, z:0 }, RX = 0.82, RY = 0.348, RZ = 0.82;
+    const crownPoint = (az, pol, liftK) => {
+      const sp = Math.sin(pol), cp = Math.cos(pol);
+      const lift = 0.012 * (liftK == null ? 1 : liftK);
+      return new THREE.Vector3(
+        C.x + sp * Math.cos(az) * (RX + lift),
+        C.y + cp * (RY + lift * 0.4),
+        C.z + sp * Math.sin(az) * (RZ + lift)
+      );
+    };
+    const cap = b3pourCap(THREE, mat, crownPoint, {
+      seed: 2.9, pol0: 1.22, az: 72, rings: 12,
+      tongues: [0.7, 2.8, 4.6].map((a, k) => ({ az: a, len: 0.34 + 0.10 * b3rand(k * 3.3 + 1), w: 0.17 }))
+    });
+    root.add(cap);
+  }
+
+  /* 3. thick streams spilling over the crown edge and down the inside of the glass */
+  const freeAt = (a, r) => {
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    return tops.every(t => {
+      const sc = t.s || 0.85, R = 0.535 * sc, dx = x - t.x, dz = z - t.z;
+      return dx * dx + dz * dz > R * R * 0.94;
+    });
+  };
+  const cand = [];
+  for (let i = 0; i < 24; i++){ const a = i / 24 * Math.PI * 2 + 0.26; if (freeAt(a, 0.842)) cand.push(a); }
+  const streams = [];
+  const want = 6;
+  if (cand.length >= want){
+    for (let i = 0; i < want; i++) streams.push(cand[Math.floor((i + 0.35) * cand.length / want)]);
+  } else {
+    cand.forEach(a => streams.push(a));
+    for (let i = 0; streams.length < want && i < 12; i++) streams.push(i / 12 * Math.PI * 2 + 0.1);
+  }
+  streams.forEach((sa, k) => {
+    const len = 0.34 + 0.34 * b3rand(k * 3.7 + 2.1) + (k % 2 ? 0.08 : 0);
+    const drift = (b3rand(k * 5.3 + 1.4) - 0.5) * 0.30;
+    const yEnd = Math.max(1.05, 1.87 - len);
+    const ctrl = [];
+    const pushAt = (r, y, a) => ctrl.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
+    let a = sa;
+    [0.735, 0.775, 0.810, 0.838].forEach((rr, i) => {
+      const aa = a + (i > 1 ? drift * 0.05 * (i - 1) : 0);
+      const x = Math.cos(aa) * rr, z = Math.sin(aa) * rr;
+      pushAt(rr, Math.max(envY(x, z), i >= 2 ? 1.862 : 0) + 0.018, aa);
+    });
+    a += drift * 0.10;
+    pushAt(b3glassRadiusAt(1.845) - 0.036, 1.845, a);
+    const ys = [1.79, 1.70, 1.60, 1.50, 1.40, 1.30, 1.20, 1.10];
+    for (let i = 0; i < ys.length; i++){
+      const y = ys[i];
+      if (y < yEnd + 0.035) break;
+      const t = (1.845 - y) / Math.max(0.05, 1.845 - yEnd);
+      const aa = a + drift * t + 0.045 * Math.sin(t * 7 + k * 1.3);
+      pushAt(b3glassRadiusAt(y) - 0.036, y, aa);
+    }
+    const last = ctrl[ctrl.length - 1];
+    const aEnd = Math.atan2(last.z, last.x) + drift * 0.04;
+    pushAt(b3glassRadiusAt(yEnd) - 0.033, yEnd, aEnd);
+    const outN = new THREE.Vector3(Math.cos(sa), 0, Math.sin(sa));
+    const stream = b3sauceRibbon(THREE, ctrl, {
+      material: mat, segs: 70, ring: 12, width: 0.048 + (k % 3) * 0.008, thick: 0.024, flat: 0.60, lift: 0.004,
+      endPow: 0.26, thickPow: 0.42, uvLen: 7,
+      widthFn: u => 0.86 + 0.22 * Math.pow(1 - u, 1.4) + 0.08 * Math.sin(u * 15 + k * 2),
+      normalAt: (u, P, T, U) => {
+        const n = b3sauceNormal(THREE, kind, P.x, P.z, tops, 0.06);
+        const k2 = b3smooth01(0.16, 0.46, u);
+        const rl = Math.hypot(P.x, P.z) || 1;
+        const rx = P.x / rl, rz = P.z / rl;
+        U.set(n.x * (1 - k2) + rx * k2, n.y * (1 - k2) + 0.0005, n.z * (1 - k2) + rz * k2).normalize();
+      }
+    });
+    root.add(stream);
+    /* pooled bead hanging at the bottom of each stream */
+    const pb = ctrl[ctrl.length - 1];
+    const ar = Math.atan2(pb.z, pb.x);
+    const nb = new THREE.Vector3(Math.cos(ar), 0, Math.sin(ar));
+    b3addBead(THREE, root, mat, new THREE.Vector3(pb.x, pb.y - 0.020, pb.z), nb, 0.046 + (k % 3) * 0.006, 1.36, 0.62);
+    /* pooled start drop where the stream leaves the ring */
+    const p0 = ctrl[0];
+    b3addBead(THREE, root, mat, new THREE.Vector3(p0.x, p0.y + 0.004, p0.z), envNormal(0, p0, null, new THREE.Vector3()), 0.048, 1.0, 0.5);
   });
 }
 
@@ -889,10 +1761,24 @@ function b3scoopMaterial(THREE, name){
   const f = b3findScoop(name); if (!f) return null;
   if (!b3.scoopMats) b3.scoopMats = {};
   if (!b3.scoopMats[name]){
-    const m = b3scoopMat(THREE, f[2]);
+    const m = b3scoopMat(THREE, f[2], name);
     if (m){ m.userData.b3cached = true; b3.scoopMats[name] = m; }
   }
-  return b3.scoopMats[name];
+  const mm = b3.scoopMats[name];
+  /* the photo maps decode asynchronously: a flavour first built before its
+     scoop textures arrived keeps a map-less cached material unless we top it up */
+  if (mm && !(mm.map && mm.normalMap && mm.roughnessMap && mm.bumpMap)){
+    const hadMap = !!mm.map, hadN = !!mm.normalMap, hadR = !!mm.roughnessMap;
+    const c = b3t("scoop-c", {srgb:true, rep:1.9}); if (c && !mm.map) mm.map = c;
+    const n = b3t("scoop-n", {rep:1.9}); if (n && !mm.normalMap) mm.normalMap = n;
+    const r = b3t("scoop-r", {rep:1.9});
+    if (r && !mm.roughnessMap) mm.roughnessMap = r;
+    if (!mm.bumpMap && typeof b3scoopBumpTex === "function"){
+      mm.bumpMap = b3scoopBumpTex(THREE); mm.bumpScale = 1.25;
+    }
+    if ((!hadMap && mm.map) || (!hadN && mm.normalMap) || (!hadR && mm.roughnessMap)) mm.needsUpdate = true;
+  }
+  return mm;
 }
 function b3stripDrizzle(mesh){
   mesh.children.slice().forEach(c => {
@@ -907,7 +1793,7 @@ function b3applyDrizzle(THREE){
   b3.slots.forEach(slot => {
     if (!slot || !slot.mesh) return;
     b3stripDrizzle(slot.mesh);
-    if (b3.sauceMat && !slot.leaving) slot.mesh.add(b3drizzleScoop(THREE, b3.sauceMat));
+    if (b3.sauceMat && !slot.leaving) slot.mesh.add(b3drizzleScoop(THREE, b3.sauceMat, slot.mesh.geometry, 1.3 + (slot.mesh.userData.slot || 0) * 2.17 + String(slot.name || "").length * 0.31));
   });
 }
 function b3trackPop(slot){ if (!b3.pops) b3.pops = []; if (b3.pops.indexOf(slot) < 0) b3.pops.push(slot); }
@@ -993,13 +1879,19 @@ function b3syncSauce(THREE){
   b3clearGroup(b3.parts.sauce);
   if (b3.parts.scoops) b3.parts.scoops.children.forEach(m => { if (m.userData && m.userData.scoop) b3stripDrizzle(m); });
   if (b3.sauceMat){ b3.sauceMat.dispose(); b3.sauceMat = null; }
+  if (b3.saucePoolMat){ b3.saucePoolMat.dispose(); b3.saucePoolMat = null; }
   b3.sauceMat = b3sauceMaterial(THREE);
+  b3.saucePoolMat = b3sauceMaterial(THREE, true);
   if (!b3.sauceMat) return;
   if (B.kind === "waffle") b3buildWaffleSauce(THREE, b3.parts.sauce);
   else b3buildSundaeSauce(THREE, b3.parts.sauce);
   b3applyDrizzle(THREE);
 }
 
+/* portion sizes: a half portion is a visibly smaller serve (about 45% of the
+   volume of a full one), scaled around the plate so seating is unchanged */
+const B3_SIZE_SCALE = { Full: 1, Half: 0.68 };
+function b3sizeScale(size){ return B3_SIZE_SCALE[size] || 1; }
 function b3syncToppings(THREE){
   if (!b3.parts) return;
   const g = b3.parts.toppings;
@@ -1025,11 +1917,12 @@ function b3buildAll(THREE){
   const parts = {};
   ["base", "sauce", "scoops", "toppings"].forEach(n => { const g = new THREE.Group(); parts[n] = g; root.add(g); });
   b3.parts = parts;
-  root.userData.scaleTarget = B.size === "Half" ? 0.84 : 1;
+  root.userData.scaleTarget = b3sizeScale(B.size);
   root.scale.setScalar(root.userData.scaleTarget);
   b3.slots = [null, null, null];
   b3.pops = [];
   b3.sauceMat = null;
+  b3.saucePoolMat = null;
   if (B.kind === "waffle") b3buildWaffleBase(THREE, parts.base);
   else b3buildSundaeBase(THREE, parts.base);
   b3syncScoops(THREE, B.scoops.slice(0, 3));
@@ -1052,8 +1945,12 @@ function b3build(){
   const now = { kind:B.kind, base:B.base, size:B.size, scoops:B.scoops.slice(0, 3), sauce:B.sauce || "", toppings:B.toppings.slice() };
   const prev = b3.state;
   const first = !b3.root || !b3.parts;
-  if (first || !prev || prev.kind !== now.kind || prev.base !== now.base){
+  /* photo textures decode asynchronously: if more arrived since the last build,
+     rebuild everything once so maps/normal maps are applied to every material */
+  const texStale = typeof b3texLoaded === "number" && b3.texStamp !== b3texLoaded;
+  if (first || !prev || prev.kind !== now.kind || prev.base !== now.base || texStale){
     b3buildAll(THREE);
+    b3.texStamp = typeof b3texLoaded === "number" ? b3texLoaded : 0;
     b3.state = now;
     b3fit(first);
     b3.renderer.render(b3.scene, b3.cam);
@@ -1065,10 +1962,10 @@ function b3build(){
   const sizeChanged = prev.size !== now.size;
   if (!scoopsChanged && !sauceChanged && !toppingsChanged && !sizeChanged) return;
   if (scoopsChanged) b3syncScoops(THREE, now.scoops);
-  if (sauceChanged) b3syncSauce(THREE);
-  else if (scoopsChanged) b3applyDrizzle(THREE);
+  /* sauce rides the scoop caps as well as the waffle/crown, so a scoop change rebuilds it too */
+  if (sauceChanged || scoopsChanged) b3syncSauce(THREE);
   if (scoopsChanged || sauceChanged || toppingsChanged) b3syncToppings(THREE);
-  if (sizeChanged) b3.root.userData.scaleTarget = now.size === "Half" ? 0.84 : 1;
+  if (sizeChanged) b3.root.userData.scaleTarget = b3sizeScale(now.size);
   b3.state = now;
   b3fit(false);
   b3.renderer.render(b3.scene, b3.cam);
@@ -1080,8 +1977,9 @@ function b3fit(instant){
   const g = b3.group, root = b3.root;
   const prevRot = g.rotation.clone(), prevPos = g.position.clone();
   const keepScale = root.scale.x;
-  const fitScale = root.userData.scaleTarget || 1;
-  root.scale.setScalar(fitScale);
+  /* always frame the full-size serve so switching to a half portion visibly
+     shrinks the dessert in the stage instead of the camera zooming back in */
+  root.scale.setScalar(1);
   g.rotation.set(0, 0, 0); g.position.set(0, 0, 0); g.updateMatrixWorld(true);
   const box = new THREE.Box3();
   root.traverse(o => {
@@ -1265,46 +2163,36 @@ function b3mount(){
     if (THREE.SRGBColorSpace !== undefined) renderer.outputColorSpace = THREE.SRGBColorSpace;
     else if (THREE.sRGBEncoding !== undefined) renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.94;
+    renderer.toneMappingExposure = 1.0;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     const scene = new THREE.Scene();
     scene.background = null;
     renderer.setClearColor(0x000000, 0);
-    /* a round cafe table under the plinth; the backdrop behind it is CSS so the frame never feels empty */
-    const table = new THREE.Mesh(new THREE.CylinderGeometry(2.56, 2.70, 0.14, 112),
-      new THREE.MeshStandardMaterial({ color:0xf8ead2, roughness:0.84 }));
-    table.position.y = -0.19; table.receiveShadow = true; table.castShadow = true; scene.add(table);
-    const tableInlay = new THREE.Mesh(new THREE.RingGeometry(1.94, 2.50, 112),
-      new THREE.MeshStandardMaterial({ color:0xfff8ec, roughness:0.72 }));
-    tableInlay.rotation.x = -Math.PI / 2; tableInlay.position.y = -0.118; tableInlay.receiveShadow = true; scene.add(tableInlay);
-    const tableEdge = new THREE.Mesh(new THREE.TorusGeometry(2.56, 0.045, 12, 112),
-      new THREE.MeshStandardMaterial({ color:0xd9b784, roughness:0.46, metalness:0.14 }));
-    tableEdge.rotation.x = Math.PI / 2; tableEdge.position.y = -0.122; scene.add(tableEdge);
-    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(1.92, 1.98, 0.15, 96),
-      new THREE.MeshPhysicalMaterial({ color:0xfffbf2, roughness:0.3, clearcoat:0.7, clearcoatRoughness:0.22 }));
-    plinth.position.y = -0.075; plinth.receiveShadow = true; plinth.castShadow = true; scene.add(plinth);
-    const plinthRim = new THREE.Mesh(new THREE.TorusGeometry(1.94, 0.022, 10, 96),
-      new THREE.MeshStandardMaterial({ color:0xddc9aa, roughness:0.32, metalness:0.14 }));
-    plinthRim.rotation.x = Math.PI / 2; plinthRim.position.y = 0.004; scene.add(plinthRim);
+    /* no table or pedestal base — the dessert floats directly over the CSS stage.
+       An invisible shadow catcher keeps a soft contact shadow underneath it. */
+    const shadowCatcher = new THREE.Mesh(new THREE.CircleGeometry(3.6, 64),
+      new THREE.ShadowMaterial({ color:0x2a1b10, opacity:0.26 }));
+    shadowCatcher.rotation.x = -Math.PI / 2; shadowCatcher.position.y = -0.004;
+    shadowCatcher.receiveShadow = true; scene.add(shadowCatcher);
 
     const cam = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
     cam.position.set(0, 3.45, 7.2);
     scene.environment = b3env(THREE, renderer);
-    scene.add(new THREE.HemisphereLight(0xfff8eb, 0x8b7052, 0.6));
-    const key = new THREE.DirectionalLight(0xfff3dc, 2.15);
-    key.position.set(4.5, 8.5, 6); key.castShadow = true;
-    const sm = Math.min(1024, renderer.capabilities.maxTextureSize || 1024);
+    scene.add(new THREE.HemisphereLight(0xfff8ec, 0x8b6a48, 0.42));
+    const key = new THREE.DirectionalLight(0xfff1d8, 2.85);
+    key.position.set(4.2, 8.2, 5.4); key.castShadow = true;
+    const sm = Math.min(2048, renderer.capabilities.maxTextureSize || 2048);
     key.shadow.mapSize.set(sm, sm);
-    key.shadow.camera.near = 1; key.shadow.camera.far = 30;
-    key.shadow.camera.left = -6; key.shadow.camera.right = 6;
-    key.shadow.camera.top = 6; key.shadow.camera.bottom = -6;
-    key.shadow.bias = -0.0009; key.shadow.radius = 3;
+    key.shadow.camera.near = 1.5; key.shadow.camera.far = 26;
+    key.shadow.camera.left = -3.6; key.shadow.camera.right = 3.6;
+    key.shadow.camera.top = 3.8; key.shadow.camera.bottom = -3.6;
+    key.shadow.bias = -0.00035; key.shadow.normalBias = 0.02; key.shadow.radius = 4.5;
     scene.add(key);
-    const rim = new THREE.DirectionalLight(0xfff4e6, 0.85); rim.position.set(-5.5, 4.5, -4.5); scene.add(rim);
-    const warm = new THREE.DirectionalLight(0xffd39a, 0.4); warm.position.set(-2, 3, 5); scene.add(warm);
-    const fill = new THREE.DirectionalLight(0xfff5e8, 0.3); fill.position.set(3.6, 2.5, 4.6); scene.add(fill);
+    const rim = new THREE.DirectionalLight(0xffe9d2, 1.2); rim.position.set(-5.2, 4.6, -4.8); scene.add(rim);
+    const warm = new THREE.DirectionalLight(0xffc78c, 0.48); warm.position.set(-1.6, 2.8, 5.4); scene.add(warm);
+    const fill = new THREE.DirectionalLight(0xfff7ee, 0.3); fill.position.set(3.8, 2.4, 4.8); scene.add(fill);
 
     const group = new THREE.Group(); scene.add(group);
     const fx = new THREE.Group(); scene.add(fx);
