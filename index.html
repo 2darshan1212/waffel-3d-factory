@@ -337,7 +337,7 @@
       </div>
             <button class="buildpromo" id="buildPromo" type="button" aria-label="Open the 3D dessert studio">
         <span class="bp-ico">3D</span>
-        <span class="bp-txt"><b>Build your own in 3D</b><small>Pick a base, stack up to 3 scoops, add sauce &amp; toppings</small></span>
+        <span class="bp-txt"><b>Build your own in 3D</b><small>Waffles, sundaes, bites, shakes, kulfi &amp; scoops &mdash; made your way</small></span>
         <span class="bp-arrow" aria-hidden="true">&#8250;</span>
       </button>
 <div id="menuBody"></div>
@@ -892,6 +892,29 @@ function addToCart(id, opt, prefs, qty){
   else CART.push({ key:key, id:id, name:it.n, opt:opt || null, prefs:prefs || [], qty:qty });
   saveCart(); pulseCart();
 }
+/* build detail lines for a customised 3D build: shared by cart and counter */
+function b3CustomDetail(c){
+  if (!c) return "";
+  const kind = c.kind || "waffle";
+  const rows = [];
+  const add = (label, val) => { rows.push(label + (val ? " &middot; " + val : "")); };
+  const priced = (pk, pn) => { const v = shopPrice(pk, pn); return v === null ? "shop sets price" : money0(v); };
+  if (kind === "scoop"){
+    add("Serve: " + esc(c.base === "Cone" ? "Waffle cone" : "Paper cup"));
+  } else {
+    let serve = "";
+    if (kind === "kulfi") serve = c.serve === "Matka" ? "in a matka" : "on a stick";
+    add("Base: " + esc(c.base || "Base"), (c.basePrice != null ? money0(c.basePrice) : "") + (serve ? (c.basePrice != null ? " &middot; " : "") + serve : ""));
+  }
+  (c.scoops || []).forEach(s2 => add("+ " + esc(s2[0]) + " scoop", money0(s2[1] || 0)));
+  (c.extras || []).forEach(n => add("+ " + esc(n), priced("extra", n)));
+  if (c.sauce) add(esc(c.sauce) + (kind === "fries" ? " dip" : " sauce"), priced("sauce", c.sauce));
+  (c.toppings || []).forEach(t2 => add("+ " + esc(t2), priced("topping", t2)));
+  if (c.size && c.size !== "Full") add(esc(c.size) + " size", priced("size", c.size));
+  if (c.prefs && c.prefs.length) add("Kitchen notes: " + esc(c.prefs.join(", ")));
+  return rows.map(r => '<div class="idet">' + r + '</div>').join("");
+}
+
 function renderCart(){
   const el = $("v-cart");
   if (!CART.length){
@@ -905,13 +928,7 @@ function renderCart(){
     const p = linePrice(l);
     const sub = [l.opt, (l.prefs||[]).join(", ")].filter(Boolean).join(" &middot; ");
     let detail = '';
-    if (l.custom){
-      detail += '<div class="idet">Base: ' + esc(l.custom.base) + ' &middot; ' + money0(l.custom.basePrice) + '</div>';
-      (l.custom.scoops || []).forEach(s2 => { detail += '<div class="idet">+ ' + esc(s2[0]) + ' scoop &middot; ' + money0(s2[1]) + '</div>'; });
-      if (l.custom.sauce) detail += '<div class="idet">' + esc(l.custom.sauce) + ' sauce &middot; ' + (shopPrice("sauce", l.custom.sauce) === null ? 'shop sets price' : money0(shopPrice("sauce", l.custom.sauce))) + '</div>';
-      (l.custom.toppings || []).forEach(t2 => { const v = shopPrice("topping", t2); detail += '<div class="idet">+ ' + esc(t2) + ' &middot; ' + (v === null ? 'shop sets price' : money0(v)) + '</div>'; });
-      if (l.custom.size && l.custom.size !== "Full"){ const v = shopPrice("size", l.custom.size); detail += '<div class="idet">' + esc(l.custom.size) + ' size &middot; ' + (v === null ? 'shop sets price' : money0(v)) + '</div>'; }
-    }
+    if (l.custom) detail += b3CustomDetail(l.custom);
     html += '<div class="citem"><div class="nm">' + esc(l.name) +
       (sub ? '<span class="op">' + esc(l.opt || "") + (l.opt && l.prefs.length ? " &middot; " : "") + esc((l.prefs||[]).join(", ")) + '</span>' : '') +
       detail +
@@ -1091,11 +1108,7 @@ function itemLineHTML(i, opts){
   let out = '<div class="iline">' + (o.qty === false ? '' : i.qty + ' \u00d7 ') + esc(i.name) +
     '<span class="ipr">' + money0((i.price || 0) * (i.qty || 1)) + '</span></div>';
   if (i.custom){
-    out += '<div class="idet">Base: ' + esc(i.custom.base) + ' &middot; ' + money0(i.custom.basePrice) + '</div>';
-    (i.custom.scoops || []).forEach(s => { out += '<div class="idet">+ ' + esc(s[0]) + ' scoop &middot; ' + money0(s[1]) + '</div>'; });
-    if (i.custom.sauce) out += '<div class="idet">' + esc(i.custom.sauce) + ' sauce &middot; ' + (shopPrice("sauce", i.custom.sauce) === null ? 'shop sets price' : money0(shopPrice("sauce", i.custom.sauce))) + '</div>';
-    (i.custom.toppings || []).forEach(t2 => { const v = shopPrice("topping", t2); out += '<div class="idet">+ ' + esc(t2) + ' &middot; ' + (v === null ? 'shop sets price' : money0(v)) + '</div>'; });
-    if (i.custom.size && i.custom.size !== "Full"){ const v = shopPrice("size", i.custom.size); out += '<div class="idet">' + esc(i.custom.size) + ' size &middot; ' + (v === null ? 'shop sets price' : money0(v)) + '</div>'; }
+    out += b3CustomDetail(i.custom);
   } else {
     const sub = [i.opt, (i.prefs || []).join(", ")].filter(Boolean).join(" \u00b7 ");
     if (sub) out += '<div class="idet">' + esc(sub) + '</div>';
@@ -1146,7 +1159,7 @@ function renderOwner(){
       (demo ? "Connect an order list" : "Settings") + '</button></div>' +
     '<div class="pad" style="padding:0 14px 22px" id="shopPrices">' +
       '<div class="optlabel" style="padding-left:0">Prices the shop sets</div>' +
-      '<p class="sub" style="margin:0 0 10px">Sauces, toppings and half size are not printed on the boards, so they have no price here. Fill them in and the app uses them everywhere - the customiser, the cart and the bill. Leave one blank and it keeps saying "shop sets this price".</p>' +
+      '<p class="sub" style="margin:0 0 10px">Sauces, dips, toppings, add-ons and half size are not printed on the boards, so they have no price here. Fill them in and the app uses them everywhere - the customiser, the cart and the bill. Leave one blank and it keeps saying "shop sets this price".</p>' +
       '<div id="shopPriceRows"></div>' +
       '<div class="optlabel" style="padding-left:0;margin-top:18px">Extras you can switch on</div>' +
       '<p class="sub" style="margin:0 0 10px">These are not on your printed boards. They stay hidden from customers until you switch them on here, and they carry no price until you set one above.</p>' +
@@ -1158,13 +1171,18 @@ function renderOwner(){
 
 function paintShopPrices(){
   const box = $("shopPriceRows"); if (!box) return;
-  const rows = [];
-  SAUCES.forEach(x => rows.push(["sauce", x[0]]));
-  TOPPINGS.forEach(n => rows.push(["topping", n]));
-  rows.push(["size", "Half"]);
+  const rows = [], seen = {};
+  const push = (k, n) => { const key = k + "|" + n; if (seen[key]) return; seen[key] = 1; rows.push([k, n]); };
+  SAUCES.forEach(x => push("sauce", x[0]));
+  if (typeof FRIES_SAUCES !== "undefined") FRIES_SAUCES.forEach(x => push("sauce", x[0]));
+  TOPPINGS.forEach(n => push("topping", n));
+  if (typeof B3_KIND_TOPPINGS !== "undefined") Object.keys(B3_KIND_TOPPINGS).forEach(k => B3_KIND_TOPPINGS[k].forEach(n => push("topping", n)));
+  if (typeof B3_EXTRAS !== "undefined") Object.keys(B3_EXTRAS).forEach(k => B3_EXTRAS[k].forEach(n => push("extra", n)));
+  push("size", "Half");
+  const pkLabel = { sauce:"sauce / dip", topping:"topping", extra:"add-on", size:"portion" };
   box.innerHTML = rows.map(r => {
     const v = shopPrice(r[0], r[1]);
-    return '<div class="shoprow"><span>' + esc(r[1]) + ' <i>' + r[0] + '</i></span>' +
+    return '<div class="shoprow"><span>' + esc(r[1]) + ' <i>' + esc(pkLabel[r[0]] || r[0]) + '</i></span>' +
       '<input type="number" min="0" step="1" inputmode="numeric" data-pk="' + r[0] + '" data-pn="' + esc(r[1]) + '"' +
       ' placeholder="shop sets this" value="' + (v === null ? "" : v) + '"></div>';
   }).join("");
@@ -1261,7 +1279,7 @@ function openSettings(){
       '<p class="sub">This key is public by design. Because the owner screen has to read orders with it, anyone who has this key can read the order list, and change a status. That is fine for a demo, not for a live shop.</p></div>' +
     '<p class="photonote">Item photos are sample images (Unsplash License), not Mango\'s own - they get replaced with the shop\'s own photos when they sign up. The 3D food uses sample textures (Pexels License).</p>' +
     '<div class="fld" style="margin-top:14px"><label>Model credits</label>' +
-            '<p class="sub" id="modelCredits">All 3D in this demo is built in code from licensed stock photos (Pexels License): the waffle, the scoops, the sundae glass and the plate. No downloaded 3D model is used.</p></div>' +
+            '<p class="sub" id="modelCredits">All 3D in this demo is built in code from licensed stock photos (Pexels License): the waffle, the scoops, the sundae glass, the plate, the burger, sandwich, fries, shake, kulfi and cone. No downloaded 3D model is used.</p></div>' +
     '<button class="btn ghost" id="resetBtn">Reset this demo (clears keys, cart and order on this device)</button>',
     '<button class="btn" id="saveSet">Save</button>' +
     '<button class="btn mango" id="testKey" style="margin-top:8px">Save &amp; test the Groq key</button>' +
@@ -1554,6 +1572,7 @@ document.addEventListener("DOMContentLoaded", boot);
 </script>
 <script src="studio-textures.js"></script>
 <script src="studio.js"></script>
+<script src="studio-models.js"></script>
 <script src="studio-engine.js"></script>
 </body>
 </html>

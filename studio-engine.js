@@ -22,7 +22,11 @@ const B3_SAUCE_LOOK = {
   "Chocolate":      { color:0x3c1507, rough:0.24 },
   "White chocolate":{ color:0xdec17e, rough:0.27 },
   "Caramel":        { color:0x88420a, rough:0.25 },
-  "Strawberry":     { color:0x9e0f27, rough:0.27 }
+  "Strawberry":     { color:0x9e0f27, rough:0.27 },
+  "Cheese sauce":   { color:0xe89a14, rough:0.22 },
+  "Peri peri mayo": { color:0xd9632a, rough:0.30 },
+  "Tomato ketchup": { color:0xa81c12, rough:0.20 },
+  "Garlic mayo":    { color:0xe6dcc4, rough:0.34 }
 };
 function b3rand(seed){
   const v = Math.sin(seed * 127.1 + 31.7) * 43758.5453;
@@ -370,6 +374,32 @@ function b3addToppingScatter(THREE, root, name, ti, opts){
     return { sc, cx: c.x, cy: c.y - 0.47 * sc + 0.135 * sc, cz: c.z, R: 0.545 * sc };
   };
   const placeS = (j, rad) => {
+    if (baseKind === "shake"){
+      const a = j * 2.399963 + ti * 1.37;
+      const fx = ((j * 0.6180339 + ti * 0.271) % 1 + 1) % 1;
+      const rr = 0.03 + Math.sqrt(fx) * 0.50;
+      const x = Math.cos(a) * rr, z = Math.sin(a) * rr;
+      const e = 0.02, dy = (b3shakeDomeY(rr + e) - b3shakeDomeY(Math.max(0, rr - e))) / (rr > e ? 2 * e : e);
+      const n = new THREE.Vector3(-Math.cos(a) * dy, 1, -Math.sin(a) * dy).normalize();
+      return { p: new THREE.Vector3(x, b3shakeDomeY(rr) + 0.028, z), n };
+    }
+    if (baseKind === "kulfi"){
+      const a = j * 2.399963 + ti * 1.37;
+      const fx = ((j * 0.6180339 + ti * 0.271) % 1 + 1) % 1;
+      if (B.serve === "Matka"){
+        const rr = 0.03 + Math.sqrt(fx) * 0.52;
+        const x = Math.cos(a) * rr, z = Math.sin(a) * rr;
+        const e = 0.02, dy = (b3matkaMoundY(rr + e) - b3matkaMoundY(Math.max(0, rr - e))) / (rr > e ? 2 * e : e);
+        const n = new THREE.Vector3(-Math.cos(a) * dy, 1, -Math.sin(a) * dy).normalize();
+        return { p: new THREE.Vector3(x, b3matkaMoundY(rr) + 0.004, z), n };
+      }
+      const RX = 0.385, RZ = 0.245, CY = 1.535;
+      const rr = 0.02 + Math.sqrt(fx) * RX * 0.86;
+      const x = Math.cos(a) * rr, z = Math.sin(a) * rr;
+      const h = RZ * Math.sqrt(Math.max(0, 1 - (rr * rr) / (RX * RX)));
+      const n = new THREE.Vector3(x / (RX * RX), h / (RZ * RZ) + 0.35, z / (RX * RX)).normalize();
+      return { p: new THREE.Vector3(x, CY + h + 0.002, z), n };
+    }
     if (tops.length){
       const c = tops[j % tops.length], s = scoopCentre(c);
       const a = j * 2.399963 + ti * 1.37 + (j % tops.length) * 1.1;
@@ -565,9 +595,18 @@ function b3addToppings(THREE, root, cfg){
       if (tops.length && highTop){
         /* perched on the crown of the highest scoop, not sunk into its side */
         const sc = highTop.s || 0.85;
-        const cream = b3whippedCream(THREE, 0.90 * (sc / 0.82));
-        cream.position.set(highTop.x, highTop.y + 0.01, highTop.z);
-        root.add(cream);
+        if (label === "shake" || label === "kulfi"){
+          const matka = label === "kulfi" && B.serve === "Matka";
+          const k = label === "shake" ? 1.06 : (matka ? 0.86 : 0.80);
+          const cream = b3whippedCream(THREE, k);
+          const cy = label === "shake" ? 2.585 : (matka ? 0.95 : 1.71);
+          cream.position.set(highTop.x, cy, highTop.z);
+          root.add(cream);
+        } else {
+          const cream = b3whippedCream(THREE, 0.90 * (sc / 0.82));
+          cream.position.set(highTop.x, highTop.y + 0.01, highTop.z);
+          root.add(cream);
+        }
       } else {
         const anchor = scoopTops[0] || { x:0, y:topY, z:0 };
         const cream = b3whippedCream(THREE, label === "sundae" ? 1.0 : 0.96);
@@ -666,7 +705,7 @@ function b3addToppings(THREE, root, cfg){
          into the scoop / base and lean the chocolate-coated end up and out */
       const planted = [];
       if (tops.length){
-        const a = lowTop || tops[0];
+        const a = highTop || tops[0];
         const sc = a.s || 0.85, cy = a.y - 0.47 * sc + 0.135 * sc, R = 0.545 * sc;
         for (let i = 0; i < 3; i++){
           const az = 0.55 + i * 0.42 + ti * 0.25, pol = 0.58 + i * 0.07;
@@ -1739,9 +1778,25 @@ const B3_LAYOUT = {
     1: [[0, 2.26, 0, 1.04]],
     2: [[-0.32, 2.24, 0.05, 0.98], [0.32, 2.24, -0.04, 0.98]],
     3: [[0, 2.50, -0.12, 0.94], [-0.34, 2.22, 0.14, 0.90], [0.34, 2.22, 0.11, 0.90]]
+  },
+  /* the scoop studio sits scoops in a paper cup or stacks them on a crisp cone */
+  "scoop-cup": {
+    1: [[0, 0.74, 0, 0.88]],
+    2: [[-0.27, 0.76, 0.04, 0.82], [0.27, 0.76, -0.03, 0.82]],
+    3: [[0, 1.00, -0.07, 0.76], [-0.31, 0.74, 0.12, 0.74], [0.31, 0.74, 0.10, 0.74]]
+  },
+  "scoop-cone": {
+    1: [[0, 1.28, 0, 0.86]],
+    2: [[-0.04, 1.30, 0.02, 0.84], [0.06, 1.86, -0.03, 0.76]],
+    3: [[-0.20, 1.28, 0.10, 0.72], [0.21, 1.26, -0.06, 0.70], [0.02, 1.82, 0.02, 0.68]]
   }
 };
-function b3scoopLayout(kind, count){ return (B3_LAYOUT[kind] && B3_LAYOUT[kind][count]) || []; }
+function b3scoopLayout(kind, count){
+  let key = kind;
+  if (kind === "scoop") key = B.base === "Cone" ? "scoop-cone" : "scoop-cup";
+  const lay = B3_LAYOUT[key] || (kind === "scoop" ? B3_LAYOUT["scoop-cup"] : null);
+  return (lay && lay[count]) || [];
+}
 function b3scoopTopsFromLayout(kind, count){
   return b3scoopLayout(kind, count).map(sp => ({ x:sp[0], y:sp[1] + 0.47 * sp[3], z:sp[2], s:sp[3] }));
 }
@@ -1815,8 +1870,9 @@ function b3syncScoops(THREE, names){
   const layout = b3scoopLayout(kind, names.length);
   names.slice(0, 3).forEach((name, i) => {
     const f = b3findScoop(name); if (!f) return;
-    const sp = layout[i] || (kind === "waffle" ? [0, 0.735, 0, 0.88] : [0, 2.2, 0, 0.9]);
-    const rot = kind === "waffle" ? [0.1 * i, i * 1.15, (i - 1) * 0.08] : [0.08 * i, 0.8 * i + i * 0.3, 0.04];
+    const scoopLike = kind === "scoop";
+    const sp = layout[i] || (kind === "waffle" ? [0, 0.735, 0, 0.88] : scoopLike ? [0, 1.0, 0, 0.8] : [0, 2.2, 0, 0.9]);
+    const rot = (kind === "waffle" || scoopLike) ? [0.1 * i, i * 1.15, (i - 1) * 0.08] : [0.08 * i, 0.8 * i + i * 0.3, 0.04];
     let slot = (old[i] && old[i].mesh && !old[i].leaving && old[i].name === name) ? old[i] : null;
     if (!slot){
       for (let j = 0; j < 3; j++){
@@ -1843,7 +1899,8 @@ function b3syncScoops(THREE, names){
       return;
     }
     const mat = b3scoopMaterial(THREE, name);
-    const seed = (kind === "waffle" ? 1.3 : 3.4) + i * (kind === "waffle" ? 2.7 : 4.2);
+    const scoopLike2 = kind === "scoop";
+    const seed = ((kind === "waffle" || scoopLike2) ? 1.3 : 3.4) + i * ((kind === "waffle" || scoopLike2) ? 2.7 : 4.2);
     const sharp = /chocolate|choco|nutella|brownie|oreo/i.test(String(name));
     const geo = b3scoopGeo(THREE, seed, sharp);
     geo.userData.b3cached = true;
@@ -1884,8 +1941,9 @@ function b3syncSauce(THREE){
   b3.saucePoolMat = b3sauceMaterial(THREE, true);
   if (!b3.sauceMat) return;
   if (B.kind === "waffle") b3buildWaffleSauce(THREE, b3.parts.sauce);
-  else b3buildSundaeSauce(THREE, b3.parts.sauce);
-  b3applyDrizzle(THREE);
+  else if (B.kind === "sundae") b3buildSundaeSauce(THREE, b3.parts.sauce);
+  else if (typeof b3buildKindSauce === "function") b3buildKindSauce(THREE, B.kind, b3.parts.sauce);
+  if (B.kind === "waffle" || B.kind === "sundae" || B.kind === "scoop") b3applyDrizzle(THREE);
 }
 
 /* portion sizes: a half portion is a visibly smaller serve (about 45% of the
@@ -1896,8 +1954,13 @@ function b3syncToppings(THREE){
   if (!b3.parts) return;
   const g = b3.parts.toppings;
   b3clearGroup(g);
-  const tops = b3scoopTopsFromLayout(B.kind, B.scoops.length);
-  if (B.kind === "waffle"){
+  const kind = B.kind;
+  if (kind !== "waffle" && kind !== "sundae"){
+    if (typeof b3buildKindToppings === "function") b3buildKindToppings(THREE, g);
+    return;
+  }
+  const tops = b3scoopTopsFromLayout(kind, B.scoops.length);
+  if (kind === "waffle"){
     const hasS = tops.length > 0;
     b3addToppings(THREE, g, { kind:"waffle", topY:0.405 + 0.02, maxR:hasS ? 0.98 : 0.96, minR:hasS ? 0.64 : 0.14, scoopTops:tops });
   } else {
@@ -1917,20 +1980,33 @@ function b3buildAll(THREE){
   const parts = {};
   ["base", "sauce", "scoops", "toppings"].forEach(n => { const g = new THREE.Group(); parts[n] = g; root.add(g); });
   b3.parts = parts;
-  root.userData.scaleTarget = b3sizeScale(B.size);
+  root.userData.scaleTarget = b3hasSize(B.kind) ? b3sizeScale(B.size) : 1;
   root.scale.setScalar(root.userData.scaleTarget);
   b3.slots = [null, null, null];
   b3.pops = [];
   b3.sauceMat = null;
   b3.saucePoolMat = null;
-  if (B.kind === "waffle") b3buildWaffleBase(THREE, parts.base);
-  else b3buildSundaeBase(THREE, parts.base);
-  b3syncScoops(THREE, B.scoops.slice(0, 3));
+  b3rebuildBase(THREE);
+  if (b3hasScoops(B.kind)) b3syncScoops(THREE, B.scoops.slice(0, 3));
   b3syncSauce(THREE);
   b3syncToppings(THREE);
 }
+function b3buildBaseInto(THREE, root){
+  const K = B.kind;
+  if (K === "waffle") b3buildWaffleBase(THREE, root);
+  else if (K === "sundae") b3buildSundaeBase(THREE, root);
+  else if (typeof b3buildKindBase === "function") b3buildKindBase(THREE, K, root);
+  else b3buildWaffleBase(THREE, root);
+}
+function b3rebuildBase(THREE){
+  if (!b3 || !b3.parts || !b3.parts.base) return;
+  const g = b3.parts.base;
+  while (g.children.length){ const c = g.children[0]; g.remove(c); b3disposeObject(c); }
+  b3buildBaseInto(THREE, g);
+}
 
 function b3sameList(a, b){
+  a = a || []; b = b || [];
   if (a.length !== b.length) return false;
   for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
   return true;
@@ -1942,7 +2018,8 @@ function b3sameList(a, b){
 function b3build(){
   if (!b3 || !window.THREE) return;
   const THREE = window.THREE;
-  const now = { kind:B.kind, base:B.base, size:B.size, scoops:B.scoops.slice(0, 3), sauce:B.sauce || "", toppings:B.toppings.slice() };
+  const now = { kind:B.kind, base:B.base, size:B.size, scoops:B.scoops.slice(0, 3), sauce:B.sauce || "",
+    toppings:B.toppings.slice(), extras:(B.extras || []).slice(), serve:B.serve || "", prefs:(B.prefs || []).slice() };
   const prev = b3.state;
   const first = !b3.root || !b3.parts;
   /* photo textures decode asynchronously: if more arrived since the last build,
@@ -1956,16 +2033,21 @@ function b3build(){
     b3.renderer.render(b3.scene, b3.cam);
     return;
   }
-  const scoopsChanged = !b3sameList(prev.scoops, now.scoops);
-  const sauceChanged = prev.sauce !== now.sauce;
+  const scoopsChanged = b3hasScoops(now.kind) && !b3sameList(prev.scoops, now.scoops);
+  const sauceChanged = (prev.sauce || "") !== now.sauce;
   const toppingsChanged = !b3sameList(prev.toppings, now.toppings);
   const sizeChanged = prev.size !== now.size;
-  if (!scoopsChanged && !sauceChanged && !toppingsChanged && !sizeChanged) return;
+  const extrasChanged = !b3sameList(prev.extras, now.extras);
+  const serveChanged = (prev.serve || "") !== now.serve;
+  const prefsChanged = !b3sameList(prev.prefs, now.prefs);
+  if (!scoopsChanged && !sauceChanged && !toppingsChanged && !sizeChanged && !extrasChanged && !serveChanged && !prefsChanged) return;
+  const baseDirty = extrasChanged || serveChanged;
+  if (baseDirty) b3rebuildBase(THREE);
   if (scoopsChanged) b3syncScoops(THREE, now.scoops);
-  /* sauce rides the scoop caps as well as the waffle/crown, so a scoop change rebuilds it too */
-  if (sauceChanged || scoopsChanged) b3syncSauce(THREE);
-  if (scoopsChanged || sauceChanged || toppingsChanged) b3syncToppings(THREE);
-  if (sizeChanged) b3.root.userData.scaleTarget = b3sizeScale(now.size);
+  /* sauce rides the scoop caps as well as the base, so a scoop or base change rebuilds it too */
+  if (sauceChanged || scoopsChanged || baseDirty) b3syncSauce(THREE);
+  if (scoopsChanged || sauceChanged || toppingsChanged || baseDirty) b3syncToppings(THREE);
+  if (sizeChanged && b3hasSize(now.kind)) b3.root.userData.scaleTarget = b3sizeScale(now.size);
   b3.state = now;
   b3fit(false);
   b3.renderer.render(b3.scene, b3.cam);
@@ -2382,7 +2464,7 @@ function b3photo(){
     const url = c.toDataURL("image/png");
     b3.lastPhoto = url;
     const a = document.createElement("a");
-    a.href = url; a.download = "mangos-" + (B.kind === "waffle" ? "waffle" : "sundae") + "-build.png";
+    a.href = url; a.download = "mangos-" + B.kind + "-build.png";
     a.style.display = "none"; document.body.appendChild(a); a.click();
     setTimeout(() => { try{ a.remove(); }catch(e){} }, 500);
     toast("Photo saved to your downloads");
@@ -2459,13 +2541,14 @@ function b3onClick(e){
   const d = el.dataset;
 
   if (d.step){ b3setStep(d.step); return; }
+  const steps = b3stepsFor(B.kind);
   if (el.id === "b3prev"){
-    const i = b3stepIndex(B.step); if (i > 0) b3setStep(B3_STEPS[i - 1].id);
+    const i = b3stepIndex(B.step); if (i > 0) b3setStep(steps[i - 1].id);
     return;
   }
   if (el.id === "b3next"){
     const i = b3stepIndex(B.step);
-    if (i < B3_STEPS.length - 1) b3setStep(B3_STEPS[i + 1].id);
+    if (i < steps.length - 1) b3setStep(steps[i + 1].id);
     return;
   }
   if (el.id === "b3add"){ addCustomToCart(); return; }
@@ -2474,12 +2557,18 @@ function b3onClick(e){
   if (d.savedDel !== undefined){ b3deleteSaved(d.savedDel); return; }
 
   if (d.kind !== undefined){
-    const kind = d.kind === "sundae" ? "sundae" : "waffle";
-    if (kind === B.kind) return;
+    const kind = d.kind;
+    if (!BUILD_BASES[kind] || kind === B.kind) return;
     const hadScoops = B.scoops.length > 0;
+    const label = (B3_KINDS[kind] && B3_KINDS[kind].label) || kind;
+    const serves = b3serveFor(kind);
     b3mutate(() => {
-      B.kind = kind; B.base = BUILD_BASES[kind][0]; B.scoops = [];
-    }, { toastMsg: "Switched to " + kind + (hadScoops ? " ? scoops cleared" : ""),
+      const next = b3normalise(Object.assign({}, b3snapshot(), {
+        kind, base: BUILD_BASES[kind][0], scoops: [], extras: [], prefs: [],
+        serve: serves.length ? serves[0] : ""
+      }));
+      Object.assign(B, next);
+    }, { full:true, toastMsg: "Switched to " + label + (hadScoops ? " \u00b7 scoops cleared" : ""),
          focusSel: b3sel("data-kind", kind) });
     return;
   }
@@ -2489,12 +2578,35 @@ function b3onClick(e){
     return;
   }
   if (d.size !== undefined){
-    const n = d.size; if ((n !== "Half" && n !== "Full") || n === B.size) return;
+    const n = d.size; if ((n !== "Half" && n !== "Full") || n === B.size || !b3hasSize(B.kind)) return;
     b3mutate(() => { B.size = n; }, { toastMsg: n + " portion selected", focusSel: b3sel("data-size", n) });
     return;
   }
+  if (d.serve !== undefined){
+    const n = d.serve; if (!b3serveFor(B.kind).includes(n) || n === B.serve) return;
+    b3mutate(() => { B.serve = n; }, { toastMsg: (n === "Matka" ? "Served in a clay matka" : "Served on a stick"), focusSel: b3sel("data-serve", n) });
+    return;
+  }
+  if (d.extra !== undefined){
+    const n = d.extra; if (!(B3_EXTRAS[B.kind] || []).includes(n)) return;
+    const adding = !B.extras.includes(n);
+    b3mutate(() => {
+      const j = B.extras.indexOf(n);
+      if (j >= 0) B.extras.splice(j, 1); else B.extras.push(n);
+    }, { toastMsg: adding ? n + " added" : n + " removed", focusSel: b3sel("data-extra", n) });
+    return;
+  }
+  if (d.pref !== undefined){
+    const n = d.pref; if (!b3prefsFor(B.kind).includes(n)) return;
+    const adding = !B.prefs.includes(n);
+    b3mutate(() => {
+      const j = B.prefs.indexOf(n);
+      if (j >= 0) B.prefs.splice(j, 1); else B.prefs.push(n);
+    }, { toastMsg: adding ? n + " noted" : n + " removed", focusSel: b3sel("data-pref", n) });
+    return;
+  }
   if (d.scoopAdd !== undefined){
-    const n = d.scoopAdd; if (!b3findScoop(n)) return;
+    const n = d.scoopAdd; if (!b3hasScoops(B.kind) || !b3scoopOk(B.kind, n)) return;
     if (B.scoops.length >= 3){ toast("Three scoops is the most that fits"); return; }
     b3mutate(() => { B.scoops.push(n); }, { toastMsg: n + " scoop added" });
     return;
@@ -2514,14 +2626,16 @@ function b3onClick(e){
   }
   if (d.sauce !== undefined){
     const n = d.sauce;
-    if (n && !SAUCES.some(x => x[0] === n)) return;
+    if (n && !b3saucesFor(B.kind).some(x => x[0] === n)) return;
     const next = B.sauce === n ? "" : n;
     if (next === B.sauce) return;
-    b3mutate(() => { B.sauce = next; }, { toastMsg: next ? next + " sauce added" : "No sauce", focusSel: b3sel("data-sauce", next) });
+    b3mutate(() => { B.sauce = next; }, {
+      toastMsg: next ? (B.kind === "fries" ? next + " dip added" : b3sauceLabel(next) + " added") : (B.kind === "fries" ? "No dip" : "No sauce"),
+      focusSel: b3sel("data-sauce", next) });
     return;
   }
   if (d.topping !== undefined){
-    const n = d.topping; if (!TOPPINGS.includes(n)) return;
+    const n = d.topping; if (!b3toppingsFor(B.kind).includes(n)) return;
     const i = B.toppings.indexOf(n);
     const adding = i < 0;
     b3mutate(() => {
@@ -2553,29 +2667,45 @@ function b3handleAction(kind){
 }
 
 function b3surprise(){
-  const bases = BUILD_BASES[B.kind];
+  const kind = B.kind;
+  const bases = BUILD_BASES[kind];
   const base = bases[Math.floor(Math.random() * bases.length)];
-  const count = 1 + Math.floor(Math.random() * 3);
   const scoops = [];
-  for (let i = 0; i < count; i++) scoops.push(SCOOPS[Math.floor(Math.random() * SCOOPS.length)][0]);
-  const sauce = Math.random() < 0.8 ? SAUCES[Math.floor(Math.random() * SAUCES.length)][0] : "";
-  const pool = TOPPINGS.filter(extraOn);
+  if (b3hasScoops(kind)){
+    const flavors = b3scoopFlavors(kind);
+    const count = 1 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < count; i++) scoops.push(flavors[Math.floor(Math.random() * flavors.length)][0]);
+  }
+  const sauces = b3saucesFor(kind);
+  const sauce = Math.random() < 0.76 ? sauces[Math.floor(Math.random() * sauces.length)][0] : "";
+  const extraPool = B3_EXTRAS[kind] || [];
+  const extras = extraPool.filter(() => Math.random() < 0.40).slice(0, 3);
+  const pool = b3toppingsFor(kind).filter(n => B3_KIND_TOPPINGS[kind] ? true : extraOn(n));
   for (let i = pool.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-  const toppings = pool.slice(0, 2 + Math.floor(Math.random() * 3));
-  const size = Math.random() < 0.26 ? "Half" : "Full";
+  const toppings = pool.slice(0, 1 + Math.floor(Math.random() * 3));
+  const serves = b3serveFor(kind);
+  const serve = serves.length ? serves[Math.floor(Math.random() * serves.length)] : "";
+  const prefs = b3prefsFor(kind).filter(() => Math.random() < 0.30);
+  const size = b3hasSize(kind) ? (Math.random() < 0.26 ? "Half" : "Full") : "Full";
   b3mutate(() => {
     B.base = base; B.scoops = scoops; B.sauce = sauce; B.toppings = toppings; B.size = size;
+    B.extras = extras; B.serve = serve; B.prefs = prefs;
   }, { step:"review", toastMsg:"Surprise! A fresh build just for you" });
 }
 
 function b3clearAll(){
   const first = BUILD_BASES[B.kind][0];
-  if (B.base === first && !B.scoops.length && !B.sauce && !B.toppings.length && B.size === "Full"){
+  const serves = b3serveFor(B.kind);
+  const firstServe = serves.length ? serves[0] : "";
+  const plain = B.base === first && !B.scoops.length && !B.sauce && !B.toppings.length && B.size === "Full" &&
+    !(B.extras || []).length && !(B.prefs || []).length && (B.serve || "") === firstServe;
+  if (plain){
     toast("Already a plain base \u2014 go ahead and build"); return;
   }
   b3mutate(() => {
     B.base = first; B.scoops = []; B.sauce = ""; B.toppings = []; B.size = "Full";
-  }, { step:"base", toastMsg:"Started over with a plain base", focusSel: b3sel("data-base", first) });
+    B.extras = []; B.prefs = []; B.serve = firstServe;
+  }, { step:"base", full:true, toastMsg:"Started over with a plain base", focusSel: b3sel("data-base", first) });
 }
 
 function b3saveCurrent(){
@@ -2588,7 +2718,7 @@ function b3saveCurrent(){
   if (list.length >= B3_MAX_SAVED){ toast("Saved builds is full \u2014 remove one first"); return; }
   const item = {
     id:"b" + Date.now().toString(36) + Math.floor(Math.random() * 90 + 10).toString(36),
-    title:(B.kind === "waffle" ? "Waffle" : "Sundae") + " ? " + (b3baseShort(B.base) || "Custom"),
+    title:((B3_KINDS[B.kind] && B3_KINDS[B.kind].save) || "Build") + " \u00b7 " + (b3baseShort(B.base) || "Custom"),
     summary:buildShortLine(), price:buildPrice(), state:b3snapshot(), ts:Date.now()
   };
   list.unshift(item); b3writeSaved(list);
