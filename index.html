@@ -902,7 +902,7 @@ function b3CustomDetail(c){
   const kind = c.kind || "waffle";
   const rows = [];
   const add = (label, val) => { rows.push(label + (val ? " &middot; " + val : "")); };
-  const priced = (pk, pn) => { const v = shopPrice(pk, pn); return v === null ? "shop sets price" : money0(v); };
+  const priced = (pk, pn, n) => { const v = shopPrice(pk, pn); return v === null ? "shop sets price" : money0(v * (n || 1)); };
   if (kind === "scoop"){
     add("Serve: " + esc(c.base === "Cone" ? "Waffle cone" : "Paper cup"));
   } else {
@@ -910,10 +910,12 @@ function b3CustomDetail(c){
     if (kind === "kulfi") serve = c.serve === "Matka" ? "in a matka" : "on a stick";
     add("Base: " + esc(c.base || "Base"), (c.basePrice != null ? money0(c.basePrice) : "") + (serve ? (c.basePrice != null ? " &middot; " : "") + serve : ""));
   }
+  if (c.shape && c.shape !== "Classic") add("Shape: " + esc(c.shape), priced("shape", c.shape));
+  if (c.layers > 1) add(esc(b3layerName(c.layers)), priced("layer", b3layerName(c.layers)));
   (c.scoops || []).forEach(s2 => add("+ " + esc(s2[0]) + " scoop", money0(s2[1] || 0)));
   (c.extras || []).forEach(n => add("+ " + esc(n), priced("extra", n)));
   if (c.sauce) add(esc(b3sauceLabel(c.sauce) + b3pourNote(Object.assign({ kind:kind }, c))) + (kind === "fries" ? " (dip)" : ""), priced("sauce", c.sauce));
-  (c.toppings || []).forEach(t2 => add("+ " + esc(t2), priced("topping", t2)));
+  (c.toppings || []).forEach(t2 => { const n = c.qty && c.qty[t2] > 1 ? c.qty[t2] : 1; add("+ " + esc(t2) + (n > 1 ? " &times; " + n : ""), priced("topping", t2, n)); });
   if (c.size && c.size !== "Full") add(esc(c.size) + " size", priced("size", c.size));
   if (c.prefs && c.prefs.length) add("Kitchen notes: " + esc(c.prefs.join(", ")));
   return rows.map(r => '<div class="idet">' + r + '</div>').join("");
@@ -1163,10 +1165,10 @@ function renderOwner(){
       (demo ? "Connect an order list" : "Settings") + '</button></div>' +
     '<div class="pad" style="padding:0 14px 22px" id="shopPrices">' +
       '<div class="optlabel" style="padding-left:0">Prices the shop sets</div>' +
-      '<p class="sub" style="margin:0 0 10px">Sauces, dips, toppings, add-ons and half size are not printed on the boards, so they have no price here. Fill them in and the app uses them everywhere - the customiser, the cart and the bill. Leave one blank and it keeps saying "shop sets this price".</p>' +
+      '<p class="sub" style="margin:0 0 10px">Waffle shapes, extra layers, sauces, dips, toppings, add-ons and half size are not printed on the boards, so they have no price here. Fill them in and the app uses them everywhere - the customiser, the cart and the bill. Leave one blank and it keeps saying "shop sets this price".</p>' +
       '<div id="shopPriceRows"></div>' +
       '<div class="optlabel" style="padding-left:0;margin-top:18px">Extras you can switch on</div>' +
-      '<p class="sub" style="margin:0 0 10px">These are not on your printed boards. They stay hidden from customers until you switch them on here, and they carry no price until you set one above.</p>' +
+      '<p class="sub" style="margin:0 0 10px">These are not on your printed boards. Ticked ones are offered to customers, and they carry no price until you set one above. Untick anything you do not serve.</p>' +
       '<div id="extraRows"></div></div>';
   $("ownSet").onclick = openSettings;
   paintShopPrices();
@@ -1177,13 +1179,15 @@ function paintShopPrices(){
   const box = $("shopPriceRows"); if (!box) return;
   const rows = [], seen = {};
   const push = (k, n) => { const key = k + "|" + n; if (seen[key]) return; seen[key] = 1; rows.push([k, n]); };
+  B3_SHAPE_NAMES.slice(1).forEach(n => push("shape", n));
+  for (let n = 2; n <= B3_MAX_LAYERS; n++) push("layer", b3layerName(n));
   SAUCES.forEach(x => push("sauce", x[0]));
   if (typeof FRIES_SAUCES !== "undefined") FRIES_SAUCES.forEach(x => push("sauce", x[0]));
   TOPPINGS.forEach(n => push("topping", n));
   if (typeof B3_KIND_TOPPINGS !== "undefined") Object.keys(B3_KIND_TOPPINGS).forEach(k => B3_KIND_TOPPINGS[k].forEach(n => push("topping", n)));
   if (typeof B3_EXTRAS !== "undefined") Object.keys(B3_EXTRAS).forEach(k => B3_EXTRAS[k].forEach(n => push("extra", n)));
   push("size", "Half");
-  const pkLabel = { sauce:"sauce / dip", topping:"topping", extra:"add-on", size:"portion" };
+  const pkLabel = { shape:"waffle shape", layer:"waffle", sauce:"sauce / dip", topping:"topping", extra:"add-on", size:"portion" };
   box.innerHTML = rows.map(r => {
     const v = shopPrice(r[0], r[1]);
     return '<div class="shoprow"><span>' + esc(r[1]) + ' <i>' + esc(pkLabel[r[0]] || r[0]) + '</i></span>' +
@@ -1538,7 +1542,8 @@ function openQR(){
 }
 
 /* ================= boot ================= */
-/* The 3D build-your-own studio lives in studio.js, studio-engine.js and studio-textures.js */
+/* The 3D build-your-own studio lives in studio.js (state and screens), studio-waffle.js, studio-food.js,
+   studio-models.js (the dishes), studio-engine.js (the scene) and studio-textures.js */
 
 function boot(){
   loadCart(); paintCartCount();
@@ -1577,6 +1582,7 @@ document.addEventListener("DOMContentLoaded", boot);
 <script src="studio-textures.js"></script>
 <script src="studio.js"></script>
 <script src="studio-food.js"></script>
+<script src="studio-waffle.js"></script>
 <script src="studio-models.js"></script>
 <script src="studio-engine.js"></script>
 </body>

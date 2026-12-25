@@ -607,6 +607,20 @@ body:has(#main.b3-open) .toast.on{opacity:1}
 /* these belong to the phone layout below */
 .b3th,.b3topping .tp,#b3more,.b3tools .tl,.b3cycle{display:none}
 .b3cell{display:contents}
+/* waffle builder: popular button, portions of a topping, flavour swap */
+.b3steps:has([data-step="layers"]){grid-template-columns:repeat(6,minmax(0,1fr))}
+.b3opt .tx small{white-space:normal}
+.b3pop{position:absolute;z-index:5;left:12px;top:70px;min-height:34px;padding:0 13px;border:0;border-radius:17px;background:#172d47;color:#ffc94f;font:800 12px/1 inherit;font-family:inherit;box-shadow:0 5px 14px rgba(18,38,63,.22)}
+.b3pop[hidden],.b3qty[hidden]{display:none!important}
+.b3qty,.b3sel .b3qty{display:inline-flex;flex-direction:row;align-items:center;gap:2px}
+.b3qty button{width:36px;height:36px;border:0;border-radius:50%;background:#172d47;color:#fff;font-size:18px;font-weight:700;font-family:inherit;line-height:1}
+.b3qty button[aria-disabled="true"]{opacity:.35}
+.b3qty b{min-width:20px;text-align:center;font-size:14px}
+.b3cell .b3qty{padding:2px;border-radius:20px;background:#f3e6cf}
+:root[data-theme="dark"] .b3cell .b3qty{background:#1b2633}
+.b3hint svg{display:none}
+.b3hint i{font-style:normal}
+.b3-swap .b3flavor{outline:2px dashed #ffb020;outline-offset:-3px}
 .b3stpbtn[aria-disabled="true"]{opacity:.3}
 
 /* ============================================================
@@ -670,11 +684,17 @@ body:has(#main.b3-open) .toast.on{opacity:1}
   #v-build .b3tools button[data-b3action="spin"],#v-build .b3tools button[data-b3action="reset"]{top:auto;bottom:5px;width:40px;height:40px;border-radius:50%}
   #v-build .b3tools button[data-b3action="spin"]{right:auto;left:12px}
   #v-build .b3tools button[data-b3action="reset"] .tl{display:none}
-  #v-build .b3hint{bottom:4px;max-width:calc(100% - 116px);padding:5px 9px;font-size:11px;background:rgba(3,16,31,.72);border-color:transparent;color:#e8eff6;animation:b3bye .5s 4.5s forwards}
+  #v-build .b3hint{left:auto;right:72px;top:49px;bottom:auto;transform:none;max-width:none;width:max-content;padding:0 2px 0 0;overflow:visible;white-space:nowrap;display:grid;grid-template-columns:auto auto;column-gap:6px;align-items:center;font-size:11.5px;font-weight:600;line-height:1.35;text-align:left;background:none;border-color:transparent;box-shadow:none;color:#e8eff6;text-shadow:0 1px 6px rgba(2,12,26,.9);animation:b3bye .5s 9s forwards}
+  #v-build .b3hint[hidden]{display:none}
+  #v-build .b3hint svg{display:block;width:26px;height:26px;grid-row:1 / span 2;color:#fff}
+  #v-build .b3hint i{display:none}
+  #v-build .b3hint span:not(.mv){grid-column:2}
+  #v-build .b3pop{left:60px;top:auto;bottom:6px;min-height:38px;border-radius:19px!important;padding:0 12px;border:1.5px solid var(--line);background:rgba(6,26,50,.55);color:#fff;font-size:12px;font-weight:700;box-shadow:none}
+  #v-build .b3pop:first-letter{color:var(--y)}
   #v-build .b3hint b{color:var(--y)}
   #v-build .b3hint .mv{display:none}
   #v-build .b3stage.touched .b3hint{display:none}
-  #v-build .b3stage:has(.b3sel:not([hidden])) .b3tools button:is([data-b3action="spin"],[data-b3action="reset"]){visibility:hidden}
+  #v-build .b3stage:has(.b3sel:not([hidden])) :is([data-b3action="spin"],[data-b3action="reset"],.b3pop){visibility:hidden}
   #v-build .b3sel{bottom:5px;background:rgba(5,22,43,.94);border:1.5px solid var(--line)}
   #v-build .b3sel b{color:#fff}
   #v-build .b3sel small{color:var(--soft);font-size:11.5px}
@@ -693,6 +713,7 @@ body:has(#main.b3-open) .toast.on{opacity:1}
   #v-build .b3steps button.on + button:before{width:calc(50% - 18px);right:calc(50% + 15px)}
   #v-build .b3steps button.has + button:before{background:var(--y)}
   #v-build .b3steps button .n{position:relative;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12.5px;font-weight:750;opacity:1;background:rgba(90,130,170,.3);border:1px solid rgba(200,220,240,.35);color:#fff}
+  #v-build .b3steps:has([data-step="layers"]) button .l{font-size:11.5px;letter-spacing:-.15px}
   #v-build .b3steps button .l{font-size:12px;font-weight:650;letter-spacing:0;white-space:nowrap}
   #v-build .b3steps button.on{flex-grow:1.28;background:linear-gradient(180deg,#ffdb2e,#ffc400);color:#171100}
   #v-build .b3steps button.on .n{background:none;border-color:transparent;color:#171100;font-size:15px;font-weight:800}
@@ -749,6 +770,17 @@ body:has(#main.b3-open) .toast.on{opacity:1}
   #v-build .b3stpbtn:after{content:"";position:absolute;inset:-5px}
   #v-build .b3flavor:not(.has) .b3stpbtn:after{inset:-8px -30px}
   #v-build .b3stpbtn[aria-disabled="true"]{opacity:.35}
+  #v-build .b3sel .b3qty{flex-direction:row;gap:3px}
+  /* how much of a topping: takes the place of the round button once it is on */
+  #v-build .b3cell .b3qty{position:absolute;left:5px;right:5px;bottom:6px;justify-content:space-between;padding:0;background:none}
+  #v-build .b3qty button{position:relative;width:34px;height:34px;background:rgba(120,155,190,.36);color:#fff;font-size:21px;font-weight:500}
+  #v-build .b3qty button:after{content:"";position:absolute;inset:-5px}
+  #v-build .b3qty b{color:#fff;font-size:16px;font-weight:750}
+  #v-build .b3cell:has(.b3qty) .b3topping{width:100%}
+  #v-build .b3cell:has(.b3qty) .b3topping.on:after{content:"";background:none}
+  #v-build.b3-swap .b3flavor{outline:0;border:2px dashed var(--y)}
+  #v-build.b3-swap .b3flavor .b3stpbtn.add{background:var(--y);color:transparent;opacity:1}
+  #v-build.b3-swap .b3flavor .b3stpbtn.add:before{content:"\21C4";position:absolute;inset:0;display:grid;place-items:center;color:#171100;font-size:18px;font-weight:800}
   /* the chosen sauce can be poured four ways: tap to go to the next one */
   #v-build .b3cell{display:block;position:relative;flex:0 0 var(--cw);height:100%;scroll-snap-align:start}
   #v-build .b3sauce.on + .b3cycle{display:flex;align-items:center;justify-content:center;gap:4px;position:absolute;left:7px;right:7px;bottom:7px;height:34px;padding:0;border:0;border-radius:17px;background:rgba(255,204,18,.18);color:var(--y);font-size:12.5px;font-weight:750;font-family:inherit}
@@ -815,6 +847,8 @@ body:has(#main.b3-open) .toast.on{opacity:1}
   #v-build #b3title{font-size:17px}
   #v-build .b3base{top:47px;padding:4px 11px}
   #v-build .b3base:after{display:none}
+  #v-build .b3pop{left:57px;min-height:36px}
+  #v-build .b3hint{right:62px;top:46px}
   #v-build .b3steps button{min-height:43px}
   #v-build .b3tools button{width:42px;height:40px}
   #v-build .b3tools button .tl,#v-build .b3tools button[data-b3action="serve"] span{display:none}
@@ -824,6 +858,9 @@ body:has(#main.b3-open) .toast.on{opacity:1}
   #v-build .b3tools button:is([data-b3action="spin"],[data-b3action="reset"]){width:38px;height:38px}
   #v-build #b3stepbody{padding-top:7px;padding-bottom:6px}
   #v-build .b3addbtn{min-height:44px}
+}
+@media (max-width:374px){
+  #v-build .b3steps:has([data-step="layers"]) button .l{font-size:10.8px;letter-spacing:-.3px}
 }
 @media (prefers-reduced-motion:reduce){
   .b3load i{animation-duration:3s}.b3switchrow i,.b3switchrow i:after{transition:none}

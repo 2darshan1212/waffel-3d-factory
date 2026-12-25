@@ -15,7 +15,7 @@ Then open http://localhost:8000/mangos-qr-order-main/ (or serve from this direct
 1. Extract this project.
 2. Copy the contents of `mangos-qr-order-main/` into the root of your GitHub repository.
 3. Commit and push to the branch configured for GitHub Pages.
-4. Keep `index.html`, `studio.css`, `studio.js`, `studio-food.js`, `studio-models.js`, `studio-textures.js`, `studio-engine.js`, `thumbs/`, `photos/`, `logo/` and `manifest.webmanifest` together.
+4. Keep `index.html`, `studio.css`, `studio.js`, `studio-food.js`, `studio-waffle.js`, `studio-models.js`, `studio-textures.js`, `studio-engine.js`, `thumbs/`, `photos/`, `logo/` and `manifest.webmanifest` together.
 
 ## What changed
 - Replaced the oversized rotating wood tabletop with a plain studio floor that fades into the backdrop.
@@ -84,3 +84,14 @@ The scene combines the project's existing 3D assets with procedural Three.js geo
 - Picture names follow the item name: `scoop-black-currant.webp`, `sauce-caramel.webp`, `top-cherry.webp`, `extra-dry-fruits.webp`, `base-waffle-hazelnut-waffle.webp` (240 x 240, clear background). An item without a picture shows its colour chip instead.
 - The total, the total with GST and Add to cart are visible on every step. "Unpriced" counts the picks whose price the shop has not set. Prices still come from the menu data and the owner's settings.
 - All phone styles are in the "PHONE LAYOUT" part of `studio.css`. The stage colours for phones and wide screens are `B3_LOOK` in `studio-engine.js`.
+
+## Modular waffle builder
+
+- `studio-waffle.js` is new and must be uploaded with the other files, together with the new pictures in `thumbs/` (`shape-…`, `layers-…`, `combo-…`, `top-oreo-pieces`, `top-chocolate-chunks`).
+- A waffle is put together from separate parts: shape (`B3_SHAPES`), 1 to 3 layers, filling, scoops, sauce and toppings. There is no model per recipe. `B3_W` describes the waffle on the plate, and everything that lies on it reads its height and outline from there.
+- To add a shape, add one entry to `B3_SHAPES`: the outline (`D`), size, pocket pitch and thickness.
+- All choices live in the one build state `B` in `studio.js`. The new fields are `shape`, `layers` and `qty` (portions of a topping, 1 to 3). Undo, saved builds, share links, the cart and the kitchen ticket all carry them. Older links and saved builds open as one classic waffle.
+- Popular combinations are the list `B3_COMBOS` at the end of `studio-waffle.js`. They are ordinary builds, so customers can change anything after picking one. Their price is worked out from the same prices as every other build.
+- Shapes other than Classic, extra layers, sauces and toppings are not on the printed boards, so they show "Shop sets price" until you set one.
+- Prices typed into the owner screen stay on that device. To give every customer the same price, fill in `SHOP_PRICE_LIST` in `studio.js`, for example `layer:{ "2 layers":40, "3 layers":70 }` with your own amounts.
+- Strawberries, mango cubes, blueberries, Oreo pieces and chocolate chunks are offered by default. The switch in the owner screen also works per device; to stop offering one everywhere, take it out of `EXTRA_OFFERED` in `studio.js`.
