@@ -17,6 +17,24 @@ Then open http://localhost:8000/mangos-qr-order-main/ (or serve from this direct
 3. Commit and push to the branch configured for GitHub Pages.
 4. Keep `index.html`, `studio.css`, `studio.js`, `studio-food.js`, `studio-waffle.js`, `studio-models.js`, `studio-textures.js`, `studio-engine.js`, `thumbs/`, `photos/`, `logo/` and `manifest.webmanifest` together.
 
+## Warm studio redesign (25 Dec 2026)
+
+This section replaces the older layout notes below where they differ (navy phone layout, row of cards, sauce card button, total on every step, saved builds on Review).
+
+- Cream, chocolate and mango look on every screen. The studio looks the same in the light and dark theme; the other screens follow the theme.
+- There is no Back / Next bar. The step bar is the way through; the next step has a mango ring.
+- Every step shows its choices on one 3D carousel, on phones and wide screens (`b3carHTML` and the `b3car…` functions in `studio.js`, "the ingredient carousel" in `studio.css`). Swipe, drag, use the arrow keys, or tap a side card.
+  - Shape, flavour, portion, layers and sauce are "pick" carousels: the card that comes to rest in front is chosen. "No sauce" is a card of its own.
+  - Scoops, toppings, add-ons, kitchen notes and popular builds are "tap" carousels: swiping only looks, and a tap on the front card adds or removes it. Popular builds work this way because they replace the whole dessert.
+  - Spacing, spring and flick strength are in `B3_CAR`. A new item in the data appears on its carousel without extra work.
+- The app opens in the 3D studio, so three.js (about 700 KB) loads straight away. To open on the QR welcome page again, set `START_VIEW` to `"scan"` in `index.html`.
+- Header: menu drawer, logo, wishlist and cart. The wishlist is the list of builds saved on the device. Settings and the counter QR are in the drawer; a long press on the logo still opens the counter screen.
+- The stage gets about 55% of a normal phone screen. Rows are sized from the screen height at the top of "THE STUDIO SCREEN" in `studio.css`.
+- The total, with GST, is shown only on the Review step, next to Add to Cart, at the top of that step.
+- `b3fitStage` in `studio-engine.js` frames the dish and `b3homeRx` sets each dish's camera angle. The table is `b3floorMesh`, the plate `b3plateMat` in `studio-waffle.js`.
+- `fonts/` is new and must be uploaded with the other files: Anek Latin and Aleo, both under the SIL Open Font License.
+- Pictures in `thumbs/` are now cropped to the food, and the waffles, burgers and sandwiches are shown without a plate.
+
 ## What changed
 - Replaced the oversized rotating wood tabletop with a plain studio floor that fades into the backdrop.
 - Increased the 3D stage size and improved mobile/desktop framing.

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Mango">
+  <defs>
+    <radialGradient id="b" cx=".36" cy=".30" r=".85"><stop offset="0" stop-color="#ffe07a"/><stop offset=".38" stop-color="#ffc02f"/><stop offset=".74" stop-color="#f79a14"/><stop offset="1" stop-color="#d96a10"/></radialGradient>
+    <linearGradient id="l" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7dbb45"/><stop offset="1" stop-color="#2f7a2c"/></linearGradient>
+  </defs>
+  <path d="M78 22c3-6 4-10 3-16l5-1c2 7 1 13-2 19z" fill="#7a4a22"/>
+  <path d="M84 19c9-9 21-10 31-5-5 11-17 16-29 11z" fill="url(#l)"/>
+  <path d="M80 22c-9-10-21-12-31-8 4 11 16 17 30 13z" fill="url(#l)"/>
+  <path d="M76 22c20-2 34 13 33 34-1 28-26 57-58 58-24 1-42-13-43-33-1-17 11-28 26-36 16-8 24-21 42-23z" fill="url(#b)"/>
+  <path d="M28 62c8-10 20-13 30-22 5-4 9-8 14-10-3 9-10 15-19 21-9 6-18 8-25 11z" fill="#fff6cf" opacity=".62"/>
+</svg>

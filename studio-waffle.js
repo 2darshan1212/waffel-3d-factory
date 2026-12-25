@@ -222,9 +222,20 @@ function b3pocketFill(THREE, list, mat){
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
   const m = new THREE.Mesh(g, mat); m.receiveShadow = true; return m;
 }
-function b3plateMat(THREE){
-  return b3phys(THREE, 0xd8cfc0, 0.38, { clearcoat:0.55, clearcoatRoughness:0.16, envMapIntensity:0.55 });
+/* hand-made stoneware: warm white glaze with iron flecks */
+let b3plateTexCache = null;
+function b3plateTex(THREE){
+  if (b3plateTexCache) return b3plateTexCache;
+  const N = 512, c = document.createElement("canvas"); c.width = c.height = N; const x = c.getContext("2d"), R = b3rand; x.fillStyle = "#f6f0e8"; x.fillRect(0, 0, N, N);
+  for (let i = 0; i < 60; i++){ const r = 30 + R(i * 7.7) * 60, px = r + R(i * 3.1) * (N - 2 * r), py = r + R(i * 5.3) * (N - 2 * r), g = x.createRadialGradient(px, py, 0, px, py, r), q = i % 2 ? "255,252,246" : "206,186,164"; g.addColorStop(0, "rgba(" + q + ",.22)"); g.addColorStop(1, "rgba(" + q + ",0)"); x.fillStyle = g; x.fillRect(0, 0, N, N); }
+  for (let i = 0; i < 420; i++){ x.fillStyle = "rgba(" + (i % 4 ? "124,86,56," : "70,44,28,") + (0.16 + 0.34 * R(i * 2.3)) + ")"; x.beginPath(); x.arc(R(i * 1.37 + 4) * N, R(i * 2.11 + 9) * N, 0.5 + Math.pow(R(i * 3.3), 4) * 2.2, 0, 7); x.fill(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return b3plateTexCache = t;
 }
+function b3plateMat(THREE){
+  const m = b3phys(THREE, 0xe6dacb, 0.40, { map:b3plateTex(THREE), clearcoat:0.5, clearcoatRoughness:0.20, envMapIntensity:0.6 }); m.userData.plate = true; return m;
+}
+/* flecks lie on the plate as seen from above */
+function b3plateUV(geo){ const p = geo.attributes.position, u = geo.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) * 0.62, p.getZ(i) * 0.62); return geo; }
 /* the dark halo on the plate, in the shape of the waffle */
 const b3haloTex = {};
 function b3waffleShadowTex(THREE){
@@ -239,11 +250,11 @@ function b3waffleShadowTex(THREE){
 /* what stays on the table: plate, shadow, crumbs and mint */
 function b3buildWaffleBase(THREE, root){
   const prof = [[0, 0.010], [1.20, 0.006], [1.34, 0], [1.40, 0.030], [1.66, 0.052], [1.92, 0.130], [2.035, 0.196], [2.050, 0.214], [2.036, 0.226], [2.0, 0.215], [1.94, 0.200], [1.84, 0.172], [1.74, 0.143], [1.64, 0.130], [1.5, 0.128], [0, 0.128]];
-  const plate = new THREE.Mesh(new THREE.LatheGeometry(prof.map(q => new THREE.Vector2(q[0] * B3_PLATE, q[1])), 112), b3plateMat(THREE));
+  const plate = new THREE.Mesh(b3plateUV(new THREE.LatheGeometry(prof.map(q => new THREE.Vector2(q[0] * B3_PLATE, q[1])), 112)), b3plateMat(THREE));
   plate.castShadow = plate.receiveShadow = true; root.add(plate);
   const sh = new THREE.Mesh(b3sharedGeo("waffle-ao", () => { const g = new THREE.PlaneGeometry(3.5, 3.5); g.rotateX(-Math.PI / 2); return g; }),
     new THREE.MeshBasicMaterial({ map:b3waffleShadowTex(THREE), transparent:true, depthWrite:false, toneMapped:false }));
-  sh.position.y = 0.1325; sh.renderOrder = 1; root.add(sh);
+  sh.material.userData.trim = true; sh.position.y = 0.1325; sh.renderOrder = 1; root.add(sh);
   const cols = [0xd9a25c, 0xb87a38, 0x8f5524], list = [];
   for (let i = 0; i < 60 && list.length < 17; i++){
     const a = i * 2.399963 + 0.6, r = 1.32 + b3rand(i + 3) * 0.34, x = Math.cos(a) * r, z = Math.sin(a) * r;
@@ -353,7 +364,7 @@ function b3buildWaffleSauce(THREE, root){
         m.position.set(o.x + o.nx * 0.055, 0.129 - B3_W.UP, o.z + o.nz * 0.055); m.scale.set(0.105, 0.024, 0.085); m.rotation.y = -d[0] + Math.PI / 2; m.castShadow = m.receiveShadow = true; root.add(m); }
     });
   }
-  root.add(b3strand(THREE, runs, mat, { w:style === "Classic" ? 0.034 : 0.027, h:style === "Classic" ? 0.026 : 0.021 }));
+  root.add(b3strand(THREE, runs, mat, { w:style === "Classic" ? 0.046 : 0.033, h:style === "Classic" ? 0.032 : 0.024 }));
 }
 
 /* ---------- popular combinations ----------

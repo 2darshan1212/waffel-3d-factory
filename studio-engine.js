@@ -127,8 +127,8 @@ function b3waferRoll(THREE, len, r){
 function b3whippedCream(THREE, scale){
   const s = scale || 1, g = new THREE.Group();
   const mat = new THREE.MeshPhysicalMaterial({
-    color:0xf6ecda, roughness:0.58, metalness:0, clearcoat:0.12, clearcoatRoughness:0.4,
-    envMapIntensity:0.55, sheen:0.25, sheenRoughness:0.48, sheenColor:new THREE.Color(0xfff1d8)
+    color:0xfffaf0, roughness:0.52, metalness:0, clearcoat:0.18, clearcoatRoughness:0.4,
+    envMapIntensity:0.85, sheen:0.25, sheenRoughness:0.48, sheenColor:new THREE.Color(0xfff1d8)
   });
   /* piped with a star nozzle: soft tiers winding up to a curl, crossed by twisting ridges */
   const geo = b3sharedGeo("food-whip", () => {
@@ -292,7 +292,7 @@ function b3addBead(THREE, root, mat, p, n, r, elong, depth){
 
 function b3mintSprig(THREE, scale){
   const g = new THREE.Group();
-  const mat = b3phys(THREE, 0x3f8a3a, 0.50, { clearcoat:0.3, clearcoatRoughness:0.35, side:THREE.DoubleSide, vertexColors:true });
+  const mat = b3phys(THREE, 0x3f8a3a, 0.50, { clearcoat:0.3, clearcoatRoughness:0.35, side:THREE.DoubleSide, vertexColors:true }); mat.userData.trim = true;
   const leaf = (len, wid, yaw, rise) => {
     const NU = 14, NV = 8, pos = [], col = [], idx = [];
     for (let i = 0; i <= NU; i++){
@@ -335,6 +335,8 @@ function b3clampZoom(z){ return Math.max(0.62, Math.min(2.2, z)); }
 /* Pitch belongs to the camera: the food always stays flat on its surface and in
    contact with its shadow, however the customer tilts the view. */
 const B3_PITCH0 = 0.43;
+/* the angle each dish looks best from: plated waffles from above, so the pockets show; glasses from the side */
+function b3homeRx(){ return B.kind === "waffle" ? 0.37 : b3hasScoops(B.kind) || B.kind === "shake" || B.kind === "kulfi" ? 0.06 : 0.17; }
 function b3pitchDir(rx, out){
   const a = Math.max(0.04, Math.min(1.36, B3_PITCH0 + rx));
   return out.set(0, Math.sin(a), Math.cos(a));
@@ -408,14 +410,14 @@ function b3serve(){
   const hint = $("b3hint");
   if (hint) hint.classList.add("quiet");
 }
-function b3cycleView(){
+function b3cycleView(to){
   if (!b3) return null;
-  const views = [
-    { rx:0.16, zoom:1.00, label:"Classic view" },
-    { rx:0.44, zoom:1.16, label:"Closer look" },
-    { rx:0.04, zoom:0.92, label:"Low angle" }
+  const h = b3homeRx(), views = [
+    { rx:h, zoom:1.00, label:"Classic view" },
+    { rx:h + 0.22, zoom:1.30, label:"Closer look" },
+    { rx:Math.max(-0.12, h - 0.30), zoom:1.00, label:"Low angle" }
   ];
-  b3.viewIdx = ((b3.viewIdx || 0) + 1) % views.length;
+  b3.viewIdx = typeof to === "number" ? to : ((b3.viewIdx || 0) + 1) % views.length;
   const v = views[b3.viewIdx];
   b3.rx = v.rx; b3.zoom = v.zoom; b3.vel = 0; b3.ry = (b3.ry || 0) + 0.5;
   const btn = document.querySelector('#v-build [data-b3action="view"]');
@@ -423,14 +425,18 @@ function b3cycleView(){
     btn.title = "Camera angle " + (b3.viewIdx + 1) + " of 3 \u00b7 " + v.label;
     btn.setAttribute("aria-label", btn.title);
   }
+  b3syncDots();
   return v;
 }
+/* the three dots under the dish: which camera angle is showing */
+function b3syncDots(){ document.querySelectorAll("#v-build [data-view]").forEach(d => { const on = +d.dataset.view === (b3 && b3.viewIdx || 0); d.classList.toggle("on", on); d.setAttribute("aria-pressed", String(on)); }); }
 function b3resetView(){
   if (!b3) return;
-  b3select(null); b3.ry = 0.42; b3.rx = 0.16; b3.zoom = 1; b3.vel = 0; b3.serveT = 1; b3.viewIdx = 0;
+  b3select(null); b3.ry = 0.42; b3.rx = b3homeRx(); b3.zoom = 1; b3.vel = 0; b3.serveT = 1; b3.viewIdx = 0;
   b3.group.position.y = 0;
     const vb = document.querySelector('#v-build [data-b3action="view"]');
   if (vb){ vb.title = "Camera angle 1 of 3 \u00b7 Classic view"; vb.setAttribute("aria-label", vb.title); }
+  b3syncDots();
   b3applyCam(true);
 }
 
@@ -800,6 +806,7 @@ function b3build(){
     toppings:B.toppings.slice(), extras:(B.extras || []).slice(), serve:B.serve || "", prefs:(B.prefs || []).slice(),
     pour:B.pour || "", drips:B.drips !== false, place:JSON.stringify(B.place || {}) };
   const prev = b3.state;
+  if (b3.viewKind !== B.kind){ b3.viewKind = B.kind; b3.rx = b3homeRx(); b3.zoom = 1; b3.viewIdx = 0; b3syncDots(); }
   const first = !b3.root || !b3.parts;
   /* photo textures decode asynchronously: if more arrived since the last build,
      rebuild everything once so maps/normal maps are applied to every material */
@@ -845,41 +852,43 @@ function b3build(){
   b3touch(3);
 }
 
-/* Phones: fill the frame. Measured on the real outline as it spins, not on a box around it,
-   so the dish can be as large as the stage allows. Spare height goes above it, where the
-   title and the side buttons are. */
-function b3fitPhone(instant){
-  const THREE = window.THREE, root = b3.root, v = new THREE.Vector3(), M = new THREE.Matrix4(), pts = [], keep = root.scale.x, rot = b3.group.rotation.y, py = b3.group.position.y;
+/* Fill the frame with food. Measured on the real outline as it spins, not on a box around it.
+   The dish itself sets the size; only the rim of its plate may run a little out of the picture,
+   the way a food photographer crops it. */
+function b3fitStage(instant){
+  const THREE = window.THREE, root = b3.root, v = new THREE.Vector3(), M = new THREE.Matrix4(), food = [], plate = [], keep = root.scale.x, rot = b3.group.rotation.y, py = b3.group.position.y;
   const lifted = (b3.drops || []).map(d => { const y = d.obj.position.y; d.obj.position.y = 0; return y; });
   root.scale.setScalar(1); b3.group.rotation.y = 0; b3.group.position.y = 0; b3.group.updateMatrixWorld(true);
   root.traverse(o => {
     if (!o.isMesh || !o.visible || o.userData.outline) return;
+    const mark = (Array.isArray(o.material) ? o.material[0] : o.material).userData, pts = mark.plate ? plate : mark.trim ? null : food; if (!pts) return;
     if (o.isInstancedMesh){ for (let i = 0; i < o.count; i += 3){ o.getMatrixAt(i, M); v.setFromMatrixPosition(M).applyMatrix4(o.matrixWorld); pts.push([v.y, Math.hypot(v.x, v.z)]); } return; }
     const p = o.geometry.attributes.position, step = Math.max(1, Math.floor(p.count / 260));
     for (let i = 0; i < p.count; i += step){ v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); pts.push([v.y, Math.hypot(v.x, v.z)]); }
   });
   root.scale.setScalar(keep); b3.group.rotation.y = rot; b3.group.position.y = py; b3.group.updateMatrixWorld(true);
   lifted.forEach((y, i) => { b3.drops[i].obj.position.y = y; });
-  if (!pts.length) return;
-  let lo = 1e9, hi = -1e9; pts.forEach(q => { lo = Math.min(lo, q[0]); hi = Math.max(hi, q[0]); });
-  const N = 14, rows = Array.from({ length:N }, () => null);
-  pts.forEach(q => { const k = Math.min(N - 1, Math.floor((q[0] - lo) / (hi - lo + 1e-6) * N)); if (!rows[k] || q[1] > rows[k][1]) rows[k] = q; });
-  const rim = []; rows.concat([[lo, 0], [hi, 0]]).forEach(q => { if (q) for (let a = 0; a < 16; a++) rim.push(new THREE.Vector3(Math.cos(a * Math.PI / 8) * q[1], q[0], Math.sin(a * Math.PI / 8) * q[1])); });
-  const cam = b3.cam, dir = b3pitchDir(0.16, new THREE.Vector3()), at = new THREE.Vector3(0, (lo + hi) / 2, 0), H = Math.max(120, b3.renderer.domElement.clientHeight || 300);
-  const top = 1 - 2 * (H < 300 ? 40 : 50) / H, low = -1 + 2 * 9 / H, tan = Math.tan(cam.fov * Math.PI / 360);
-  /* the column of buttons on the right: beside it the dish may not be wider than the gap */
-  const btn = document.querySelector('#v-build [data-b3action="view"]'), W = b3.renderer.domElement.clientWidth || 360;
-  const colY = btn ? 1 - 2 * (btn.offsetTop + btn.offsetHeight + 3) / H : 1, colX = btn ? 2 * (btn.offsetLeft - 3) / W - 1 : 1;
+  if (!food.length) return;
+  let lo = 1e9, hi = -1e9; food.concat(plate).forEach(q => { lo = Math.min(lo, q[0]); hi = Math.max(hi, q[0]); });
+  const N = 14, rim = [];
+  const ring = (pts, isPlate) => {
+    const rows = Array.from({ length:N }, () => null);
+    pts.forEach(q => { const k = Math.min(N - 1, Math.floor((q[0] - lo) / (hi - lo + 1e-6) * N)); if (!rows[k] || q[1] > rows[k][1]) rows[k] = q; });
+    rows.forEach(q => { if (q) for (let a = 0; a < 16; a++) rim.push({ p:new THREE.Vector3(Math.cos(a * Math.PI / 8) * q[1], q[0], Math.sin(a * Math.PI / 8) * q[1]), isPlate }); });
+  };
+  ring(food, false); ring(plate, true); rim.push({ p:new THREE.Vector3(0, lo, 0) }, { p:new THREE.Vector3(0, hi, 0) });
+  const cam = b3.cam, dir = b3pitchDir(b3homeRx(), new THREE.Vector3()), at = new THREE.Vector3(0, (lo + hi) / 2, 0), H = Math.max(120, b3.renderer.domElement.clientHeight || 300);
+  const top = 1 - 2 * (H < 320 ? 10 : 40) / H, low = -1 + 2 * (H < 320 ? 8 : 24) / H, tan = Math.tan(cam.fov * Math.PI / 360);
   const see = d => {
     cam.position.copy(at).addScaledVector(dir, d); cam.lookAt(at); cam.updateMatrixWorld(true);
-    const on = rim.map(q => { v.copy(q).project(cam); return [Math.abs(v.x), v.y]; }), a = Math.max(...on.map(q => q[1])), b = Math.min(...on.map(q => q[1]));
-    /* where it will stand: low in the frame, spare height above it */
-    const shift = low + (a - b) / 2 + (top - low - a + b) * 0.12 - (a + b) / 2;
-    return { shift, fits:a - b < top - low && on.every(q => q[0] < (q[1] + shift > colY ? colX : 0.95)) };
+    let a = -9, b = 9, wide = true;
+    rim.forEach(q => { v.copy(q.p).project(cam); a = Math.max(a, v.y); b = Math.min(b, v.y); if (Math.abs(v.x) > (q.isPlate ? 1.10 : 0.94)) wide = false; });
+    /* where it will stand: about the middle, a touch low */
+    return { shift:low + (a - b) / 2 + (top - low - a + b) * 0.44 - (a + b) / 2, fits:wide && a - b < top - low };
   };
   let near = 1.5, far = 42;
   for (let i = 0; i < 26; i++){ const d = (near + far) / 2; if (see(d).fits) far = d; else near = d; }
-  for (let i = 0; i < 3; i++) at.y -= see(far).shift * far * tan / 0.83;
+  for (let i = 0; i < 3; i++) at.y -= see(far).shift * far * tan / Math.max(0.5, Math.cos(B3_PITCH0 + b3homeRx()));
   b3.baseDist = far; b3.home.copy(at); if (!b3.sel) b3.target.copy(at);
   b3applyCam(!!instant);
 }
@@ -914,13 +923,13 @@ function b3fitNow(instant){
   falling.forEach((y, i) => { b3.drops[i].obj.position.y = y; });
   g.rotation.copy(prevRot); g.position.copy(prevPos); g.updateMatrixWorld(true);
   if (box.isEmpty()) return;
-  if (b3isPhone() && !b3.shooting){ b3fitPhone(instant); return; }
+  if (!b3.shooting){ b3fitStage(instant); return; }
   const center = box.getCenter(new THREE.Vector3());
   const corners = [];
   for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z])
     corners.push(new THREE.Vector3(x, y, z));
   const cam = b3.cam, v = new THREE.Vector3();
-  const dir = b3pitchDir(0.16, new THREE.Vector3());
+  const dir = b3pitchDir(b3homeRx(), new THREE.Vector3());
   const tryDist = d => {
     cam.position.copy(center).addScaledVector(dir, d);
     cam.lookAt(center); cam.updateMatrixWorld(true); cam.updateProjectionMatrix();
@@ -1181,11 +1190,23 @@ function b3contactShadow(THREE){
   m.rotation.x = -Math.PI / 2; m.position.y = -0.002; m.renderOrder = -1;
   const holder = new THREE.Group(); holder.add(m); return holder;
 }
-/* fades the studio floor out before anyone can see where it ends */
+/* the table: honed dark stone, tileable, with soft clouds, grit and a few pale veins */
 function b3floorTex(THREE){
-  const N = 256, c = document.createElement("canvas"); c.width = c.height = N; const x = c.getContext("2d"), g = x.createRadialGradient(N / 2, N / 2, 0, N / 2, N / 2, N / 2);
-  g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.40, "rgba(255,255,255,.88)"); g.addColorStop(0.72, "rgba(255,255,255,.30)"); g.addColorStop(1, "rgba(255,255,255,0)");
-  x.fillStyle = g; x.fillRect(0, 0, N, N); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  const N = 1024, c = document.createElement("canvas"); c.width = c.height = N; const x = c.getContext("2d"), R = b3rand;
+  x.fillStyle = "#c9bcb0"; x.fillRect(0, 0, N, N);
+  const wrap = (px, py, r, f) => { for (const dx of [-N, 0, N]) for (const dy of [-N, 0, N]) if (px + dx + r > 0 && px + dx - r < N && py + dy + r > 0 && py + dy - r < N) f(px + dx, py + dy); };
+  for (let i = 0; i < 260; i++){ const r = 30 + R(i * 7.3) * 130, l = i % 2; wrap(R(i * 3.17) * N, R(i * 5.71) * N, r, (px, py) => { const g = x.createRadialGradient(px, py, 0, px, py, r), q = l ? "240,226,212" : "120,98,82"; g.addColorStop(0, "rgba(" + q + ",.13)"); g.addColorStop(1, "rgba(" + q + ",0)"); x.fillStyle = g; x.fillRect(px - r, py - r, r * 2, r * 2); }); }
+  for (let i = 0; i < 9; i++){ const px = R(i * 9.1) * N, py = R(i * 4.3 + 2) * N, a = R(i * 2.7) * 6.283; wrap(px, py, 420, (qx, qy) => { x.beginPath(); x.moveTo(qx, qy); let w = a, ux = qx, uy = qy; for (let k = 0; k < 14; k++){ w += (R(i * 13 + k * 3.9) - 0.5) * 0.8; ux += Math.cos(w) * 28; uy += Math.sin(w) * 28; x.lineTo(ux, uy); } x.strokeStyle = "rgba(255,240,224,.16)"; x.lineWidth = 1 + R(i) * 1.6; x.stroke(); }); }
+  for (let i = 0; i < 9000; i++){ const l = i % 3; x.fillStyle = l ? "rgba(62,44,34,.16)" : "rgba(255,244,230,.20)"; const s = 0.8 + R(i * 3.9) * 2; x.fillRect(R(i * 1.21 + 3) * N, R(i * 2.71 + 8) * N, s, s); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 5); t.anisotropy = 8; return t;
+}
+/* it darkens and melts into the backdrop long before anyone can see where it ends */
+function b3floorMesh(THREE){
+  const R = 11, g = new THREE.RingGeometry(0.001, R, 72, 22), p = g.attributes.position, col = new Float32Array(p.count * 4);
+  for (let i = 0; i < p.count; i++){ const r = Math.hypot(p.getX(i), p.getY(i)), l = 1 - 0.55 * b3smooth01(1.8, 7, r); col.set([l, l, l, 1 - b3smooth01(4.5, R - 0.4, r)], i * 4); }
+  g.setAttribute("color", new THREE.BufferAttribute(col, 4));
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color:b3look().floor, map:b3floorTex(THREE), vertexColors:true, transparent:true, depthWrite:false }));
+  m.rotation.x = -Math.PI / 2; m.position.y = -0.004; m.receiveShadow = true; m.renderOrder = -2; return m;
 }
 function b3footprint(){
   switch (B.kind){
@@ -1229,16 +1250,15 @@ function b3mount(){
     if (THREE.SRGBColorSpace !== undefined) renderer.outputColorSpace = THREE.SRGBColorSpace;
     else if (THREE.sRGBEncoding !== undefined) renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.98;
+    renderer.toneMappingExposure = 1.06;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap; /* the only filter that honours shadow.radius */
 
     const scene = new THREE.Scene();
     scene.background = null;
     renderer.setClearColor(0x000000, 0);
-    /* a seamless studio sweep: matte, lit only by the lamps, melting into the backdrop */
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(5.2, 72), new THREE.MeshLambertMaterial({ color:b3look().floor, map:b3floorTex(THREE), transparent:true, depthWrite:false }));
-    floor.rotation.x = -Math.PI / 2; floor.position.y = -0.004; floor.receiveShadow = true; floor.renderOrder = -2; scene.add(floor);
+    /* a stone table top, matte, lit only by the lamps */
+    const floor = b3floorMesh(THREE); scene.add(floor);
 
     const cam = new THREE.PerspectiveCamera(27, 1, 0.5, 60);
     cam.position.set(0, 3.45, 7.2);
@@ -1261,9 +1281,9 @@ function b3mount(){
     const calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     const fx = new THREE.Group(); scene.add(fx);
     b3 = {
-      renderer, scene, cam, group, fx, blob, floor, pitch:0.16, dirty:2, dprCap:2, drops:[], squash:0,
-      drag:false, lx:0, ly:0, ry:0.42, rx:0.16, vel:0, moved:0,
-      autoSpin:!calm, serveT:1, zoom:1, baseDist:7.2,
+      renderer, scene, cam, group, fx, blob, floor, pitch:b3homeRx(), dirty:2, dprCap:2, drops:[], squash:0,
+      drag:false, lx:0, ly:0, ry:0.42, rx:b3homeRx(), viewKind:B.kind, vel:0, moved:0,
+      autoSpin:!calm, viewIdx:0, serveT:1, zoom:1, baseDist:7.2,
       camDir:new THREE.Vector3(0, 0.46, 1).normalize(),
       target:new THREE.Vector3(0, 1, 0), home:new THREE.Vector3(0, 1, 0), sel:null, grab:null, pours:[], lines:[],
       camCur:null, root:null, parts:null, slots:[null, null, null], state:null,
@@ -1452,12 +1472,9 @@ function b3wrapText(ctx, text, x, y, maxW, lineH, maxLines){
   return y + lineH;
 }
 /* the stage backdrop, as studio.css draws it */
-const B3_LOOK = {
-  wide:{ floor:0x6e5a4b, back:[[0, "#a98467"], [0.45, "#75553f"], [1, "#34231a"]] },
-phone:{ floor:0x0c3260, back:[[0, "#10508f"], [0.42, "#082c57"], [1, "#03101f"]] }
-};
+const B3_LOOK = { floor:0x6f645c, back:[[0, "#5e5048"], [0.5, "#3b302b"], [1, "#1e1613"]] };
 function b3isPhone(){ return !!(window.matchMedia && matchMedia("(max-width:899px)").matches); }
-function b3look(){ return B3_LOOK[b3isPhone() ? "phone" : "wide"]; }
+function b3look(){ return B3_LOOK; }
 function b3photo(){
   if (!b3 || !window.THREE) return;
   const THREE = window.THREE;
@@ -1479,16 +1496,16 @@ function b3photo(){
     const c = document.createElement("canvas"); c.width = W; c.height = H;
     const x = c.getContext("2d");
     const bg = x.createLinearGradient(0, 0, W, H);
-    bg.addColorStop(0, "#fffaf0"); bg.addColorStop(0.55, "#fff1d8"); bg.addColorStop(1, "#f4ddb8");
+    bg.addColorStop(0, "#fff8ee"); bg.addColorStop(0.55, "#fdeedb"); bg.addColorStop(1, "#f1dcc2");
     x.fillStyle = bg; x.fillRect(0, 0, W, H);
     x.fillStyle = "rgba(255,176,32,.16)"; x.beginPath(); x.arc(980, 60, 260, 0, 7); x.fill();
-    x.fillStyle = "rgba(23,195,162,.10)"; x.beginPath(); x.arc(40, 1330, 300, 0, 7); x.fill();
+    x.fillStyle = "rgba(199,123,50,.12)"; x.beginPath(); x.arc(40, 1330, 300, 0, 7); x.fill();
 
-    x.fillStyle = "#152b44"; x.font = "900 72px 'Segoe UI', Arial, sans-serif"; x.fillText("MANGO'S", 64, 118);
-    x.fillStyle = "#a06b11"; x.font = "800 25px 'Segoe UI', Arial, sans-serif";
+    x.fillStyle = "#3d2118"; x.font = "900 72px 'Anek Latin', 'Segoe UI', Arial, sans-serif"; x.fillText("MANGO'S", 64, 118);
+    x.fillStyle = "#b0662a"; x.font = "800 25px 'Anek Latin', 'Segoe UI', Arial, sans-serif";
     x.fillText("3D DESSERT STUDIO  \u00b7  BUILD YOUR OWN", 66, 158);
-    x.fillStyle = "#172d47"; b3roundRect(x, W - 278, 66, 214, 58, 29); x.fill();
-    x.fillStyle = "#ffc94f"; x.font = "900 23px 'Segoe UI', Arial, sans-serif"; x.textAlign = "center";
+    x.fillStyle = "#713b20"; b3roundRect(x, W - 278, 66, 214, 58, 29); x.fill();
+    x.fillStyle = "#ffb52e"; x.font = "900 23px 'Anek Latin', 'Segoe UI', Arial, sans-serif"; x.textAlign = "center";
     x.fillText("LIVE 3D", W - 171, 103); x.textAlign = "left";
 
     const panelX = 54, panelY = 198, panelW = W - 108, panelH = 686;
@@ -1503,22 +1520,22 @@ function b3photo(){
     x.strokeStyle = "rgba(160,124,78,.28)"; x.lineWidth = 4; b3roundRect(x, panelX, panelY, panelW, panelH, 44); x.stroke();
 
     const title = buildCartTitle();
-    x.fillStyle = "#152b44"; x.font = "900 46px 'Segoe UI', Arial, sans-serif";
+    x.fillStyle = "#3d2118"; x.font = "900 46px 'Anek Latin', 'Segoe UI', Arial, sans-serif";
     x.fillText(title, 66, 962);
-    x.fillStyle = "#52647a"; x.font = "750 25px 'Segoe UI', Arial, sans-serif";
+    x.fillStyle = "#7a5a46"; x.font = "750 25px 'Anek Latin', 'Segoe UI', Arial, sans-serif";
     let yEnd = b3wrapText(x, buildShortLine(), 66, 1008, W - 132, 36, 4);
 
     const lineY = Math.max(yEnd + 18, 1130);
     x.strokeStyle = "rgba(160,124,78,.28)"; x.lineWidth = 3; x.setLineDash([10, 10]);
     x.beginPath(); x.moveTo(64, lineY); x.lineTo(W - 64, lineY); x.stroke(); x.setLineDash([]);
-    x.fillStyle = "#a06b11"; x.font = "900 22px 'Segoe UI', Arial, sans-serif"; x.fillText("YOUR TOTAL", 66, lineY + 55);
-    x.fillStyle = "#152b44"; x.font = "900 58px 'Segoe UI', Arial, sans-serif"; x.fillText(money0(buildPrice()), 64, lineY + 118);
-    x.fillStyle = "#8a765c"; x.font = "700 22px 'Segoe UI', Arial, sans-serif"; x.textAlign = "right";
-    x.fillText("Prices before GST. Extras confirmed at the counter.", W - 64, lineY + 110); x.textAlign = "left";
+    x.fillStyle = "#b0662a"; x.font = "900 22px 'Anek Latin', 'Segoe UI', Arial, sans-serif"; x.fillText("YOUR TOTAL", 66, lineY + 55);
+    x.fillStyle = "#3d2118"; x.font = "900 58px 'Anek Latin', 'Segoe UI', Arial, sans-serif"; x.fillText(money0(bill([{ price:buildPrice(), qty:1 }]).total), 64, lineY + 118);
+    x.fillStyle = "#8a765c"; x.font = "700 22px 'Anek Latin', 'Segoe UI', Arial, sans-serif"; x.textAlign = "right";
+    x.fillText(buildUnpriced().length ? "Includes 5% GST. Unpriced extras confirmed at the counter." : "Includes 5% GST.", W - 64, lineY + 110); x.textAlign = "left";
 
-    x.fillStyle = "#152b44"; x.font = "900 24px 'Segoe UI', Arial, sans-serif";
+    x.fillStyle = "#3d2118"; x.font = "900 24px 'Anek Latin', 'Segoe UI', Arial, sans-serif";
     x.fillText("MANGO'S \u00b7 Ice creams, waffles & shakes", 66, H - 62);
-    x.fillStyle = "#8a765c"; x.font = "650 21px 'Segoe UI', Arial, sans-serif";
+    x.fillStyle = "#8a765c"; x.font = "650 21px 'Anek Latin', 'Segoe UI', Arial, sans-serif";
     const d = new Date();
     x.fillText("Nagawara, Bengaluru  \u00b7  " + d.toLocaleDateString(undefined, { day:"numeric", month:"short", year:"numeric" }), 66, H - 28);
 
@@ -1599,22 +1616,14 @@ function b3onClick(e){
   const el = e.target && e.target.closest ? e.target.closest("button") : null;
   if (!el || !$("v-build").contains(el)) return;
   const d = el.dataset;
+  if (!el.closest(".b3car")) b3carFlush();
 
   if (d.step){ b3setStep(d.step); return; }
-  const steps = b3stepsFor(B.kind);
-  if (el.id === "b3prev"){
-    const i = b3stepIndex(B.step); if (i > 0) b3setStep(steps[i - 1].id);
-    return;
-  }
-  if (el.id === "b3next"){
-    const i = b3stepIndex(B.step);
-    if (i < steps.length - 1) b3setStep(steps[i + 1].id);
-    return;
-  }
+  if (d.tab){ b3tabShow(d.tab); return; }
+  if (d.jump !== undefined || d.turn){ b3carButton(el); return; }
   if (el.id === "b3add"){ addCustomToCart(); return; }
+  if (d.view !== undefined){ const v = b3cycleView(+d.view); if (v) toast(v.label); return; }
   if (d.b3action){ b3handleAction(d.b3action); return; }
-  if (d.savedLoad !== undefined){ b3loadSaved(d.savedLoad); return; }
-  if (d.savedDel !== undefined){ b3deleteSaved(d.savedDel); return; }
 
   if (d.kind !== undefined){
     const kind = d.kind;
@@ -1744,14 +1753,14 @@ function b3onClick(e){
 
 /* changing the flavour of a scoop that is already on the plate */
 let b3swapAt = -1;
-function b3swapStart(){ const s = b3 && b3.sel; if (!s || s.type !== "scoop") return; b3setStep("scoops"); b3swapAt = s.i; $("v-build").classList.add("b3-swap"); toast("Pick the new flavour for this scoop"); }
+function b3swapStart(){ const s = b3 && b3.sel; if (!s || s.type !== "scoop") return; b3setStep("scoops"); b3swapAt = s.i; $("v-build").classList.add("b3-swap"); b3carTo("scoops", b3scoopFlavors(B.kind).findIndex(x => x[0] === B.scoops[s.i])); toast("Pick the new flavour for this scoop"); }
 function b3swapEnd(){ b3swapAt = -1; const v = $("v-build"); if (v) v.classList.remove("b3-swap"); }
-function b3showPopular(){
-  b3setStep("base"); const at = $("b3popular"), sc = $("b3stepscroll"); if (!at) return;
-  if (b3isPhone()) sc.scrollTo({ left:at.offsetLeft - 8, behavior:"smooth" }); else at.scrollIntoView({ block:"start", behavior:"smooth" });
+/* the dish over the whole screen, and back */
+function b3expand(on){
+  const v = $("v-build"); if (!v) return; const full = v.classList.toggle("b3-full", on), btn = v.querySelector('[data-b3action="expand"]');
+  if (btn){ btn.innerHTML = full ? B3_ICON.shrink : B3_ICON.expand; btn.title = full ? "Back to the choices" : "Full view"; btn.setAttribute("aria-label", btn.title); btn.setAttribute("aria-pressed", String(full)); }
 }
 function b3handleAction(kind){
-  if (kind === "popular"){ b3showPopular(); return; }
   if (kind === "sel-swap"){ b3swapStart(); return; }
   if (kind === "undo"){ b3undo(); return; }
   if (kind === "redo"){ b3redo(); return; }
@@ -1762,6 +1771,7 @@ function b3handleAction(kind){
     toast(b3.autoSpin ? "Auto-spin on" : "Auto-spin paused");
     return;
   }
+  if (kind === "expand"){ b3expand(); return; }
   if (kind === "serve"){ b3serve(); return; }
   if (kind === "view"){ const v = b3cycleView(); if (v) toast("Camera angle " + ((b3.viewIdx || 0) + 1) + " of 3 \u00b7 " + v.label); return; }
   if (kind === "reset"){ b3resetView(); toast("Camera reset"); return; }
@@ -1832,22 +1842,19 @@ function b3saveCurrent(){
     summary:buildShortLine(), price:buildPrice(), state:b3snapshot(), ts:Date.now()
   };
   list.unshift(item); b3writeSaved(list);
-  paintBuild();
+  paintBuild(); paintWish();
   toast("Build saved on this device");
-  requestAnimationFrame(() => {
-    try{ const el = document.querySelector("#v-build " + b3sel("data-saved-load", item.id)); if (el) el.focus({ preventScroll:true }); }catch(e){}
-  });
 }
 function b3loadSaved(id){
   const s = b3savedBuilds().find(x => x.id === id);
   if (!s){ toast("Saved build not found"); return; }
   const n = b3normalise(s.state);
-  b3mutate(() => { Object.assign(B, n); }, { step:"review", toastMsg:"Saved build loaded", focusSel: b3sel("data-saved-load", id) });
+  b3mutate(() => { Object.assign(B, n); }, { step:"review", toastMsg:"Saved build loaded" });
 }
 function b3deleteSaved(id){
   const list = b3savedBuilds().filter(x => x.id !== id);
   b3writeSaved(list);
-  paintBuild();
+  paintBuild(); paintWish();
   toast("Saved build removed");
 }
 
@@ -1895,7 +1902,7 @@ document.addEventListener("keydown", e => {
   const build = $("v-build");
   if (!build || !build.classList.contains("on")) return;
   const tag = (e.target && e.target.tagName || "").toLowerCase();
-  if (/input|textarea|select/.test(tag)) return;
+  if (/input|textarea|select/.test(tag) || document.querySelector(".sheet.on,.drawer.on")) return;
   const key = String(e.key || "").toLowerCase();
   if ((e.ctrlKey || e.metaKey) && key === "z"){
     e.preventDefault();
@@ -1906,6 +1913,7 @@ document.addEventListener("keydown", e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (key === " " && tag === "button") return;
   if (b3 && b3.sel && key === "escape"){ b3select(null); return; }
+  if (key === "escape" && build.classList.contains("b3-full")){ b3expand(false); return; }
   if (b3 && b3.sel && (key === "delete" || key === "backspace")){ e.preventDefault(); b3removeSel(); return; }
   if (key === "r"){ b3resetView(); toast("Camera reset"); }
   else if (key === " "){

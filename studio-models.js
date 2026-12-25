@@ -130,7 +130,7 @@ function b3sidePlate(THREE, root, R){
   /* hangs below y = 0; B3_LIFT raises the whole serve by the same amount */
   const k = R / 1.25, prof = [[0.001, -0.13], [0.72, -0.13], [0.80, -0.115], [1.10, -0.055], [1.25, 0.005], [1.262, 0.022], [1.24, 0.030],
     [1.10, 0.004], [0.95, -0.016], [0.86, -0.012], [0.80, 0], [0.001, 0]].map(q => new THREE.Vector2(q[0] * k, q[1]));
-  root.add(b3T(THREE, new THREE.LatheGeometry(prof, 96), b3plateMat(THREE)));
+  root.add(b3T(THREE, b3plateUV(new THREE.LatheGeometry(prof, 96)), b3plateMat(THREE)));
 }
 /* a slice of processed cheese warmed by the filling: flat on top, corners sagging over the edge */
 function b3cheeseSheet(THREE, size, reach, droop, seed, color){

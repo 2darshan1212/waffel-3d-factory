@@ -267,7 +267,7 @@ function b3foodGeo(THREE, name){
 function b3berryGeo(THREE, cut){
   return b3sharedGeo("food-strawberry" + (cut ? "-cut" : ""), () => {
     const C = h => new THREE.Color(h), prof = u => 0.128 * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.62) * 0.985 + 0.02), 0.72) * (0.42 + 0.72 * u), H = 0.31, NU = 26, NA = cut ? 26 : 48, pos = [], col = [], idx = [];
-    const red = C(0xc4122c), pale = C(0xe8606a), white = C(0xf9d9cf), c = new THREE.Color(), span = cut ? Math.PI : Math.PI * 2;
+    const red = C(0xb80f24), pale = C(0xdc3a45), white = C(0xf3a79c), c = new THREE.Color(), span = cut ? Math.PI : Math.PI * 2;
     for (let i = 0; i <= NU; i++) for (let j = 0; j <= NA; j++){
       const u = i / NU, a = j / NA * span, row = u * 11, sa = (a / (Math.PI * 2) * 13 + (Math.floor(row) % 2) * 0.5) % 1 - 0.5, sr = row % 1 - 0.5, seed = Math.exp(-(sa * sa * 34 + sr * sr * 20)) * b3smooth01(0.06, 0.16, u) * (1 - b3smooth01(0.90, 0.97, u));
       const r = prof(u) * (1 + 0.03 * Math.sin(a * 3)) * (1 - 0.055 * seed); pos.push(Math.cos(a) * r, u * H, Math.sin(a) * r);
@@ -410,7 +410,7 @@ function b3addTopping(THREE, root, name, ti, cfg){
       const put = (h, s) => { const c = b3whippedCream(THREE, s); c.position.copy(h.p); c.position.y -= 0.02; root.add(c); b3claim(h.p.clone().setY(h.p.y + 0.16 * s), 0.19 * s); b3.whips.push({ p:h.p.clone().setY(h.p.y + 0.36 * s), n:new THREE.Vector3(0, 1, 0) }); };
       if (kind === "shake") put({ p:new THREE.Vector3(0, 2.605, 0) }, 1.06);
       else if (kind === "kulfi") put({ p:new THREE.Vector3(0, B.serve === "Matka" ? 0.97 : 1.73, 0) }, B.serve === "Matka" ? 0.86 : 0.80);
-      else if (kind === "waffle"){ const L = b3spots(THREE, cfg, ti, (tops.length ? 2 : 1) + (qty - 1) * 2, 0.22); b3.occ = (b3.occ || []).slice(0, -L.length || undefined); L.forEach((h, i) => put(h, tops.length ? 0.92 - Math.min(i, 2) * 0.12 : qty > 1 ? 1.0 : 1.25)); }
+      else if (kind === "waffle"){ const L = b3spots(THREE, cfg, ti, (tops.length ? 2 : 1) + (qty - 1) * 2, tops.length || qty > 1 ? 0.22 : 0.34); b3.occ = (b3.occ || []).slice(0, -L.length || undefined); L.forEach((h, i) => put(h, tops.length ? 0.92 - Math.min(i, 2) * 0.12 : qty > 1 ? 1.15 : 1.70)); }
       else { const h = cfg.anchor && b3land(THREE, kind, cfg.anchor[0], cfg.anchor[1], tops, 0.1); put(h || { p:high ? b3onScoop(THREE, high, tops.indexOf(high), new THREE.Vector3(0, 1, 0)) : new THREE.Vector3(0, b3crownY(0, 0), 0) }, high ? 0.92 * (high.s / 0.82) : 1.15); }
       break; }
     case "Cherry": {
@@ -429,8 +429,12 @@ function b3addTopping(THREE, root, name, ti, cfg){
       rain("crumb", new THREE.MeshStandardMaterial({ roughness:0.9 }), 46, 0.026, { k:4.4, loose:true, tilt:0.8, s0:0.45, s1:0.85, cols:[0x2f241f, 0x3c2d26, 0x231b17, 0xefe4d0] }); break; }
     case "Chocolate chunks": [0, 1].forEach(k => rain("chunk" + k, phys(0.36, { vertexColors:true, clearcoat:0.30, clearcoatRoughness:0.30 }), 6, 0.090, { k:k * 3.1, tilt:0.45, s0:0.85, s1:0.35, embed:0.010 })); break;
     case "Fresh strawberry":
-      b3spots(THREE, cfg, ti, cream ? 2 : kind === "waffle" ? 2 + 3 * qty : 3, 0.145, 0.72).forEach((h, i) => { const cut = i % 3 !== 0 || cream, s = b3strawberry(THREE, cut ? 0.95 : 0.88, cut);
-        if (!cut){ const lie = new THREE.Group(); s.rotation.z = 1.25; s.position.set(0.13, 0.115, 0); lie.add(s); seat(lie, h, i * 2.3 + ti, 0, 0.01); } else seat(s, h, i * 2.1 + ti + 0.4, 0.16, 0.012); });
+      /* on a waffle with one big swirl of cream and nothing else up there, the best berry goes on top */
+      if (kind === "waffle" && !tops.length && !cfg.anchor && qty < 3 && b3.whips && b3.whips.length === 1 && !B.toppings.includes("Cherry")){
+        const h = b3.whips[0], s = b3strawberry(THREE, 1.62, false); s.position.copy(h.p).y -= 0.13; s.rotation.set(0.30, 0.6, -0.26); root.add(s); b3claim(h.p, 0.22);
+      }
+      b3spots(THREE, cfg, ti, cream ? 2 : kind === "waffle" ? 2 + 3 * qty : 3, kind === "waffle" ? 0.185 : 0.145, 0.72).forEach((h, i) => { const big = kind === "waffle" ? 1.34 : 1, cut = i % 3 !== 0 || cream, s = b3strawberry(THREE, (cut ? 0.95 : 0.88) * big, cut);
+        if (!cut){ const lie = new THREE.Group(); s.rotation.z = 1.25; s.position.set(0.13 * big, 0.115 * big, 0); lie.add(s); seat(lie, h, i * 2.3 + ti, 0, 0.01); } else seat(s, h, i * 2.1 + ti + 0.4, 0.16, 0.012); });
       break;
     case "Wafer roll": case "Choco sticks": {
       const roll = name === "Wafer roll", num = roll ? 1 + qty : 1 + 2 * qty, r = roll ? 0.072 : 0.036;
