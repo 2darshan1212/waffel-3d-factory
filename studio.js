@@ -39,7 +39,8 @@ const B3_KIND_ORDER = ["waffle","sundae","burger","sandwich","fries","shake","ku
 const B3_BASE_CAT = { waffle:"Waffles", sundae:"Waffles", burger:"Bites", sandwich:"Bites", fries:"Bites", shake:"Classic shakes", kulfi:"Kulfi & scoops", scoop:"Kulfi & scoops" };
 const SAUCES = [["Chocolate",0x3f1d12],["White chocolate",0xf3e6cf],["Caramel",0xb5711f],["Strawberry",0xd23a5a]];
 const FRIES_SAUCES = [["Cheese sauce",0xf0a41e],["Peri peri mayo",0xe0622a],["Tomato ketchup",0xb8201a],["Garlic mayo",0xf1e6cf]];
-function b3saucesFor(kind){ return kind === "fries" ? FRIES_SAUCES : SAUCES; }
+/* savoury bites get the savoury sauces; chocolate and strawberry stay with the desserts */
+function b3saucesFor(kind){ return kind === "fries" || kind === "burger" || kind === "sandwich" ? FRIES_SAUCES : SAUCES; }
 function b3sauceLabel(name){ if (!name) return ""; return /sauce|mayo|ketchup/i.test(name) ? name : name + " sauce"; }
 const TOPPINGS = ["Sprinkles","Chocolate chips","Crushed nuts","Wafer roll","Brownie bits","Biscoff crumb","Cherry","Whipped cream","Honey drizzle","Choco sticks","Fresh strawberry","Mango cubes","Blueberry","Mini marshmallows","Caramel pearls","Pecan praline"];
 const B3_KIND_TOPPINGS = {
@@ -141,7 +142,9 @@ function b3stepsFor(kind){
   const k = kind && BUILD_BASES[kind] ? kind : B.kind;
   return (k === "waffle" || k === "sundae") ? B3_STEPS : (B3_STEPS_BY_KIND[k] || B3_STEPS);
 }
-const B = { kind:"waffle", base:"", scoops:[], sauce:"", toppings:[], size:"Full", step:"base", serve:"", extras:[], prefs:[] };
+const B = { kind:"waffle", base:"", scoops:[], sauce:"", toppings:[], size:"Full", step:"base", serve:"", extras:[], prefs:[],
+  /* free choices about the look: how the sauce is poured, and where pieces were moved to */
+  pour:"Classic", drips:true, place:{ s:[], t:{} } };
 let b3 = null, b3raf = 0;
 let b3history = [], b3future = [], b3lastAction = null;
 
@@ -178,7 +181,7 @@ function b3shakeColor(name){
   if (/Peanut Banana/i.test(n)) return "#d9b27c";
   if (/Banana/i.test(n)) return "#f4dfa0";
   if (/Chickoo/i.test(n)) return "#b98a62";
-  if (/Apple/i.test(n)) return "#d7e3a8";
+  if (/^Apple/i.test(n)) return "#d7e3a8";
   if (/Mango Avocado/i.test(n)) return "#cdd36a";
   if (/Mango/i.test(n)) return "#f7b52e";
   if (/Avocado/i.test(n)) return "#b7cf86";
@@ -282,6 +285,8 @@ function buildBreakdown(){
     pending:pending, total:buildPrice()
   };
 }
+/* the kitchen sees the pour too, when it is not the usual one */
+function b3pourNote(s){ return s.sauce && b3hasPour(s.kind) && s.pour && s.pour !== "Classic" ? " (" + s.pour.toLowerCase() + ")" : ""; }
 function buildShortLine(build){
   const s = build || B;
   const kind = s.kind || "waffle";
@@ -293,7 +298,7 @@ function buildShortLine(build){
   }
   if (kind === "kulfi" && s.serve) bits.push(s.serve === "Matka" ? "in a matka" : "on a stick");
   if (kind !== "waffle" && kind !== "sundae" && s.extras && s.extras.length) bits.push(s.extras.join(", "));
-  if (s.sauce) bits.push(b3sauceLabel(s.sauce));
+  if (s.sauce) bits.push(b3sauceLabel(s.sauce) + b3pourNote(s));
   if (s.toppings && s.toppings.length) bits.push(s.toppings.length + (s.toppings.length > 1 ? " toppings" : " topping"));
   if (b3hasSize(kind) && s.size !== "Full") bits.push(s.size.toLowerCase() + " portion");
   if (s.prefs && s.prefs.length) bits.push(s.prefs.join(", "));
@@ -310,8 +315,20 @@ function buildCartTitle(build){
 /* ---------- state: normalise, history, draft, share, saved ---------- */
 function b3snapshot(){
   return { kind:B.kind, base:B.base, scoops:B.scoops.slice(), sauce:B.sauce, toppings:B.toppings.slice(), size:B.size,
-    serve:B.serve || "", extras:B.extras.slice(), prefs:B.prefs.slice() };
+    serve:B.serve || "", extras:B.extras.slice(), prefs:B.prefs.slice(),
+    pour:B.pour || "Classic", drips:B.drips !== false, place:b3cleanPlace(B.place, B.kind, B.scoops, B.toppings) };
 }
+function b3hasPour(kind){ return b3hasScoops(kind); }
+/* positions only ever refer to pieces that are really on the plate */
+function b3cleanPlace(raw, kind, scoops, toppings){
+  const ok = q => Array.isArray(q) && q.length === 2 && q.every(v => typeof v === "number" && isFinite(v)) ? q.map(v => Math.round(b3clamp(v, -1.1, 1.1) * 100) / 100) : null;
+  const out = { s:[], t:{} }, src = raw && typeof raw === "object" ? raw : {};
+  if (kind === "waffle" && Array.isArray(src.s)) out.s = scoops.map((n, i) => ok(src.s[i]));
+  if (!out.s.some(Boolean)) out.s = [];
+  if (b3hasScoops(kind) && src.t && typeof src.t === "object") toppings.forEach(n => { const q = ok(src.t[n]); if (q) out.t[n] = q; });
+  return out;
+}
+function b3cutScoop(i){ B.scoops.splice(i, 1); if (B.place && B.place.s) B.place.s.splice(i, 1); }
 function b3normalise(raw, fallbackKind){
   const src = raw && typeof raw === "object" ? raw : {};
   const kind = BUILD_BASES[src.kind] ? src.kind : (fallbackKind === "sundae" ? "sundae" : "waffle");
@@ -341,7 +358,8 @@ function b3normalise(raw, fallbackKind){
     if (typeof n !== "string" || allowedPrefs.indexOf(n) < 0 || seenP[n]) return false;
     seenP[n] = true; return true;
   }) : [];
-  return { kind, base, scoops, sauce, toppings, size, serve, extras, prefs };
+  return { kind, base, scoops, sauce, toppings, size, serve, extras, prefs,
+    pour:b3hasPour(kind) && B3_POURS.includes(src.pour) ? src.pour : "Classic", drips:src.drips !== false, place:b3cleanPlace(src.place, kind, scoops, toppings) };
 }
 function b3stepValid(step, kind){ return b3stepsFor(kind || B.kind).some(s => s.id === step) ? step : "base"; }
 function b3saveDraft(){
@@ -390,6 +408,7 @@ function b3mutate(fn, opts){
   b3pushHistory();
   const res = fn();
   if (res === false){ b3history.pop(); return false; }
+  B.place = b3cleanPlace(B.place, B.kind, B.scoops, B.toppings);
   if (o.step) B.step = o.step;
   b3lastAction = o.lastAction || null;
   b3refresh({ toastMsg:o.toastMsg || "", focusSel:o.focusSel, full:o.full });
@@ -427,6 +446,9 @@ function b3savedBuilds(){
 function b3writeSaved(list){ try{ store.set(B3_SAVED_PK, JSON.stringify(list.slice(0, B3_MAX_SAVED))); }catch(e){} }
 
 /* ---------- UI: skeleton & step content ---------- */
+const B3_POUR_ICON = (() => { const w = d => '<svg viewBox="0 0 32 24" aria-hidden="true"><path d="' + d + '"/></svg>'; return {
+  Classic:w("M6 13c0-6 4-9 10-9s10 3 10 9c0 3-3 3-3 0 0-2-3-2-3 1v5c0 2-3 2-3 0v-4c0-2-3-2-3 0s-3 2-3 0-2-2-2 0-3 1-3-2z"),
+  Zigzag:w("M4 19 8 5l4 14 4-14 4 14 4-14 4 14"), Swirl:w("M16 12c0-2 3-2 3 0 0 4-7 4-7 0 0-6 11-6 11 0 0 8-15 8-15 0 0-5 4-8 8-8"), Lattice:w("M5 6l12 14M12 4l13 16M21 4l6 7M27 6 15 20M20 4 7 20M11 4 5 11") }; })();
 const B3_ICON = {
   undo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7L4 12l5 5"/><path d="M4 12h9a6 6 0 0 1 6 6v1"/></svg>',
   redo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 7l5 5-5 5"/><path d="M20 12h-9a6 6 0 0 0-6 6v1"/></svg>',
@@ -469,7 +491,7 @@ function buildSkeleton(){
         '<span class="b3eyebrow"><i></i>Live 3D dessert studio</span>' +
         '<b id="b3title">Build your own waffle</b></div>' +
         '<div class="b3switch" role="group" aria-label="What are you building?">' +
-          B3_KIND_ORDER.map(k => '<button type="button" data-kind="' + k + '" aria-pressed="' + (k === B.kind) + '"' + (k === B.kind ? ' class="on"' : '') + '>' + esc(B3_KINDS[k].label) + '</button>').join("") +
+          B3_KIND_ORDER.map(k => '<button type="button" data-kind="' + k + '" aria-pressed="' + (k === B.kind) + '"' + (k === B.kind ? ' class="on"' : '') + '>' + b3th(b3baseThumb(k, BUILD_BASES[k][0])) + '<span>' + esc(B3_KINDS[k].label) + '</span></button>').join("") +
         '</div></div>' +
       '<div class="b3subrow"><p class="b3sub" id="b3sub"></p>' +
         '<div class="b3hist" aria-label="Build history">' +
@@ -481,10 +503,12 @@ function buildSkeleton(){
       '<div class="b3tools" role="toolbar" aria-label="3D view controls">' +
         '<button type="button" data-b3action="spin" aria-pressed="true" aria-label="Pause auto-spin" title="Pause auto-spin">' + B3_ICON.pause + '</button>' +
         '<button type="button" data-b3action="serve" aria-label="Present your dessert" title="Present your dessert">' + B3_ICON.serve + '<span>Serve</span></button>' +
-        '<button type="button" data-b3action="view" aria-label="Change camera angle" title="Camera angle 1 of 3">' + B3_ICON.view + '</button>' +
-        '<button type="button" data-b3action="reset" aria-label="Reset camera view" title="Reset view">' + B3_ICON.reset + '</button>' +
-        '<button type="button" data-b3action="photo" aria-label="Save a photo of your build" title="Save photo">' + B3_ICON.photo + '</button></div>' +
-      '<div class="b3hint" id="b3hint"><b>Drag</b> to spin · <b>Pinch</b> to zoom · <b>Tap a scoop</b> to remove</div>' +
+        '<button type="button" data-b3action="view" aria-label="Change camera angle" title="Camera angle 1 of 3">' + B3_ICON.view + '<span class="tl">3D view</span></button>' +
+        '<button type="button" data-b3action="reset" aria-label="Reset camera view" title="Reset view">' + B3_ICON.reset + '<span class="tl">Reset</span></button>' +
+        '<button type="button" data-b3action="photo" aria-label="Save a photo of your build" title="Save photo">' + B3_ICON.photo + '<span class="tl">Photo</span></button></div>' +
+      '<div class="b3hint" id="b3hint"><b>Drag</b> to spin · <b>Pinch</b> to zoom · <b>Tap</b> a piece<span class="mv"> to move it</span></div>' +
+      '<div class="b3sel" id="b3sel" role="group" aria-label="Selected piece" hidden></div>' +
+      '<div class="b3load" role="status"><i></i>Setting up the kitchen</div>' +
     '</div>' +
     '<div class="b3panel">' +
       '<div class="b3steps" role="tablist" aria-label="Customise steps" id="b3steps"></div>' +
@@ -495,9 +519,35 @@ function buildSkeleton(){
         '<button type="button" class="b3navbtn next" id="b3next">Next: Scoops →</button></div>' +
     '</div>' +
     '<div class="b3foot">' +
-      '<div class="b3price"><span class="b3plabel">Your total</span><b id="b3total">₹0</b><span id="b3line"></span></div>' +
+      '<div class="b3price"><span class="b3plabel">Your total</span><b id="b3total">₹0</b><span id="b3line"></span><span id="b3more"></span></div>' +
       '<button type="button" class="b3addbtn" id="b3add">' + B3_ICON.bag + '<span>Add to cart</span></button>' +
     '</div>';
+}
+
+/* Card pictures: rendered from the studio's own 3D models, so a card shows what lands on the
+   dish. Only the phone layout shows them; if a file is missing the colour chip stays. */
+function b3slug(n){ return String(n || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
+function b3th(file){ return '<img class="b3th" src="thumbs/' + file + '.webp" alt="" width="240" height="240" loading="lazy" decoding="async" onerror="this.remove()">'; }
+/* fetch the pictures of the next steps while he is still choosing, so no card opens empty */
+let b3thKind = "";
+function b3warmThumbs(){
+  if (b3thKind === B.kind || !b3isPhone()) return;
+  const kind = b3thKind = B.kind;
+  setTimeout(() => {
+    if (B.kind !== kind) return;
+    const tops = B3_KIND_TOPPINGS[kind] || [].concat(...TOPPING_GROUPS.map(g => g.items)).filter(extraOn);
+    const files = BUILD_BASES[kind].map(n => b3baseThumb(kind, n)).concat(
+      b3hasScoops(kind) ? b3scoopFlavors(kind).map(x => "scoop-" + b3slug(x[0])) : [], (B3_EXTRAS[kind] || []).map(b3extraThumb),
+      b3saucesFor(kind).map(x => "sauce-" + b3slug(x[0])), tops.map(n => "top-" + b3slug(n)));
+    files.forEach(f => { new Image().src = "thumbs/" + f + ".webp"; });
+  }, 900);
+}
+function b3baseThumb(kind, name){ return "base-" + kind + "-" + b3slug(name); }
+function b3extraThumb(name){ return (/^(Jalape|Crispy onion)/.test(name) ? "top-" : "extra-") + b3slug(name); }
+function b3tileHTML(attr, name, on, col, file, price){
+  return '<button type="button" class="b3topping' + (file ? "" : " plain") + (on ? " on" : "") + '" data-' + attr + '="' + esc(name) + '" aria-pressed="' + on + '">' + (file ? b3th(file) : "") +
+    '<span class="sw" style="--tc:' + col + '" aria-hidden="true"></span><span class="tn">' + esc(name) + '</span>' +
+    (price === undefined ? "" : '<small class="tp">' + (price === null ? "Shop sets price" : "+" + money0(price)) + '</small>') + (on ? '<span class="tick">\u2713</span>' : '') + '</button>';
 }
 
 function b3stepIndex(step){ const i = b3stepsFor(B.kind).findIndex(s => s.id === step); return i < 0 ? 0 : i; }
@@ -505,7 +555,7 @@ function b3stepHead(stepId, subOverride){
   const steps = b3stepsFor(B.kind);
   const s = steps[b3stepIndex(stepId)];
   return '<div class="b3stephead"><div><h4>' + esc(s.heading) + '</h4><p>' + esc(subOverride || s.hint) + '</p></div>' +
-    '<span class="b3stepkicker">Step ' + s.n + ' of ' + steps.length + '</span></div>';
+    (steps[s.n] ? '<button type="button" class="b3stepnext" data-step="' + steps[s.n].id + '">' + esc(steps[s.n].label) + ' <i aria-hidden="true">\u203a</i></button>' : '<span class="b3stepkicker">Last step</span>') + '</div>';
 }
 
 const B3_BASE_HINT = {
@@ -523,16 +573,16 @@ function b3stepBaseHTML(){
   let html = b3stepHead("base", B3_BASE_HINT[B.kind] || B3_BASE_HINT.waffle);
   html += '<div class="b3bases">' + bases.map(n => {
     const it = b3baseItem(B.kind, n);
-    return '<button type="button" class="b3basecard' + (n === B.base ? " on" : "") + '" data-base="' + esc(n) + '" aria-pressed="' + (n === B.base) + '">' +
+    return '<button type="button" class="b3basecard' + (n === B.base ? " on" : "") + '" data-base="' + esc(n) + '" aria-pressed="' + (n === B.base) + '">' + b3th(b3baseThumb(B.kind, n)) +
       '<span class="dot" style="--dot:' + b3baseColor(n, B.kind) + '">' + B3_ICON.check + '</span>' +
-      '<span class="tx"><b>' + esc(b3baseShort(n)) + '</b><small>' + esc(b3baseSub(B.kind, n)) + ' · ' + (it ? money0(it.p) : "—") + '</small></span></button>';
+      '<span class="tx"><b>' + esc(b3baseShort(n)) + '</b><small><span class="bd' + (b3slug(b3baseSub(B.kind, n)) === b3slug(b3baseShort(n)) ? " same" : "") + '">' + esc(b3baseSub(B.kind, n)) + '</span><span class="bs"> · </span><span class="bp">' + (it ? money0(it.p) : "—") + '</span></small></span></button>';
   }).join("") + '</div>';
   if (b3hasSize(B.kind)){
     html += '<div class="b3sect">Portion size</div><div class="b3sizes">';
     SIZES.slice().reverse().forEach(n => {
       const p = n === "Full" ? null : shopPrice("size", n);
       const note = n === "Full" ? "Regular serve" : (p === null ? "Smaller serve · shop price" : "Smaller serve · +" + money0(p));
-      html += '<button type="button" class="b3sizecard' + (B.size === n ? " on" : "") + '" data-size="' + esc(n) + '" aria-pressed="' + (B.size === n) + '">' +
+      html += '<button type="button" class="b3sizecard' + (B.size === n ? " on" : "") + '" data-size="' + esc(n) + '" aria-pressed="' + (B.size === n) + '">' + b3th(b3baseThumb(B.kind, B.base)) +
         '<span class="szi">' + (n === "Full" ? "F" : "½") + '</span><span class="tx"><b>' + esc(n) + ' portion</b><small>' + esc(note) + '</small></span></button>';
     });
     html += '</div>';
@@ -541,10 +591,10 @@ function b3stepBaseHTML(){
   const serves = b3serveFor(B.kind);
   if (serves.length){
     const serveCopy = { Stick:{ label:"On a stick", sub:"Classic kulfi on a wooden stick" }, Matka:{ label:"In a matka", sub:"Set in a clay pot, ready to scoop" } };
-    html += '<div class="b3sect">How should we serve it?</div><div class="b3sizes">';
+    html += '<div class="b3sect" data-p="Served">How should we serve it?</div><div class="b3sizes">';
     serves.forEach(n => {
       const c = serveCopy[n] || { label:n, sub:"" };
-      html += '<button type="button" class="b3sizecard' + (B.serve === n ? " on" : "") + '" data-serve="' + esc(n) + '" aria-pressed="' + (B.serve === n) + '">' +
+      html += '<button type="button" class="b3sizecard' + (B.serve === n ? " on" : "") + '" data-serve="' + esc(n) + '" aria-pressed="' + (B.serve === n) + '">' + b3th(n === "Matka" ? "serve-matka" : b3baseThumb(B.kind, B.base)) +
         '<span class="szi">' + (n === "Stick" ? "S" : "M") + '</span><span class="tx"><b>' + esc(c.label) + '</b><small>' + esc(c.sub) + '</small></span></button>';
     });
     html += '</div><p class="b3mininote">Both serves use the same kulfi price. The matka is a clay pot you can scrape clean; the stick keeps things neat.</p>';
@@ -555,6 +605,11 @@ function b3stepBaseHTML(){
   return html;
 }
 
+/* flavour chip in the same two colours, and the same bits, as the 3D scoop */
+function b3swatch(name, hex){
+  const f = b3flavour(name), q = f.inc[0][1][0];
+  return "--fc:" + hex + ";--fa:" + b3hex(f.a) + ";--fb:" + b3hex(f.b) + ";--fi:" + b3hex(q);
+}
 function b3slotsHTML(){
   let html = '<div class="b3slots" aria-label="Selected scoops">';
   for (let i = 0; i < 3; i++){
@@ -562,12 +617,12 @@ function b3slotsHTML(){
     if (!n) html += '<span class="b3slot empty" aria-hidden="true">+</span>';
     else {
       const f = b3findScoop(n) || ["", 0, "#f6c454"];
-      html += '<button type="button" class="b3slot" data-scoop-slot="' + i + '" style="--sc:' + f[2] + '" aria-label="Remove ' + esc(n) + ' scoop" title="Remove ' + esc(n) + '">' +
+      html += '<button type="button" class="b3slot" data-scoop-slot="' + i + '" style="' + b3swatch(n, f[2]) + '" aria-label="Remove ' + esc(n) + ' scoop" title="Remove ' + esc(n) + '">' +
         '<span class="slotx">\u00d7</span></button>';
     }
   }
   html += '<div class="b3slotinfo"><b>' + B.scoops.length + ' of 3 scoops</b><small>' +
-    (B.scoops.length ? (B.scoops.length >= 3 ? "Full house \u2014 tap a scoop to swap it out" : "Tap a scoop here or in 3D to remove it") : "Use + below to add your first scoop") +
+    (B.scoops.length ? (B.scoops.length >= 3 ? "Full house \u2014 tap one to swap it out" : "Tap here to remove. Tap in 3D to move") : "Use + below to add your first scoop") +
     '</small></div></div>';
   return html;
 }
@@ -576,17 +631,16 @@ function b3stepScoopsHTML(){
   const counts = {};
   B.scoops.forEach(n => { counts[n] = (counts[n] || 0) + 1; });
   const atMax = B.scoops.length >= 3;
-  let html = b3stepHead("scoops");
-  html += b3slotsHTML();
+  let html = b3stepHead("scoops") + b3slotsHTML();
   html += '<div class="b3flavors">' + b3scoopFlavors(B.kind).map(s => {
     const c = counts[s[0]] || 0;
-    return '<div class="b3flavor' + (c ? " has" : "") + '">' +
-      '<span class="sw" style="--fc:' + s[2] + '" aria-hidden="true"></span>' +
+    return '<div class="b3flavor' + (c ? " has" : "") + '" style="' + b3swatch(s[0], s[2]) + '">' + b3th("scoop-" + b3slug(s[0])) +
+      '<span class="sw" style="' + b3swatch(s[0], s[2]) + '" aria-hidden="true"></span>' +
       '<span class="fi"><b class="fn">' + esc(s[0]) + '</b><span class="fp">+' + money0(s[1]) + '</span></span>' +
       '<span class="stp">' +
         '<button type="button" class="b3stpbtn" data-scoop-remove="' + esc(s[0]) + '"' + (c ? "" : " disabled") + ' aria-label="Remove one ' + esc(s[0]) + ' scoop">\u2212</button>' +
         '<b class="cnt" aria-label="' + c + ' selected">' + c + '</b>' +
-        '<button type="button" class="b3stpbtn add" data-scoop-add="' + esc(s[0]) + '"' + (atMax ? " disabled" : "") + ' aria-label="Add one ' + esc(s[0]) + ' scoop">+</button>' +
+        '<button type="button" class="b3stpbtn add" data-scoop-add="' + esc(s[0]) + '"' + (atMax ? ' aria-disabled="true"' : "") + ' aria-label="Add one ' + esc(s[0]) + ' scoop">+</button>' +
       '</span></div>';
   }).join("") + '</div>';
   html += '<p class="b3maxmsg">' + (atMax ? "3 scoops is the limit. Remove one to try another flavour." : "Prices are per scoop. Tap + to add up to three.") + '</p>';
@@ -613,6 +667,9 @@ function b3syncBaseInPlace(){
     const on = btn.dataset.serve === B.serve;
     btn.classList.toggle("on", on); btn.setAttribute("aria-pressed", String(on));
   });
+  box.querySelectorAll('[data-size] .b3th,[data-serve="Stick"] .b3th').forEach(img => {
+    const src = "thumbs/" + b3baseThumb(B.kind, B.base) + ".webp"; if (img.getAttribute("src") !== src) img.src = src;
+  });
   const hn = box.querySelector("[data-b3halfnote]");
   if (hn) hn.hidden = !(B.size === "Half" && shopPrice("size", "Half") === null);
   return true;
@@ -632,7 +689,7 @@ function b3syncScoopsInPlace(){
     row.classList.toggle("has", c > 0);
     const cnt = row.querySelector(".cnt");
     if (cnt){ cnt.textContent = String(c); cnt.setAttribute("aria-label", c + " selected"); }
-    const add = row.querySelector("[data-scoop-add]"); if (add) add.disabled = atMax;
+    const add = row.querySelector("[data-scoop-add]"); if (add){ if (atMax) add.setAttribute("aria-disabled", "true"); else add.removeAttribute("aria-disabled"); }
     const rem = row.querySelector("[data-scoop-remove]"); if (rem) rem.disabled = c === 0;
   });
   const msg = box.querySelector(".b3maxmsg");
@@ -659,6 +716,16 @@ function b3syncSauceInPlace(){
     const on = (btn.dataset.sauce || "") === (B.sauce || "");
     btn.classList.toggle("on", on); btn.setAttribute("aria-pressed", String(on));
   });
+  box.querySelectorAll(".b3cycle").forEach(old => {
+    const w = document.createElement("div"); w.innerHTML = '<button type="button" class="b3cycle"' + b3cycleAttrs() + '>' + b3cycleFace() + '</button>';
+    const now = w.firstChild; old.dataset.pour = now.dataset.pour; old.setAttribute("aria-label", now.getAttribute("aria-label")); old.innerHTML = now.innerHTML;
+  });
+  const pw = box.querySelector(".b3pours");
+  if (pw){
+    pw.hidden = !B.sauce;
+    pw.querySelectorAll("[data-pour]").forEach(btn => { const on = btn.dataset.pour === B.pour; btn.classList.toggle("on", on); btn.setAttribute("aria-pressed", String(on)); });
+    const sw = pw.querySelector("[data-drips]"); if (sw) sw.setAttribute("aria-checked", String(B.drips !== false));
+  }
   return true;
 }
 function b3syncBuildInPlace(){
@@ -681,19 +748,10 @@ function b3stepBuildHTML(){
   const prefs = b3prefsFor(kind);
   let html = b3stepHead("build");
   if (extras.length){
-    html += '<div class="b3sect">Add-ons</div><div class="b3tops">' + extras.map(n => {
-      const on = B.extras.includes(n);
-      const col = B3_EXTRA_COLORS[n] || "#d9b382";
-      return '<button type="button" class="b3topping' + (on ? " on" : "") + '" data-extra="' + esc(n) + '" aria-pressed="' + on + '">' +
-        '<span class="sw" style="--tc:' + col + '" aria-hidden="true"></span>' + esc(n) + (on ? '<span class="tick">✓</span>' : '') + '</button>';
-    }).join("") + '</div>';
+    html += '<div class="b3sect">Add-ons</div><div class="b3tops">' + extras.map(n => b3tileHTML("extra", n, B.extras.includes(n), B3_EXTRA_COLORS[n] || "#d9b382", b3extraThumb(n), shopPrice("extra", n))).join("") + '</div>';
   }
   if (prefs.length){
-    html += '<div class="b3sect">' + (b3prefKey(kind) === "drink" ? "Make it your way" : "Kitchen preferences") + '</div><div class="b3tops">' + prefs.map(n => {
-      const on = B.prefs.includes(n);
-      return '<button type="button" class="b3topping' + (on ? " on" : "") + '" data-pref="' + esc(n) + '" aria-pressed="' + on + '">' +
-        '<span class="sw" style="--tc:#e0a93b" aria-hidden="true"></span>' + esc(n) + (on ? '<span class="tick">✓</span>' : '') + '</button>';
-    }).join("") + '</div>';
+    html += '<div class="b3sect">' + (b3prefKey(kind) === "drink" ? "Make it your way" : "Kitchen preferences") + '</div><div class="b3tops">' + prefs.map(n => b3tileHTML("pref", n, B.prefs.includes(n), "#e0a93b", "")).join("") + '</div>';
   }
   html += '<p class="b3mininote">' +
     (extras.length ? "Add-ons are not on the printed price board, so the shop sets their price — anything without a price is flagged in your review. " : "") +
@@ -701,6 +759,9 @@ function b3stepBuildHTML(){
   return html;
 }
 
+/* phones: the chosen sauce carries one button that steps through the pouring styles */
+function b3cycleAttrs(){ const n = B3_POURS[(B3_POURS.indexOf(B.pour) + 1) % B3_POURS.length]; return ' data-pour="' + n + '" aria-label="Poured ' + B.pour + '. Change to ' + n + '"'; }
+function b3cycleFace(){ return B3_POUR_ICON[B.pour] + '<span>' + B.pour + '</span>'; }
 function b3stepSauceHTML(){
   const kind = B.kind;
   const isFries = kind === "fries";
@@ -717,11 +778,16 @@ function b3stepSauceHTML(){
   }));
   html += '<div class="b3sauces">' + opts.map(o => {
     const on = B.sauce === o.name;
-    return '<button type="button" class="b3sauce' + (on ? " on" : "") + '" data-sauce="' + esc(o.name) + '" aria-pressed="' + on + '">' +
+    return '<div class="b3cell"><button type="button" class="b3sauce' + (on ? " on" : "") + '" data-sauce="' + esc(o.name) + '" aria-pressed="' + on + '">' + (o.name ? b3th("sauce-" + b3slug(o.name)) : "") +
       '<span class="sw' + (o.name ? "" : " none") + '"' + (o.name ? ' style="--sc:' + o.hex + '"' : "") + ' aria-hidden="true"></span>' +
       '<span class="tx"><b>' + esc(o.label) + '</b><small>' + esc(o.sub) + '</small></span>' +
-      '<span class="chk">' + B3_ICON.check + '</span></button>';
+      '<span class="chk">' + B3_ICON.check + '</span></button>' + (o.name && b3hasPour(kind) ? '<button type="button" class="b3cycle"' + b3cycleAttrs() + '>' + b3cycleFace() + '</button>' : "") + '</div>';
   }).join("") + '</div>';
+  if (b3hasPour(kind)){
+    html += '<div class="b3pours"' + (B.sauce ? "" : " hidden") + '><div class="b3sect">How should it be poured? <span>Free</span></div><div class="b3pourrow">' + B3_POURS.map(n =>
+      '<button type="button" class="b3pour' + (B.pour === n ? " on" : "") + '" data-pour="' + n + '" aria-pressed="' + (B.pour === n) + '">' + B3_POUR_ICON[n] + '<b>' + n + '</b></button>').join("") + '</div>' +
+      (kind === "scoop" ? "" : '<button type="button" class="b3switchrow" data-drips="1" role="switch" aria-checked="' + (B.drips !== false) + '"><span>' + (kind === "waffle" ? "Let it drip over the edge" : "Let it run down the glass") + '</span><i></i></button>') + '</div>';
+  }
   html += '<p class="b3mininote">' + (isFries ? "Dips" : "Sauces") + ' without a listed price are flagged in your review and confirmed by the shop at the counter.</p>';
   return html;
 }
@@ -733,12 +799,7 @@ function b3stepToppingsHTML(){
   const biteTops = B3_KIND_TOPPINGS[kind];
   if (biteTops){
     html += '<div class="b3topgroup"><p class="b3toplabel">' + (kind === "fries" ? "Finishing touches" : "Fresh toppings") + '</p><div class="b3tops">';
-    biteTops.forEach(n => {
-      const on = B.toppings.includes(n);
-      const col = TOPPING_COLORS[n] || "#d9b382";
-      html += '<button type="button" class="b3topping' + (on ? " on" : "") + '" data-topping="' + esc(n) + '" aria-pressed="' + on + '">' +
-        '<span class="sw" style="--tc:' + col + '" aria-hidden="true"></span>' + esc(n) + (on ? '<span class="tick">✓</span>' : '') + '</button>';
-    });
+    biteTops.forEach(n => { html += b3tileHTML("topping", n, B.toppings.includes(n), TOPPING_COLORS[n] || "#d9b382", "top-" + b3slug(n), shopPrice("topping", n)); });
     html += '</div></div>';
     return html;
   }
@@ -746,12 +807,7 @@ function b3stepToppingsHTML(){
     const items = g.items.filter(extraOn);
     if (!items.length) return;
     html += '<div class="b3topgroup"><p class="b3toplabel">' + esc(g.label) + '</p><div class="b3tops">';
-    items.forEach(n => {
-      const on = B.toppings.includes(n);
-      const col = TOPPING_COLORS[n] || "#d9b382";
-      html += '<button type="button" class="b3topping' + (on ? " on" : "") + '" data-topping="' + esc(n) + '" aria-pressed="' + on + '">' +
-        '<span class="sw" style="--tc:' + col + '" aria-hidden="true"></span>' + esc(n) + (on ? '<span class="tick">✓</span>' : '') + '</button>';
-    });
+    items.forEach(n => { html += b3tileHTML("topping", n, B.toppings.includes(n), TOPPING_COLORS[n] || "#d9b382", "top-" + b3slug(n), shopPrice("topping", n)); });
     html += '</div></div>';
   });
   return html;
@@ -843,27 +899,32 @@ function b3paintSteps(){
     btn.classList.toggle("on", on);
     btn.classList.toggle("has", !!has[id]);
     btn.setAttribute("aria-selected", String(on));
+    const l = btn.querySelector(".l");
+    if (id === "scoops" && B.scoops.length) l.dataset.c = B.scoops.length + "/3"; else delete l.dataset.c;
   });
 }
 
 function b3paintTop(){
   const meta = B3_KINDS[B.kind] || B3_KINDS.waffle;
-  $("b3title").textContent = meta.title;
+  $("b3title").innerHTML = esc(meta.title).replace(/(\S+)$/, '<span class="w">$1</span>');
   $("b3sub").textContent = meta.sub;
   document.querySelectorAll("#v-build [data-kind]").forEach(b => {
     const on = b.dataset.kind === B.kind;
     b.classList.toggle("on", on);
     b.setAttribute("aria-pressed", String(on));
+    const row = b.parentNode;
+    if (on && row._b3kind !== B.kind){ row._b3kind = B.kind; row.scrollTo({ left:b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2, behavior:"smooth" }); }
   });
-  const baseIt = b3baseItem(B.kind, B.base);
-  $("b3badge").textContent = "3D · " + (b3baseShort(B.base) || B.base) + (baseIt ? " · " + money0(baseIt.p) : "");
+  const open = buildBreakdown().pending.length;
+  $("b3badge").innerHTML = "<b>" + money0(buildPrice()) + "</b><span>" + esc(b3baseShort(B.base) || B.base) + (open ? " + extras" : "") + "</span>";
   const hint = $("b3hint");
   if (hint) hint.innerHTML = b3hasScoops(B.kind)
-    ? "<b>Drag</b> to spin · <b>Pinch</b> to zoom · <b>Tap a scoop</b> to remove"
+    ? "<b>Drag</b> to spin · <b>Pinch</b> to zoom · <b>Tap</b> a piece<span class='mv'> to move it</span>"
     : "<b>Drag</b> to spin · <b>Pinch</b> to zoom";
   const prof = buildBreakdown();
   $("b3total").textContent = money0(prof.total);
   $("b3line").textContent = buildShortLine();
+  $("b3more").textContent = money0(bill([{ price:prof.total, qty:1 }]).total) + " with GST" + (open ? " + " + open + " unpriced" : "");
   $("b3add").setAttribute("aria-label", "Add " + buildCartTitle() + " to cart for " + money0(prof.total));
   const undoBtn = document.querySelector('#v-build [data-b3action="undo"]');
   const redoBtn = document.querySelector('#v-build [data-b3action="redo"]');
@@ -887,7 +948,13 @@ function b3paintNav(){
   const sc = $("b3stepscroll"); const body = $("b3stepbody");
   const vb = $("v-build"); if (vb) vb.classList.toggle("b3-review", B.step === "review");
   if (body) body.setAttribute("aria-label", steps[idx].heading);
-  if (sc && sc._b3step !== B.step){ sc.scrollTop = 0; sc._b3step = B.step; }
+  if (sc && (sc._b3step !== B.step || sc._b3kind !== B.kind)){
+    sc.scrollTop = 0; sc._b3step = B.step; sc._b3kind = B.kind;
+    /* the carousel opens at its first card, or at the first chosen one if that is further along */
+    sc.scrollLeft = 0;
+    const on = b3isPhone() && B.step !== "review" && body.querySelector(".on,.has");
+    if (on){ const a = on.getBoundingClientRect(), b = sc.getBoundingClientRect(); if (a.right > b.right) sc.scrollLeft = a.left - b.left - (b.width - a.width) / 2; }
+  }
 }
 
 function paintBuild(opts){
@@ -900,6 +967,7 @@ function paintBuild(opts){
   b3paintStepBody();
   b3paintNav();
   b3syncTools();
+  b3warmThumbs();
 }
 
 function b3refresh(opts){
@@ -929,9 +997,29 @@ function b3refresh(opts){
   }
 }
 
+/* ---------- from a menu item straight into the studio ---------- */
+function b3kindForItem(it){
+  if (!it) return null;
+  for (const kind of B3_KIND_ORDER){
+    if (kind !== "scoop" && BUILD_BASES[kind].includes(it.n) && b3baseItem(kind, it.n) === it) return { kind, base:it.n, scoops:[] };
+  }
+  if (/^Scoops/.test(it.group) && SCOOP_FLAVORS.some(x => x[0] === it.n)) return { kind:"scoop", base:"Cup", scoops:[it.n] };
+  return null;
+}
+function b3openItem(it, prefs){
+  const k = b3kindForItem(it); if (!k) return;
+  if (!b3inited) b3hydrate();
+  b3pushHistory();
+  Object.assign(B, b3normalise(Object.assign(k, { prefs:prefs || [] })));
+  B.step = b3stepsFor(B.kind)[1].id;
+  show("build");
+}
+
 /* ---------- cart ---------- */
 function addCustomToCart(){
   const it = b3baseItem(B.kind, B.base); if (!it) return;
+  /* a cup or cone has no price of its own, so an empty one must not reach the counter */
+  if (B.kind === "scoop" && !B.scoops.length){ b3setStep("scoops"); toast("Add at least one scoop first"); return; }
   const scoops = B.scoops.map(n => { const f = b3findScoop(n); return [n, f ? f[1] : 0]; });
   CART.push({
     key:"custom-" + Date.now(), id:"custom",
@@ -939,7 +1027,7 @@ function addCustomToCart(){
     custom:{
       kind:B.kind, base:B.base, basePrice:it.p, scoops:scoops,
       sauce:B.sauce, toppings:B.toppings.slice(), size:B.size, unpriced:buildUnpriced(),
-      extras:B.extras.slice(), serve:B.serve || "", prefs:B.prefs.slice()
+      extras:B.extras.slice(), serve:B.serve || "", prefs:B.prefs.slice(), pour:B.pour || "Classic"
     }
   });
   saveCart(); paintCartCount(); if (typeof pulseCart === "function") pulseCart();

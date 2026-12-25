@@ -18,6 +18,16 @@
 .buildpromo .bp-txt small{font-size:10px;line-height:1.4;color:rgba(255,255,255,.72)}
 .buildpromo .bp-arrow{font-size:22px;line-height:1;color:#ffd067;position:relative}
 
+/* the same door, from a single menu item */
+.b3from{display:grid;grid-template-columns:42px 1fr;column-gap:11px;align-items:center;width:100%;margin:14px 0 4px;padding:10px 12px;
+  border:0;border-radius:14px;text-align:left;font-family:inherit;cursor:pointer;color:#fff;
+  background:linear-gradient(135deg,#152b44 0%,#1e4a67 58%,#176a6a 100%)}
+.b3from span{grid-row:1/3;width:42px;height:38px;border-radius:11px;display:grid;place-items:center;font-size:12px;font-weight:900;
+  background:linear-gradient(135deg,#ffc246,#ff9a1a);color:#3a2300}
+.b3from b{font-size:14px;font-weight:850}
+.b3from small{font-size:11.5px;color:rgba(255,255,255,.78)}
+.b3from:focus-visible{outline:3px solid #ffc246;outline-offset:2px}
+
 /* ---------- compact app header while the studio is open ---------- */
 .app.studio-wide{max-width:1080px}
 .app.studio-wide header{padding:9px 14px}
@@ -67,28 +77,14 @@
 .b3histbtn:disabled{opacity:.34;cursor:default}
 
 /* ---------- 3D stage ---------- */
-/* The CSS backdrop stays see-through behind the transparent WebGL canvas, so the
-   cream-to-mango glow, bokeh and brand watermark always fill the stage. */
-.b3stage{position:relative;flex:0 0 auto;height:clamp(172px,30vh,300px);margin:2px 12px 0;border-radius:24px;overflow:hidden;
-  isolation:isolate;border:1px solid rgba(160,124,78,.22);
-  background:
-    radial-gradient(110% 82% at 50% 12%,#fffefb 0%,#fff8e9 30%,#ffeccb 56%,#ffe0ae 78%,#f8cf92 100%);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.92),0 16px 38px rgba(72,47,19,.13)}
-.b3stage:before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
-  background:
-    radial-gradient(circle at 50% 0%,rgba(255,255,255,.85) 0,rgba(255,255,255,0) 46%),
-    radial-gradient(circle at 12% 24%,rgba(255,196,84,.48) 0 8%,rgba(255,196,84,.20) 22%,rgba(255,196,84,0) 34%),
-    radial-gradient(circle at 88% 16%,rgba(23,195,162,.24) 0 9%,rgba(23,195,162,.10) 24%,rgba(23,195,162,0) 38%),
-    radial-gradient(circle at 90% 80%,rgba(255,152,0,.22) 0 10%,rgba(255,152,0,.08) 26%,rgba(255,152,0,0) 42%),
-    radial-gradient(circle at 7% 82%,rgba(236,72,153,.15) 0 9%,rgba(236,72,153,.05) 24%,rgba(236,72,153,0) 38%),
-    radial-gradient(circle at 22% 58%,rgba(255,255,255,.55) 0 2.5%,rgba(255,255,255,0) 5%),
-    radial-gradient(circle at 76% 44%,rgba(255,255,255,.5) 0 1.8%,rgba(255,255,255,0) 4%),
-    radial-gradient(circle at 63% 18%,rgba(255,255,255,.45) 0 1.4%,rgba(255,255,255,0) 3.2%);
-  background-size:cover}
-.b3stage:after{content:"MANGO'S";position:absolute;right:-6px;bottom:14px;z-index:0;pointer-events:none;
-  font:900 clamp(46px,13.5vw,88px)/1 'Segoe UI',Arial,sans-serif;letter-spacing:1.5px;color:rgba(160,107,31,.085);
-  transform:rotate(-7deg);white-space:nowrap;text-shadow:0 1px 0 rgba(255,255,255,.55)}
-.b3stage > .b3base,.b3stage > .b3tools,.b3stage > .b3hint{z-index:4}
+/* A quiet studio backdrop: a pool of light behind the food falling off to deep brown,
+   so the dessert is the brightest thing in the frame. The 3D floor melts into it.
+   Keep in step with B3_LOOK in studio-engine.js, which paints the photo card. */
+.b3stage{position:relative;flex:0 0 auto;height:clamp(210px,37vh,350px);margin:2px 12px 0;border-radius:22px;overflow:hidden;
+  isolation:isolate;border:1px solid rgba(52,35,26,.5);
+  background:radial-gradient(72% 78% at 50% 46%,#a98467 0%,#75553f 45%,#34231a 100%);
+  box-shadow:0 14px 32px rgba(52,35,26,.20)}
+.b3stage > .b3base,.b3stage > .b3tools,.b3stage > .b3hint,.b3stage > .b3sel{z-index:4}
 .b3stage canvas{position:relative;z-index:1;width:100%;height:100%;display:block;touch-action:none;outline:none;cursor:grab}
 .b3stage canvas:active{cursor:grabbing}
 .b3stage canvas:focus-visible{box-shadow:inset 0 0 0 3px rgba(23,195,162,.72);border-radius:24px}
@@ -206,7 +202,7 @@
   background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.72),transparent 46%),var(--fc);
   box-shadow:0 2px 5px rgba(80,50,15,.18),inset 0 0 0 1px rgba(100,65,25,.1)}
 .b3flavor .fi{grid-column:2;display:flex;align-items:baseline;justify-content:space-between;gap:4px;min-width:0}
-.b3flavor .fn{font-size:11px;font-weight:800;color:#20344c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
+.b3flavor .fn{font-size:11px;font-weight:800;color:#20344c;overflow-wrap:anywhere;line-height:1.2}
 .b3flavor .fp{font-size:8.5px;font-weight:750;color:#a08356;white-space:nowrap;line-height:1.2}
 .b3flavor .stp{grid-column:2;display:grid;grid-template-columns:23px minmax(18px,1fr) 23px;align-items:center;gap:3px}
 .b3stpbtn{width:23px;height:23px;border-radius:8px;border:1.5px solid #e4d6c0;background:#fff;color:#2a3f57;
@@ -232,7 +228,7 @@
 .b3sauce .sw.none:after{content:"";position:absolute;left:3px;right:3px;top:50%;height:2px;background:#c8b08c;
   transform:rotate(-45deg);border-radius:2px}
 .b3sauce .tx{display:flex;flex-direction:column;min-width:0;flex:1;gap:1px}
-.b3sauce .tx b{font-size:11.5px;font-weight:800;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b3sauce .tx b{font-size:11.5px;font-weight:800;line-height:1.2}
 .b3sauce .tx small{font-size:9px;font-weight:650;color:#927d61;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .b3sauce .chk{flex:0 0 15px;width:15px;height:15px;color:#172d47;opacity:0;transition:opacity .15s ease}
 .b3sauce.on{border-color:#172d47;background:#fffaf0;box-shadow:0 0 0 1px #172d47,0 6px 15px rgba(18,38,63,.08)}
@@ -309,37 +305,6 @@
 .b3addbtn svg{width:16px;height:16px;display:block}
 .b3addbtn:active{transform:scale(.97);box-shadow:0 3px 8px rgba(238,147,0,.28)}
 
-/* ---------- responsive ---------- */
-@media(max-width:370px){
-  #b3title{font-size:17px}
-  .b3eyebrow{font-size:8px;letter-spacing:1px}
-  .b3switch button{padding:7px 9px;font-size:10px}
-  .b3top{padding:9px 11px 6px}
-  .b3stage{height:clamp(150px,27vh,255px);margin-left:8px;margin-right:8px;border-radius:20px}
-  .b3panel{padding-left:10px;padding-right:10px}
-  .b3foot{margin-left:0;margin-right:0;padding-left:14px;padding-right:14px}
-  .b3stepscroll{padding-bottom:22px}
-  .b3tools{gap:4px;right:8px;top:8px}
-  .b3tools button{width:31px;height:31px;border-radius:10px}
-  .b3tools button[data-b3action="serve"]{padding:0 8px 0 6px;font-size:9px}
-  .b3base{left:8px;top:8px;font-size:9px;padding:6px 8px;max-width:44%}
-  .b3flavors{gap:6px}
-  .b3flavor{padding:7px;column-gap:5px;grid-template-columns:25px minmax(0,1fr)}
-  .b3flavor .sw{width:25px;height:25px}
-  .b3steps button .l{font-size:9px}
-  #b3total{font-size:19px}
-  .b3addbtn{padding:0 12px;font-size:11px;min-height:45px}
-  .b3sub{font-size:9.5px}
-}
-@media(max-height:690px) and (max-width:899px){
-  .b3stage{height:clamp(140px,24vh,230px)}
-  .b3sub{display:none}
-  .b3top{padding-top:8px;padding-bottom:5px}
-}
-@media(max-width:899px){
-  /* keep the review total bar inside the screen: full-bleed negative margins got clipped on phones */
-  .b3foot{margin-left:0;margin-right:0;padding-left:16px;padding-right:16px}
-}
 @media(min-width:900px){
   #v-build.on{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(350px,.88fr);
     grid-template-rows:auto minmax(0,1fr) auto;column-gap:16px;padding-bottom:0}
@@ -380,7 +345,7 @@ body:has(#main.b3-open) .toast.up{top:10px;bottom:auto;left:14px;right:auto;tran
   text-align:center;white-space:normal;opacity:0;transition:opacity .16s ease}
 body:has(#main.b3-open) .toast.on{opacity:1}
 
-/* one way to move between steps: the step bar. total bar only on Review. */
+/* wide screens: one way to move between steps, the step bar, and the total bar only on Review */
 .b3stepnav{display:none}
 #v-build .b3foot{display:none}
 #v-build.b3-review .b3foot{display:flex}
@@ -468,8 +433,6 @@ body:has(#main.b3-open) .toast.on{opacity:1}
 :root[data-theme="dark"] .scanframe{background:#f6f2ea}
 /* 3D build screen */
 :root[data-theme="dark"] #v-build{background:radial-gradient(ellipse at 20% 0%,#131d28 0%,#0f1822 45%,#0b1219 100%)}
-:root[data-theme="dark"] .b3stage:before{background:radial-gradient(circle at 22% 16%,rgba(255,176,32,.18),transparent 62%),radial-gradient(circle at 78% 74%,rgba(23,195,162,.16),transparent 60%),linear-gradient(160deg,#111b26,#0b131b)}
-:root[data-theme="dark"] .b3stage:after{color:rgba(255,255,255,.05)}
 :root[data-theme="dark"] .b3panel{background:rgba(18,27,37,.92);border-color:#26323e}
 :root[data-theme="dark"] .b3steps{background:rgba(20,29,39,.9);border-color:#26323e}
 :root[data-theme="dark"] .b3steps button{color:#c9d7e4}
@@ -542,17 +505,6 @@ body:has(#main.b3-open) .toast.on{opacity:1}
 :root[data-theme="dark"] .b3plabel{color:#93a5b6}
 .bstamp{font-size:10.5px;color:var(--muted);margin-top:6px;letter-spacing:.2px}
 
-/* same header on the build screen as on the menu (phone) */
-@media (max-width:899px){
-  .app.studio-wide header{padding:10px 14px 11px}
-  .app.studio-wide header .brand{gap:10px;padding-right:48px}
-  .app.studio-wide header .kn{display:block;font-size:10px;margin-bottom:0}
-  .app.studio-wide header .tag{display:inline-block;margin-top:4px;font-size:8.4px;padding:2px 6px}
-  .app.studio-wide header .logo{width:40px;height:40px;flex:0 0 40px}
-  .app.studio-wide header .logo img{width:40px;height:40px}
-  .app.studio-wide header .who h1{font-size:18px;letter-spacing:1.4px;line-height:1.1}
-  .app.studio-wide .gear{top:10px;width:34px;height:34px;font-size:14px;right:12px}
-}
 /* dark theme: scoop slot card and its helper lines */
 :root[data-theme="dark"] .b3slots{background:#182430;border:1px solid #2b3743;border-radius:14px}
 :root[data-theme="dark"] .b3slotinfo b{color:#e7eef5}
@@ -582,3 +534,318 @@ body:has(#main.b3-open) .toast.on{opacity:1}
 :root[data-theme="dark"] .b3slot.empty{background:#141e29;border:1.5px dashed #2b3743;color:#7d8fa1;box-shadow:none}
 :root[data-theme="dark"] .b3flavor .fp{color:#dbe6f0}
 :root[data-theme="dark"] .b3flavor .cnt{color:#e7eef5}
+
+/* ---------- on the stage: price, selection, loading ---------- */
+.b3base{display:flex;flex-direction:column;gap:1px;padding:6px 11px 7px;border-radius:13px;border-color:transparent;line-height:1.2;white-space:normal;background:rgba(255,251,244,.94)}
+.b3base b{font-size:16px;font-weight:900;color:#152b44;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+.b3base span{font-size:10.5px;font-weight:700;color:#6d583c}
+.b3hint{background:rgba(35,22,14,.58);color:rgba(255,244,228,.88);border-color:rgba(255,236,210,.14);font-size:10.5px}
+.b3hint b{color:#ffd68a}
+.b3hint[hidden],.b3sel[hidden]{display:none!important}
+.b3sel{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;max-width:calc(100% - 16px);
+  padding:5px 5px 5px 13px;border-radius:15px;background:rgba(255,251,244,.97);box-shadow:0 8px 22px rgba(20,10,4,.34)}
+.b3sel span{display:flex;flex-direction:column;min-width:0;margin-right:5px;line-height:1.25}
+.b3sel b{font-size:12.5px;font-weight:850;color:#152b44;white-space:nowrap}
+.b3sel small{font-size:10.5px;color:#7a6446;white-space:nowrap}
+.b3sel button{min-height:38px;padding:0 12px;border:0;border-radius:11px;background:#efe5d4;color:#26374b;font:800 11.5px/1 inherit;font-family:inherit;cursor:pointer;white-space:nowrap}
+.b3sel button.rem{background:#a92a2a;color:#fff}
+.b3sel button.x{padding:0;width:34px;font-size:18px;background:none;color:#6d583c}
+.b3sel button:focus-visible,.b3pour:focus-visible,.b3switchrow:focus-visible,.b3stepnext:focus-visible{outline:2px solid #1e6f8f;outline-offset:2px}
+.b3load{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#ffe9cb;font-size:12px;font-weight:700}
+.b3load i{width:30px;height:30px;border-radius:50%;border:3px solid rgba(255,233,203,.25);border-top-color:#ffc64d;animation:b3turn .9s linear infinite}
+@keyframes b3turn{to{transform:rotate(360deg)}}
+
+/* ---------- the panel ---------- */
+.b3stepnext{flex:0 0 auto;min-height:36px;padding:0 13px;border:0;border-radius:11px;background:#152b44;color:#fff;font:800 12px/1 inherit;font-family:inherit;cursor:pointer}
+.b3stepnext i{font-style:normal;color:#ffc64d;font-size:15px;margin-left:3px}
+.b3stephead{align-items:center}
+.b3stephead p{font-size:11.5px;color:#75603f}
+.b3flavor .fn{font-size:12.5px}
+.b3flavor .fp{font-size:11px;font-weight:800;color:#7d5a1c}
+.b3flavor{grid-template-columns:38px minmax(0,1fr);padding:9px}
+.b3flavor .sw{width:38px;height:38px;border:0}
+.b3flavor .stp{grid-template-columns:32px minmax(18px,1fr) 32px}
+.b3stpbtn{width:32px;height:30px;font-size:16px}
+/* a scoop, not a dot: highlight, ripple of the second colour, and what is mixed in */
+.b3flavor .sw,.b3slot:not(.empty){background:
+  radial-gradient(circle at 62% 30%,var(--fi) 0 4%,transparent 5%),radial-gradient(circle at 30% 60%,var(--fi) 0 4%,transparent 5%),
+  radial-gradient(circle at 70% 66%,var(--fi) 0 3.5%,transparent 4.5%),radial-gradient(circle at 46% 44%,var(--fi) 0 3%,transparent 4%),
+  radial-gradient(circle at 34% 24%,rgba(255,255,255,.62),transparent 34%),
+  linear-gradient(158deg,transparent 40%,var(--fb) 52%,transparent 62%),var(--fa)!important;
+  box-shadow:inset 0 -7px 10px rgba(60,30,8,.24),0 2px 5px rgba(60,35,10,.22)}
+.b3topping{font-size:12px;min-height:40px;padding:9px 13px 9px 10px}
+.b3topping .sw{width:16px;height:16px;flex-basis:16px}
+.b3toplabel,.b3sect{font-size:10px;color:#7d6746}
+.b3sauce .tx b{font-size:12.5px}
+.b3sauce .tx small,.b3basecard .tx small,.b3sizecard .tx small,.b3mininote,.b3note,.b3maxmsg,.b3slotinfo small{font-size:10.5px;color:#75603f}
+.b3pourrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.b3pour{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px 9px;border:1.5px solid #eadfcc;border-radius:13px;background:#fff;color:#20344c;font-family:inherit;cursor:pointer}
+.b3pour svg{width:34px;height:25px;fill:none;stroke:#8a4b14;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.b3pour b{font-size:11.5px;font-weight:800}
+.b3pour.on{border-color:#172d47;background:#fffaf0;box-shadow:0 0 0 1px #172d47}
+.b3switchrow{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;margin-top:8px;padding:0 12px;border:1.5px solid #eadfcc;border-radius:13px;background:#fff;color:#20344c;font:750 12px/1.2 inherit;font-family:inherit;cursor:pointer;text-align:left}
+.b3switchrow i{position:relative;width:38px;height:22px;border-radius:11px;background:#cdbfa8;transition:background .16s}
+.b3switchrow i:after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .16s}
+.b3switchrow[aria-checked="true"] i{background:#1c8a66}
+.b3switchrow[aria-checked="true"] i:after{transform:translateX(16px)}
+.b3steps button{min-height:44px}
+.b3steps button .l{font-size:11px}
+
+@media (min-width:900px){
+  .b3base b{font-size:20px}
+  .b3base span,.b3hint{font-size:12px}
+}
+:root[data-theme="dark"] .b3base b,:root[data-theme="dark"] .b3base span{color:#e7eef5}
+:root[data-theme="dark"] .b3pour,:root[data-theme="dark"] .b3switchrow{background:#182430;border-color:#2b3743;color:#e7eef5}
+:root[data-theme="dark"] .b3pour svg{stroke:#ffb020}
+:root[data-theme="dark"] .b3pour.on{border-color:#ffb020;box-shadow:0 0 0 1px #ffb020}
+:root[data-theme="dark"] .b3stepnext{background:#ffb020;color:#2a1a00}
+:root[data-theme="dark"] .b3stepnext i{color:inherit}
+:root[data-theme="dark"] .b3stephead p,:root[data-theme="dark"] .b3toplabel,:root[data-theme="dark"] .b3sect,:root[data-theme="dark"] .b3flavor .fp,
+:root[data-theme="dark"] .b3mininote,:root[data-theme="dark"] .b3note,:root[data-theme="dark"] .b3maxmsg,:root[data-theme="dark"] .b3slotinfo small,
+:root[data-theme="dark"] .b3sauce .tx small,:root[data-theme="dark"] .b3basecard .tx small,:root[data-theme="dark"] .b3sizecard .tx small{color:#a9bac9}
+/* these belong to the phone layout below */
+.b3th,.b3topping .tp,#b3more,.b3tools .tl,.b3cycle{display:none}
+.b3cell{display:contents}
+.b3stpbtn[aria-disabled="true"]{opacity:.3}
+
+/* ============================================================
+   PHONE LAYOUT (below 900px)
+   header > dish picker > 3D stage > steps > one ingredient carousel > total panel > tabs
+   The stage takes every pixel the other rows leave. Always navy, in both themes.
+   Everything is scoped to #v-build so it also wins over the dark theme rules above.
+   ============================================================ */
+@media (max-width:899px){
+  .app.studio-wide{max-width:none;background:#03101f}
+  .app.studio-wide header{padding:6px 14px 4px;background:none;box-shadow:none}
+  .app.studio-wide header .brand{gap:10px;padding-right:48px;min-height:42px}
+  .app.studio-wide header .logo,.app.studio-wide header .logo img{width:40px;height:40px;flex-basis:40px}
+  .app.studio-wide header .logo{background:none;box-shadow:none}
+  .app.studio-wide header .who{display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:9px}
+  .app.studio-wide header .who h1{grid-row:1;grid-column:1;font-size:20px;letter-spacing:.6px;line-height:1.1}
+  .app.studio-wide header .kn{display:block;grid-row:1;grid-column:2;margin:0;font-size:12.5px;color:#ffcc12}
+  .app.studio-wide header .tag{display:block;grid-column:1/-1;margin:2px 0 0;padding:0;background:none;color:#d5e0ec;font-size:10.5px;font-weight:650;letter-spacing:.7px;white-space:nowrap}
+  .app.studio-wide .gear{top:7px;right:12px;width:40px;height:40px;border-radius:50%;font-size:18px;background:rgba(12,34,60,.7);border:1.5px solid rgba(190,215,240,.28)}
+  body:has(#main.b3-open) .toast,body:has(#main.b3-open) .toast.up{top:7px;left:10px;height:40px;width:min(320px,calc(100% - 74px));font-size:13px;font-weight:750;background:#ffcc12;color:#1d1500;border:0}
+
+  #v-build{--y:#ffcc12;--line:rgba(170,200,232,.2);--glass:linear-gradient(180deg,rgba(18,46,79,.72),rgba(7,24,45,.82));--soft:#b4c5d7;
+    --cat:68px;--car:clamp(146px,19.6dvh,190px);--cw:clamp(106px,29.5vw,138px);
+    background:radial-gradient(105% 40% at 50% 40%,#0d4785 0%,#072b56 45%,#03101f 100%)!important;color:#fff}
+  #main.b3-open{padding-bottom:calc(58px + env(safe-area-inset-bottom))}
+
+  /* --- dish picker --- */
+  #v-build .b3top{height:var(--cat);padding:0;position:static;background:none}
+  #v-build .b3sub{display:none}
+  #v-build .b3titlebar{display:block}
+  #v-build .b3switch{display:flex;gap:7px;margin:0;padding:3px 12px 5px;border:0;border-radius:0;background:none;box-shadow:none;position:relative}
+  #v-build .b3switch button{flex:0 0 63px;height:59px;padding:3px 1px 6px;border-radius:15px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:1px;
+    border:1.5px solid var(--line);background:var(--glass);color:#fff;font-size:12px;font-weight:700;line-height:1.1;letter-spacing:-.1px;font-family:inherit;box-shadow:none}
+  #v-build .b3switch button.on{background:linear-gradient(180deg,#ffdb2e,#ffc400);border-color:transparent;color:#171100;font-weight:800;box-shadow:0 4px 16px rgba(255,204,18,.22)}
+  #v-build .b3switch .b3th{display:block;width:44px;height:36px;object-fit:contain}
+
+  /* --- the dish --- */
+  #v-build .b3stage{flex:1 1 0;height:auto;min-height:150px;margin:0;border:0;border-radius:0;box-shadow:none;background:none}
+  #v-build .b3stage canvas:focus-visible{border-radius:0}
+  #v-build .b3titlewrap{position:absolute;z-index:6;left:16px;top:calc(var(--cat) + 5px);padding:0;pointer-events:none}
+  #v-build .b3eyebrow{font-size:10.5px;font-weight:700;letter-spacing:1px;color:#d5e0ec;margin:0 0 2px}
+  #v-build #b3title{font-size:19px;font-weight:800;letter-spacing:-.2px;color:#fff;overflow:visible;text-shadow:0 1px 8px rgba(2,12,26,.7)}
+  #v-build #b3title .w{position:relative;display:inline-block;text-transform:capitalize}
+  #v-build #b3title .w:after{content:"";position:absolute;left:-2px;right:-4px;bottom:-5px;height:4px;border-radius:50%;border-top:2.5px solid var(--y);transform:rotate(-1.5deg)}
+  #v-build .b3base{left:16px;top:55px;max-width:none;padding:5px 11px 6px;gap:0;align-items:center;border-radius:13px;border:1.5px solid var(--line);background:rgba(6,26,50,.55);box-shadow:none;backdrop-filter:none}
+  #v-build .b3base b{font-size:18px;font-weight:800;color:#fff}
+  #v-build .b3base span{display:none}
+  #v-build .b3base:after{content:"Your creation";font-size:10.5px;font-weight:600;color:#d5e0ec}
+  #v-build .b3subrow{position:absolute;right:12px;top:calc(var(--cat) + 5px);z-index:6;padding:0}
+  #v-build .b3hist{gap:7px}
+  #v-build .b3histbtn,#v-build .b3tools button{width:44px;height:36px;border-radius:18px;border:1.5px solid var(--line);background:rgba(6,26,50,.62);color:#fff;box-shadow:none;backdrop-filter:none}
+  #v-build .b3histbtn svg,#v-build .b3tools button svg{width:18px;height:18px}
+  /* controls hug the edges: presenting on the right, pause and reset in the free lower corners */
+  #v-build .b3tools{inset:0;display:block;pointer-events:none}
+  #v-build .b3tools button{position:absolute;right:12px;pointer-events:auto;width:52px;height:46px;padding:0;border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-family:inherit}
+  #v-build .b3tools button .tl,#v-build .b3tools button[data-b3action="serve"] span{display:block;font-size:10.5px;font-weight:650;line-height:1.1;white-space:nowrap}
+  #v-build .b3tools button[data-b3action="serve"]{top:49px;color:var(--y)}
+  #v-build .b3tools button[data-b3action="serve"] span{color:#fff}
+  #v-build .b3tools button[data-b3action="photo"]{top:101px}
+  #v-build .b3tools button[data-b3action="view"]{top:153px}
+  #v-build .b3tools button[data-b3action="spin"],#v-build .b3tools button[data-b3action="reset"]{top:auto;bottom:5px;width:40px;height:40px;border-radius:50%}
+  #v-build .b3tools button[data-b3action="spin"]{right:auto;left:12px}
+  #v-build .b3tools button[data-b3action="reset"] .tl{display:none}
+  #v-build .b3hint{bottom:4px;max-width:calc(100% - 116px);padding:5px 9px;font-size:11px;background:rgba(3,16,31,.72);border-color:transparent;color:#e8eff6;animation:b3bye .5s 4.5s forwards}
+  #v-build .b3hint b{color:var(--y)}
+  #v-build .b3hint .mv{display:none}
+  #v-build .b3stage.touched .b3hint{display:none}
+  #v-build .b3stage:has(.b3sel:not([hidden])) .b3tools button:is([data-b3action="spin"],[data-b3action="reset"]){visibility:hidden}
+  #v-build .b3sel{bottom:5px;background:rgba(5,22,43,.94);border:1.5px solid var(--line)}
+  #v-build .b3sel b{color:#fff}
+  #v-build .b3sel small{color:var(--soft);font-size:11.5px}
+  #v-build .b3sel button{background:rgba(255,255,255,.13);color:#fff;font-size:12.5px}
+  #v-build .b3sel button.rem{background:#c23434}
+  /* no blur over the live canvas: it costs budget phones their frame rate */
+  #v-build .b3hint{backdrop-filter:none}
+  @keyframes b3bye{to{opacity:0;visibility:hidden}}
+
+  /* --- steps --- */
+  #v-build .b3panel{flex:0 0 auto;padding:0;background:none;min-height:0}
+  #v-build .b3steps{display:flex;gap:0;margin:0 10px;padding:3px;border:1.5px solid var(--line);border-radius:20px;background:rgba(5,22,43,.6);box-shadow:none}
+  #v-build .b3steps button{flex:1 1 0;min-width:0;min-height:46px;padding:0;gap:2px;justify-content:center;border-radius:16px;background:none;box-shadow:none;color:#fff;transition:background .2s ease,color .2s ease}
+  #v-build .b3steps button:not(:first-child):before{content:"";position:absolute;right:calc(50% + 15px);width:calc(100% - 30px);top:14px;height:1.5px;background:rgba(200,220,240,.38)}
+  #v-build .b3steps button.on:before{width:calc(39% - 18px)!important;right:calc(100% + 3px)!important}
+  #v-build .b3steps button.on + button:before{width:calc(50% - 18px);right:calc(50% + 15px)}
+  #v-build .b3steps button.has + button:before{background:var(--y)}
+  #v-build .b3steps button .n{position:relative;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12.5px;font-weight:750;opacity:1;background:rgba(90,130,170,.3);border:1px solid rgba(200,220,240,.35);color:#fff}
+  #v-build .b3steps button .l{font-size:12px;font-weight:650;letter-spacing:0;white-space:nowrap}
+  #v-build .b3steps button.on{flex-grow:1.28;background:linear-gradient(180deg,#ffdb2e,#ffc400);color:#171100}
+  #v-build .b3steps button.on .n{background:none;border-color:transparent;color:#171100;font-size:15px;font-weight:800}
+  #v-build .b3steps button.on .l{font-weight:800}
+  #v-build .b3steps button.on .l[data-c]:after{content:" " attr(data-c)}
+  #v-build .b3steps button.has:not(.on) .n{background:rgba(255,204,18,.16);border-color:var(--y);color:transparent}
+  #v-build .b3steps button.has:not(.on) .n:after{content:"\2713";position:absolute;inset:0;display:grid;place-items:center;color:var(--y);font-size:12.5px;font-weight:900}
+  #v-build .b3steps button.has:not(.on):after{display:none}
+
+  /* --- the carousel: every step puts its cards in this one row --- */
+  #v-build .b3stepscroll{flex:0 0 auto;height:var(--car);padding:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-padding:0 12px;scrollbar-width:none;touch-action:pan-x}
+  #v-build .b3stepscroll::-webkit-scrollbar{display:none}
+  #v-build #b3stepbody{display:flex;align-items:stretch;gap:8px;width:max-content;height:100%;padding:9px 12px 8px}
+  #v-build :is(.b3bases,.b3sizes,.b3flavors,.b3sauces,.b3tops,.b3topgroup,.b3pours){display:contents}
+  #v-build :is(.b3stephead,.b3slots,.b3toplabel,.b3mininote,.b3maxmsg,.b3note,.b3pourrow,.b3pours .b3sect){display:none}
+  /* the second group of a step gets a slim upright label instead of a new row */
+  #v-build .b3sect{flex:0 0 auto;writing-mode:vertical-rl;transform:rotate(180deg);display:flex;align-items:center;justify-content:center;margin:0;padding:0 2px;font-size:11.5px;font-weight:700;letter-spacing:.2px;text-transform:none;color:var(--soft);max-height:100%;text-align:center}
+  #v-build .b3stephead + .b3sect{display:none}
+  #v-build .b3sect:after{display:none}
+  #v-build .b3sect[data-p]{font-size:0}
+  #v-build .b3sect[data-p]:before{content:attr(data-p);font-size:11.5px}
+
+  #v-build :is(.b3basecard,.b3sizecard,.b3flavor,.b3sauce,.b3topping,.b3switchrow){position:relative;flex:0 0 var(--cw);width:var(--cw);min-width:0;min-height:0;height:100%;margin:0;padding:6px 3px 7px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:0;
+    scroll-snap-align:start;border:1.5px solid var(--line);border-radius:17px;background:var(--glass);color:#fff;text-align:center;font-family:inherit;
+    box-shadow:0 8px 18px rgba(1,8,18,.35);transition:border-color .16s,box-shadow .16s,transform .16s}
+  #v-build :is(.b3basecard,.b3sizecard,.b3sauce,.b3topping,.b3switchrow):active{transform:scale(.97)}
+  #v-build :is(.b3basecard,.b3sizecard,.b3sauce,.b3topping).on,#v-build .b3flavor.has{border:2px solid var(--y);background:linear-gradient(180deg,rgba(38,66,98,.85),rgba(10,30,54,.9));box-shadow:0 8px 20px rgba(1,8,18,.4),0 0 16px rgba(255,204,18,.14)}
+  #v-build .b3panel .b3th{display:block;flex:1 1 0;min-height:0;width:100%;height:auto;object-fit:contain}
+  #v-build [data-size="Half"] .b3th{padding:13px 0 3px}
+  #v-build :is(.b3basecard .dot,.b3sauce .chk,.b3topping .tick,.b3sizecard .szi,.b3th ~ .sw){display:none}
+  #v-build :is(.b3flavor,.b3sauce,.b3topping):not(.plain) > .sw:first-child{flex:0 1 48px;width:48px;height:48px;margin:auto}
+  #v-build .b3sauce > .sw.none:first-child{position:relative;border:3px solid var(--soft);background:none;box-shadow:none;opacity:.7;flex-basis:42px;width:42px;height:42px}
+  #v-build .b3sauce > .sw.none:after{left:0;right:0;top:calc(50% - 1.5px);height:3px;background:var(--soft)}
+  /* name, then price */
+  #v-build .tx,#v-build .b3flavor .fi{display:flex;flex-direction:column;align-items:center;gap:1px;width:100%;padding:3px 0 0;flex:0 0 auto}
+  #v-build .b3sauce .tx{flex:0 0 auto}
+  #v-build :is(.tx b,.b3flavor .fn,.b3topping .tn){font-size:13px;font-weight:700;line-height:1.15;color:#fff;white-space:normal;overflow:visible;overflow-wrap:break-word}
+  #v-build .b3topping .tn{padding-top:3px}
+  #v-build :is(.tx small,.b3flavor .fp,.b3topping .tp){display:block;font-size:12px;font-weight:600;line-height:1.2;color:#dbe5ef!important;white-space:normal;overflow:visible}
+  #v-build :is(.b3basecard .bd,.b3basecard .bs,[data-serve] small){display:none}
+  /* bottom control: a round + ; minus once it is on ; choices say Selected */
+  #v-build :is(.b3basecard,.b3sizecard,.b3sauce,.b3topping):after{content:"+";flex:0 0 auto;width:30px;height:30px;margin-top:5px;border-radius:50%;display:grid;place-items:center;background:rgba(120,155,190,.36);color:#fff;font-size:20px;font-weight:500;line-height:1}
+  #v-build :is(.b3sauce,.b3topping).on:after{content:"\2212"}
+  #v-build .b3sauce[data-sauce=""].on:after,#v-build :is(.b3basecard,.b3sizecard).on:after{content:"Selected";width:auto;background:none;color:var(--y);font-size:12.5px;font-weight:750}
+  /* the tick on the corner */
+  #v-build :is(.b3basecard,.b3sizecard,.b3sauce,.b3topping).on:before,#v-build .b3flavor.has:before{content:"\2713";position:absolute;z-index:2;right:-2px;top:-2px;width:25px;height:25px;border-radius:50%;display:grid;place-items:center;background:var(--y);color:#171100;font-size:14px;font-weight:900;line-height:1;animation:b3pop .22s ease}
+  @keyframes b3pop{0%{transform:scale(.4)}70%{transform:scale(1.15)}100%{transform:none}}
+  #v-build .b3flavor .stp{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:3px;padding:0 3px}
+  #v-build .b3flavor:not(.has) .stp{justify-content:center}
+  #v-build .b3flavor:not(.has) :is(.cnt,[data-scoop-remove]){display:none}
+  #v-build .b3flavor .cnt{font-size:16px;font-weight:750;color:#fff}
+  /* a 34px circle inside a larger touch area */
+  #v-build .b3stpbtn{position:relative;width:34px;height:34px;border:0;border-radius:50%;background:rgba(120,155,190,.36);color:#fff;font-size:21px;font-weight:500;font-family:inherit}
+  #v-build .b3stpbtn:after{content:"";position:absolute;inset:-5px}
+  #v-build .b3flavor:not(.has) .b3stpbtn:after{inset:-8px -30px}
+  #v-build .b3stpbtn[aria-disabled="true"]{opacity:.35}
+  /* the chosen sauce can be poured four ways: tap to go to the next one */
+  #v-build .b3cell{display:block;position:relative;flex:0 0 var(--cw);height:100%;scroll-snap-align:start}
+  #v-build .b3sauce.on + .b3cycle{display:flex;align-items:center;justify-content:center;gap:4px;position:absolute;left:7px;right:7px;bottom:7px;height:34px;padding:0;border:0;border-radius:17px;background:rgba(255,204,18,.18);color:var(--y);font-size:12.5px;font-weight:750;font-family:inherit}
+  #v-build .b3cycle svg{width:22px;height:17px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+  #v-build .b3cell:has(.b3cycle) .b3sauce.on:after{content:"";background:none}
+  #v-build .b3topping.plain{justify-content:space-between;padding-top:22px}
+  #v-build .b3topping.plain .sw{display:none}
+  #v-build .b3topping.plain .tn{margin:auto 0}
+  #v-build .b3switchrow{justify-content:space-around;font-size:13px;font-weight:700;padding:14px 8px}
+
+  /* --- review: the same place, a little taller, with the whole order in it --- */
+  #v-build.b3-review{--car:clamp(146px,calc(100dvh - 546px),320px)}   /* the stage keeps 250px */
+  #v-build.b3-review .b3stepscroll{overflow-x:hidden;overflow-y:auto;scroll-snap-type:none;touch-action:pan-y}
+  #v-build.b3-review #b3stepbody{display:block;width:auto;height:auto;padding:9px 12px 10px}
+  #v-build .b3review{padding:9px 14px;border-radius:17px;background:var(--glass);border:1.5px solid var(--line);box-shadow:none}
+  #v-build .b3rline{font-size:14px;padding:4px 0}
+  #v-build .b3rline .rl{color:#fff;display:flex;gap:7px;align-items:baseline}
+  #v-build .b3rline .rl small{flex:0 0 66px;font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--soft)}
+  #v-build .b3rline .rp{color:#fff}
+  #v-build .b3rline .rp.pending{font-size:12px;background:rgba(255,204,18,.14);color:var(--y)}
+  #v-build .b3rline.top{border-top-color:var(--line)}
+  #v-build .b3rline.top .rl{font-size:15px}
+  #v-build .b3rline.top .rp{font-size:18px;color:var(--y)}
+  #v-build .b3pending{font-size:12px;background:rgba(255,204,18,.1);border-color:rgba(255,204,18,.25);color:#ffe48a}
+  #v-build .b3actbtn,#v-build .b3actbtn.warm,#v-build .b3savedload,#v-build .b3saveddel{background:var(--glass);border:1.5px solid var(--line);color:#fff;box-shadow:none}
+  #v-build .b3actbtn{min-height:58px;font-size:12.5px;font-family:inherit;border-radius:15px}
+  #v-build .b3actbtn svg{width:19px;height:19px;color:var(--y)}
+  #v-build .b3linkbtn{min-height:44px;margin-top:4px;font-size:13px;font-family:inherit;color:var(--soft)}
+  #v-build .b3savedwrap{margin-top:6px}
+  #v-build .b3savedwrap .b3sect{writing-mode:horizontal-tb;transform:none;justify-content:flex-start;margin:0 0 8px;font-size:14px;color:#fff}
+  #v-build .b3sect span{font-size:12px;color:var(--soft)}
+  #v-build .b3savedrow{background:none;border:0}
+  #v-build .b3savedload b{font-size:14px;color:#fff}
+  #v-build .b3savedload small{font-size:12px;color:var(--soft)}
+  #v-build .b3saveddel{flex-basis:44px;font-size:18px}
+
+  /* --- total panel --- */
+  #v-build .b3foot{display:flex;gap:10px;margin:0 10px 6px;padding:6px 7px 6px 17px;border:1.5px solid var(--line);border-radius:24px;background:rgba(5,22,43,.78);box-shadow:none}
+  #v-build .b3plabel,#v-build #b3line{display:none}
+  #v-build #b3total{font-size:22px;font-weight:800;line-height:1.1;color:#fff}
+  #v-build #b3more{display:block;font-size:11.5px;font-weight:600;line-height:1.25;color:#d5e0ec}
+  #v-build .b3addbtn{flex:0 0 auto;min-height:46px;padding:0 24px;border-radius:19px;font-size:15px;font-weight:800;font-family:inherit;gap:9px;background:linear-gradient(180deg,#ffdb2e,#ffc400);color:#171100;box-shadow:0 5px 18px rgba(255,204,18,.24)}
+  #v-build .b3addbtn svg{width:19px;height:19px}
+  #v-build button:focus-visible{outline:2.5px solid #7cc4ff;outline-offset:2px}
+
+  /* --- tabs --- */
+  .sheet:not(.on){box-shadow:none}   /* the closed sheet used to cast its shadow over the tabs */
+  nav{padding-top:5px;padding-bottom:calc(5px + env(safe-area-inset-bottom))}
+  nav button{font-size:11.5px;gap:2px;padding:2px 0}
+  nav .ic{display:grid;place-items:center;width:46px;height:25px;border-radius:13px;transition:background .16s}
+  nav button.on .ic{background:#ffcc12;color:#171100}
+  .app.studio-wide nav{background:#03101f;border-top-color:transparent}
+  .app.studio-wide nav button{color:#d5e0ec}
+}
+/* short phones: slimmer rows, so the dish still gets the largest share */
+@media (max-width:899px) and (max-height:700px){
+  #v-build{--cat:55px}
+  #v-build,#v-build.b3-review{--car:143px}
+  .app.studio-wide header{padding-top:3px;padding-bottom:2px}
+  .app.studio-wide .gear{top:4px}
+  #v-build .b3switch{padding-top:2px;padding-bottom:3px}
+  #v-build .b3switch button{height:50px;padding-bottom:4px}
+  #v-build .b3switch .b3th{height:29px}
+  #v-build #b3title{font-size:17px}
+  #v-build .b3base{top:47px;padding:4px 11px}
+  #v-build .b3base:after{display:none}
+  #v-build .b3steps button{min-height:43px}
+  #v-build .b3tools button{width:42px;height:40px}
+  #v-build .b3tools button .tl,#v-build .b3tools button[data-b3action="serve"] span{display:none}
+  #v-build .b3tools button[data-b3action="serve"]{top:46px}
+  #v-build .b3tools button[data-b3action="photo"]{top:91px}
+  #v-build .b3tools button[data-b3action="view"]{top:136px}
+  #v-build .b3tools button:is([data-b3action="spin"],[data-b3action="reset"]){width:38px;height:38px}
+  #v-build #b3stepbody{padding-top:7px;padding-bottom:6px}
+  #v-build .b3addbtn{min-height:44px}
+}
+@media (prefers-reduced-motion:reduce){
+  .b3load i{animation-duration:3s}.b3switchrow i,.b3switchrow i:after{transition:none}
+  #v-build :is(.b3basecard,.b3sizecard,.b3flavor,.b3sauce,.b3topping,.b3steps button){transition:none}
+  #v-build :is(.b3basecard,.b3sizecard,.b3sauce,.b3topping,.b3flavor):before{animation:none!important}
+}
+/* a phone held sideways: the dish on the left, everything else beside it */
+@media (max-height:520px) and (min-width:560px) and (max-width:1000px) and (orientation:landscape){
+  .app:has(#v-build.on) header .tag{display:none!important}
+  .app:has(#v-build.on) header .brand{min-height:36px}
+  .app:has(#v-build.on) header :is(.logo,.logo img){width:34px;height:34px;flex-basis:34px}
+  .app:has(#v-build.on) .gear{top:2px;width:38px;height:38px}
+  #v-build,#v-build.b3-review{--car:auto;--cw:112px}
+  #v-build.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-rows:auto minmax(0,1fr) auto;column-gap:0;padding:0}
+  #v-build .b3top{grid-column:2;grid-row:1}
+  #v-build .b3titlewrap{top:4px}
+  #v-build .b3subrow{right:calc(100% * 1.1 / 2.1 + 12px);top:4px}
+  #v-build .b3stage{grid-column:1;grid-row:1 / span 3;height:auto;min-height:0}
+  #v-build .b3hint{display:none!important}
+  #v-build .b3panel{grid-column:2;grid-row:2;min-height:0;overflow:hidden}
+  #v-build .b3steps button{min-height:40px}
+  #v-build .b3stepscroll{flex:1 1 0;min-height:0}
+  #v-build .b3foot{grid-column:2;grid-row:3;margin-bottom:4px;padding-top:4px;padding-bottom:4px}
+  #v-build .b3addbtn{min-height:40px}
+}

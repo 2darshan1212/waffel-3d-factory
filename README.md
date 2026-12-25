@@ -3,7 +3,7 @@
 This is the upgraded static project based on the source ZIP supplied in ChatGPT.
 
 ## Run locally
-Because the app uses ES modules and a GLB model, serve it over HTTP rather than opening `index.html` directly.
+Because the app uses ES modules, serve it over HTTP rather than opening `index.html` directly.
 
 Python:
 ```bash
@@ -15,16 +15,16 @@ Then open http://localhost:8000/mangos-qr-order-main/ (or serve from this direct
 1. Extract this project.
 2. Copy the contents of `mangos-qr-order-main/` into the root of your GitHub repository.
 3. Commit and push to the branch configured for GitHub Pages.
-4. Keep `ice-cream-sundae-50k.glb`, `photos/`, `logo/`, `manifest.webmanifest`, and `index.html` together.
+4. Keep `index.html`, `studio.css`, `studio.js`, `studio-food.js`, `studio-models.js`, `studio-textures.js`, `studio-engine.js`, `thumbs/`, `photos/`, `logo/` and `manifest.webmanifest` together.
 
 ## What changed
-- Replaced the oversized rotating wood tabletop with a warm, neutral dessert-studio floor and stationary display plinth.
+- Replaced the oversized rotating wood tabletop with a plain studio floor that fades into the backdrop.
 - Increased the 3D stage size and improved mobile/desktop framing.
 - Improved studio lighting, plate finish, stage depth, and interaction hints.
 - Preserved the existing menu, cart, order, owner settings, pricing, and original GLB model.
 
 ## Notes
-- The 3D renderer loads Three.js from jsDelivr, so the first load requires an internet connection.
+- Three.js is loaded from jsDelivr when somebody first opens the 3D studio, so that first opening needs an internet connection.
 - The sundae is generated procedurally with Three.js; it does not require a downloaded GLB model.
 - This is a front-end static demo. Existing localStorage-based order/cart data is browser-local; it is not a shared production backend.
 
@@ -34,7 +34,7 @@ Then open http://localhost:8000/mangos-qr-order-main/ (or serve from this direct
 - Glossy poured-sauce ribbons and a small edge drip on waffle builds.
 - In-stage 360-degree auto-rotation toggle, animated "Serve it" presentation, and camera reset.
 - Mouse-wheel zoom and two-finger pinch zoom on touch devices.
-- Existing drag rotation and tap-to-remove-scoop behavior retained.
+- Drag to rotate.
 - Improved scoop material response for a softer, creamier finish.
 
 ### Visual realism note
@@ -47,10 +47,40 @@ The scene combines the project's existing 3D assets with procedural Three.js geo
 - Up to three selectable ice-cream flavours are placed as individual scoops in the cup.
 - Sauce colour and topping choices visibly affect the sundae.
 - Expanded garnish choices: fresh strawberry, mango cubes, blueberry, marshmallows, caramel pearls and pecan praline.
-- Scoops can be tapped in the 3D scene to remove them; price and cart customisation data remain connected to the same builder state.
+- Tapping a scoop in the 3D scene selects it, with a Remove button; price and cart customisation data remain connected to the same builder state.
 
 
 ## Two versions kept here
 
 - `index.html` — the build currently in this repository, the ChatGPT version described above.
 - `index-chatgpt-version.html` — an exact copy of that same file, added on 20 December 2026 so it survives whichever version is chosen later. Its bytes are identical to the `index.html` above at the time of copying.
+
+## Realism and customisation pass
+
+- Every studio item (waffle, sundae, burger, sandwich, fries, shake, kulfi, scoop) has a reworked model. Burgers and sandwiches are built from real layers, and each sauce, topping, extra, size and preference changes the model.
+- Food stays level: dragging up or down moves the camera instead of tipping the plate.
+- The scene only redraws when something changes, static parts are merged into fewer draw calls, and sharpness adapts to slower phones.
+- Menu items that have a 3D model show "Customise it in 3D" in their item sheet, and the chosen preference carries over.
+- Burgers and sandwiches offer the savoury dips list (`FRIES_SAUCES` in `studio.js`) instead of dessert sauces.
+- An empty cup or cone cannot be added to the cart.
+- Chocolate shakes, cold coffee, ice cream shakes, juices, boba, kunafa and the menu sundaes have no 3D model yet and use the normal item sheet.
+
+## Second realism stage
+
+- `studio-food.js` is new and must be uploaded with the other files. It holds the waffle, scoops, sauces, toppings and sundae, and describes the finished surface that everything rests on.
+- The waffle is one continuous surface with deep pockets, browned ridges and rough edges. Each ice cream flavour has its own colours, texture and pieces.
+- Sauce has four free pouring styles (Classic, Zigzag, Swirl, Lattice) and an edge-drip switch, set by `B3_POURS`. It is drawn on as it pours.
+- Tap a scoop or topping to select it. On a waffle, drag it to a new place; in a cup, cone or sundae glass, drop a scoop on another to swap them. "Put back" and undo both work. Positions, pouring style and drips are saved, shared and undone with the rest of the build.
+- The large MANGO'S lettering behind the dessert is gone.
+- Phones held sideways show the dish beside the choices.
+- `ice-cream-sundae-50k.glb` is not loaded by the app.
+
+## Phone layout
+
+- Below 900px wide the studio has its own navy layout, in both themes: header, dish picker, 3D stage, step bar, one ingredient carousel, total panel, tabs. The stage takes all the height the other rows leave. Wider screens keep the earlier layout.
+- The carousel is the normal step content (`b3step…HTML()` in `studio.js`) laid out in one row, so a new flavour, sauce or topping in the data appears in it without extra work.
+- On phones the chosen sauce card has a button that steps through the pouring styles; the drip switch is the last card of the Sauce step.
+- `thumbs/` is new and must be uploaded with the other files. The pictures were rendered from the studio's own 3D models.
+- Picture names follow the item name: `scoop-black-currant.webp`, `sauce-caramel.webp`, `top-cherry.webp`, `extra-dry-fruits.webp`, `base-waffle-hazelnut-waffle.webp` (240 x 240, clear background). An item without a picture shows its colour chip instead.
+- The total, the total with GST and Add to cart are visible on every step. "Unpriced" counts the picks whose price the shop has not set. Prices still come from the menu data and the owner's settings.
+- All phone styles are in the "PHONE LAYOUT" part of `studio.css`. The stage colours for phones and wide screens are `B3_LOOK` in `studio-engine.js`.

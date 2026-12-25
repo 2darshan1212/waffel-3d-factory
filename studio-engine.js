@@ -6,27 +6,27 @@
    ============================================================ */
 
 const B3_BASE_LOOK = {
-  "Cream Waffle":          { body:0xe7b265, ridge:0xf3c982, crust:0xb8742e, sundae:0xf2dfbd, crumb:0xc18b50 },
-  "Hazelnut Waffle":       { body:0xcf8f4f, ridge:0xe2ab6c, crust:0x9c5d26, sundae:0xc49362, crumb:0xb27c47 },
-  "Biscoff Waffle":        { body:0xb96f37, ridge:0xd08b50, crust:0x86481d, sundae:0xc58a51, crumb:0xa96a35 },
-  "Nutella Waffle":        { body:0x8f5832, ridge:0xaa6e42, crust:0x60351d, sundae:0x70402c, crumb:0x5e3a25 },
-  "Pistachio Waffle":      { body:0xb7b06f, ridge:0xcbc685, crust:0x858247, sundae:0xcdc58b, crumb:0x9ca56b },
-  "Cream Waffle Sundae":   { body:0xe7b265, ridge:0xf3c982, crust:0xb8742e, sundae:0xf2dfbd, crumb:0xc18b50 },
-  "Oreo Waffle Sundae":    { body:0x8f6a48, ridge:0xa9835f, crust:0x5c3d29, sundae:0x4c3831, crumb:0x2f231e },
-  "Caramel Waffle Sundae": { body:0xd39a55, ridge:0xe5b277, crust:0x9c6327, sundae:0xc58a45, crumb:0xa97138 },
-  "Hazelnut Waffle Sundae":{ body:0xc98d59, ridge:0xdfa977, crust:0x8f5a2d, sundae:0xb98759, crumb:0x9c6b3e },
-  "Biscoff Waffle Sundae": { body:0xb8723b, ridge:0xd08e57, crust:0x82491e, sundae:0xc58a51, crumb:0xa46735 },
-  "Nutella Waffle Sundae": { body:0x7f5034, ridge:0x9a6846, crust:0x54301d, sundae:0x70402c, crumb:0x4a2c1c }
+  "Cream Waffle":          { batter:0xffe6b8, spread:0xecd3a0, spreadRough:0.42, body:0xe7b265, ridge:0xf3c982, crust:0xb8742e, sundae:0xf2dfbd, crumb:0xc18b50 },
+  "Hazelnut Waffle":       { batter:0xf7d3a0, spread:0x7d4a25, spreadRough:0.3, body:0xcf8f4f, ridge:0xe2ab6c, crust:0x9c5d26, sundae:0xc49362, crumb:0xb27c47 },
+  "Biscoff Waffle":        { batter:0xf2c690, spread:0xa8602a, spreadRough:0.34, body:0xb96f37, ridge:0xd08b50, crust:0x86481d, sundae:0xc58a51, crumb:0xa96a35 },
+  "Nutella Waffle":        { batter:0xf4cc98, spread:0x3a1a0c, spreadRough:0.2, body:0x8f5832, ridge:0xaa6e42, crust:0x60351d, sundae:0x70402c, crumb:0x5e3a25 },
+  "Pistachio Waffle":      { batter:0xf6dfa8, spread:0x8fa648, spreadRough:0.34, body:0xb7b06f, ridge:0xcbc685, crust:0x858247, sundae:0xcdc58b, crumb:0x9ca56b },
+  "Cream Waffle Sundae":   { spread:0xe9b45c, cream:0xefd9b0, body:0xe7b265, ridge:0xf3c982, crust:0xb8742e, sundae:0xf2dfbd, crumb:0xc18b50 },
+  "Oreo Waffle Sundae":    { spread:0x241a17, cream:0xecdcc0, body:0x8f6a48, ridge:0xa9835f, crust:0x5c3d29, sundae:0x4c3831, crumb:0x2f231e },
+  "Caramel Waffle Sundae": { spread:0x9a4f0e, cream:0xeed3a4, body:0xd39a55, ridge:0xe5b277, crust:0x9c6327, sundae:0xc58a45, crumb:0xa97138 },
+  "Hazelnut Waffle Sundae":{ spread:0x74431f, cream:0xe9cfa6, body:0xc98d59, ridge:0xdfa977, crust:0x8f5a2d, sundae:0xb98759, crumb:0x9c6b3e },
+  "Biscoff Waffle Sundae": { spread:0x9c5723, cream:0xecd2a6, body:0xb8723b, ridge:0xd08e57, crust:0x82491e, sundae:0xc58a51, crumb:0xa46735 },
+  "Nutella Waffle Sundae": { spread:0x34170b, cream:0xe8cca2, body:0x7f5034, ridge:0x9a6846, crust:0x54301d, sundae:0x70402c, crumb:0x4a2c1c }
 };
 const B3_SAUCE_LOOK = {
-  "Chocolate":      { color:0x3c1507, rough:0.24 },
-  "White chocolate":{ color:0xdec17e, rough:0.27 },
-  "Caramel":        { color:0x88420a, rough:0.25 },
-  "Strawberry":     { color:0x9e0f27, rough:0.27 },
-  "Cheese sauce":   { color:0xe89a14, rough:0.22 },
-  "Peri peri mayo": { color:0xd9632a, rough:0.30 },
-  "Tomato ketchup": { color:0xa81c12, rough:0.20 },
-  "Garlic mayo":    { color:0xe6dcc4, rough:0.34 }
+  "Chocolate":      { color:0x34130a, rough:0.20 },
+  "White chocolate":{ color:0xead9ae, rough:0.26, glow:0.06 },
+  "Caramel":        { color:0x8f420a, rough:0.16, glow:0.08 },
+  "Strawberry":     { color:0xb10f26, rough:0.16, glow:0.10 },
+  "Cheese sauce":   { color:0xe89a14, rough:0.24, glow:0.05 },
+  "Peri peri mayo": { color:0xd9632a, rough:0.32, glow:0.04 },
+  "Tomato ketchup": { color:0xa81c12, rough:0.20, glow:0.04 },
+  "Garlic mayo":    { color:0xe6dcc4, rough:0.34, glow:0.04 }
 };
 function b3rand(seed){
   const v = Math.sin(seed * 127.1 + 31.7) * 43758.5453;
@@ -58,86 +58,23 @@ function b3phys(THREE, color, rough, extra){
   }, extra || {}));
 }
 
-/* ---------- shared surface maths ----------
-   The waffle top is a heightfield inside a rounded square. The same profile
-   feeds the 3D geometry and the sauce / topping placement, so poured sauce
-   really climbs the ridges and settles into the pockets. */
-const B3_W = { HALF:1.26, CR:0.14, LINES:[-1.0, -0.6, -0.2, 0.2, 0.6, 1.0], RIDGE:0.092, RIDGEW:0.078, BASE:0.326 };
-/* raised crisp crust frame shared by the surface maths and the rendered top */
-const B3_FRAME = { IN0:0.02, IN1:0.20, LIFT:1.18, BEVEL:0.055 };
-function b3smooth01(a, b, t){ const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); }
-function b3ridgeAt(v){
-  let d = 9;
-  for (let i = 0; i < B3_W.LINES.length; i++){ const q = Math.abs(v - B3_W.LINES[i]); if (q < d) d = q; }
-  /* flat golden ridge top with a steep shoulder rolling into the pocket */
-  const t = Math.max(0, Math.min(1, (1 - d / B3_W.RIDGEW) / 0.62));
-  return t * t * (3 - 2 * t);
-}
-function b3waffleEdgeDist(x, z){
-  const ax = Math.abs(x), az = Math.abs(z);
-  const qx = Math.max(ax - (B3_W.HALF - B3_W.CR), 0), qz = Math.max(az - (B3_W.HALF - B3_W.CR), 0);
-  return B3_W.CR - Math.hypot(qx, qz);
-}
-function b3waffleTopY(x, z){
-  const d = b3waffleEdgeDist(x, z);
-  if (d <= 0) return B3_W.BASE;
-  const gx = b3ridgeAt(x), gz = b3ridgeAt(z), gridM = Math.max(gx, gz);
-  const frame = 1 - b3smooth01(B3_FRAME.IN0, B3_FRAME.IN1, d);
-  const bevel = b3smooth01(0.0, B3_FRAME.BEVEL, d);
-  const mask = Math.max(gridM, frame * B3_FRAME.LIFT) * bevel;
-  let h = B3_W.RIDGE * mask;
-  if (gridM < 0.02) h -= 0.005 * (1 - Math.min(1, Math.hypot(x, z) / 1.15));
-  return B3_W.BASE + h;
-}
-/* top of the sundae crown (cream mound) at x,z */
-function b3crownY(x, z){
-  const rr = x * x + z * z;
-  return 1.86 + 0.336 * Math.sqrt(Math.max(0, 1 - rr / 0.64));
-}
-function b3baseSurfaceY(kind, x, z){
-  return kind === "waffle" ? b3waffleTopY(x, z) : b3crownY(x, z);
-}
-/* highest dessert surface under (x,z): waffle/sundae base or any scoop cap */
-function b3dessertY(kind, x, z, tops, inflate){
-  let y = b3baseSurfaceY(kind, x, z);
-  const inf = inflate || 0;
-  (tops || []).forEach(t => {
-    const sc = t.s || 0.85, R = 0.535 * sc + inf, dx = x - t.x, dz = z - t.z;
-    const q = R * R - dx * dx - dz * dz;
-    if (q > 0){
-      const yy = (t.y - 0.47 * sc) + Math.sqrt(q);
-      if (yy > y) y = yy;
-    }
+/* Clear glass: almost invisible face-on, bright at grazing angles, like the real
+   thing. It is plain alpha blending, so the layers inside stay crisp and phones
+   skip the extra full-screen pass that physical transmission needs. */
+function b3glassMat(THREE, face, edge){
+  const m = new THREE.MeshPhysicalMaterial({
+    color:0xeaf6f8, roughness:0.05, metalness:0, clearcoat:1, clearcoatRoughness:0.03,
+    envMapIntensity:1.0, transparent:true, opacity:1, side:THREE.FrontSide, depthWrite:false
   });
-  return y;
-}
-
-/* smooth flow surface for poured sauce: bridges the waffle pockets, crowns the
-   ridges, follows the sundae crown and climbs over any scoop caps */
-function b3waffleFlowY(x, z){
-  const n1 = b3vnoise(x * 1.7 + 2.3, 0.5, z * 1.7 - 1.1, 7);
-  const n2 = b3vnoise(x * 4.1 - 1.2, 0.5, z * 4.1 + 2.6, 11);
-  const edge = Math.max(Math.abs(x), Math.abs(z)) / 1.26;
-  /* ride just above the ridge crowns (B3_W.BASE + B3_W.RIDGE) and feather down at the rim */
-  return B3_W.BASE + B3_W.RIDGE - 0.014 + 0.008 * n1 + 0.003 * n2 - 0.012 * Math.pow(Math.min(1, edge), 8);
-}
-function b3sauceFlowY(kind, x, z, tops){
-  let y = kind === "waffle" ? b3waffleFlowY(x, z) : (b3crownY(x, z) + 0.008);
-  (tops || []).forEach(t => {
-    const sc = t.s || 0.85, R = 0.545 * sc, dx = x - t.x, dz = z - t.z;
-    const q = R * R - dx * dx - dz * dz;
-    if (q > 0){
-      const yy = (t.y - 0.47 * sc) + Math.sqrt(q);
-      if (yy > y) y = yy;
-    }
-  });
-  return y;
-}
-function b3sauceNormal(THREE, kind, x, z, tops, e){
-  const h = e || 0.06;
-  const dx = b3sauceFlowY(kind, x + h, z, tops) - b3sauceFlowY(kind, x - h, z, tops);
-  const dz = b3sauceFlowY(kind, x, z + h, tops) - b3sauceFlowY(kind, x, z - h, tops);
-  return new THREE.Vector3(-dx / (2 * h), 1, -dz / (2 * h)).normalize();
+  const a = (face == null ? 0.07 : face).toFixed(3), b = (edge == null ? 0.55 : edge).toFixed(3);
+  m.onBeforeCompile = sh => {
+    sh.fragmentShader = sh.fragmentShader.replace("#include <opaque_fragment>",
+      "#include <opaque_fragment>\n  float b3ndv = abs(dot(normalize(vNormal), normalize(vViewPosition)));\n" +
+      "  float b3hi = smoothstep(1.3, 3.0, max(max(outgoingLight.r, outgoingLight.g), outgoingLight.b));\n" +
+      "  gl_FragColor.a = clamp(mix(" + b + ", " + a + ", 1.0 - pow(1.0 - b3ndv, 2.6)) + b3hi * 0.30, 0.0, 0.9);");
+  };
+  m.customProgramCacheKey = () => "b3glass" + a + b;
+  return m;
 }
 
 /* ---------- reusable garnish builders ---------- */
@@ -190,58 +127,27 @@ function b3waferRoll(THREE, len, r){
 function b3whippedCream(THREE, scale){
   const s = scale || 1, g = new THREE.Group();
   const mat = new THREE.MeshPhysicalMaterial({
-    color:0xfff7e8, roughness:0.5, metalness:0, clearcoat:0.22, clearcoatRoughness:0.4,
-    envMapIntensity:0.75, sheen:1.0, sheenRoughness:0.48, sheenColor:new THREE.Color(0xfff1d8)
+    color:0xf6ecda, roughness:0.58, metalness:0, clearcoat:0.12, clearcoatRoughness:0.4,
+    envMapIntensity:0.55, sheen:0.25, sheenRoughness:0.48, sheenColor:new THREE.Color(0xfff1d8)
   });
-  /* piped rosette: a fluted star-nozzle ribbon swept up a tightening spiral */
-  const SEG = 60, RING = 16, FLUTES = 7;
-  const pos = [], idx = [];
-  const P = new THREE.Vector3(), T = new THREE.Vector3(), S = new THREE.Vector3(), U = new THREE.Vector3();
-  const prevS = new THREE.Vector3(1, 0, 0);
-  const TURNS = 2.35;
-  const pathAt = u => {
-    const ang = u * Math.PI * 2 * TURNS + 0.2;
-    const r = 0.185 * Math.pow(1 - u, 0.80) + 0.016;
-    return [Math.cos(ang) * r, 0.052 + 0.35 * Math.pow(u, 0.90), Math.sin(ang) * r];
-  };
-  for (let i = 0; i <= SEG; i++){
-    const u = i / SEG;
-    const a = pathAt(u), b = pathAt(Math.min(1, u + 0.01));
-    P.set(a[0], a[1], a[2]);
-    T.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize();
-    S.copy(prevS).addScaledVector(T, -prevS.dot(T));
-    if (S.lengthSq() < 1e-5) S.set(1, 0, 0);
-    S.normalize(); prevS.copy(S);
-    U.crossVectors(T, S).normalize();
-    const tubeR = 0.106 * Math.pow(1 - u, 0.70) + 0.017;
-    for (let j = 0; j < RING; j++){
-      const th = j / RING * Math.PI * 2;
-      /* star-nozzle flutes: ridges stay crisp low on the swirl and soften at the tip */
-      const flute = 1 + (0.20 - 0.08 * u) * Math.cos(FLUTES * th + u * 6.4);
-      const rr = tubeR * flute;
-      const cx = Math.cos(th) * rr, cy = Math.sin(th) * rr;
-      pos.push(P.x + S.x * cx + U.x * cy, P.y + S.y * cx + U.y * cy, P.z + S.z * cx + U.z * cy);
+  /* piped with a star nozzle: soft tiers winding up to a curl, crossed by twisting ridges */
+  const geo = b3sharedGeo("food-whip", () => {
+    const AZ = 168, RI = 74, TIERS = 2.7, H = 0.47, pos = [], col = [], idx = [], TAU = Math.PI * 2;
+    for (let i = 0; i <= RI; i++) for (let j = 0; j < AZ; j++){
+      const v = i / RI, a = j / AZ * TAU, tw = v * v * 1.2 + v * 2.2;
+      const w = v * TIERS - j / AZ, f = w - Math.floor(w), tier = Math.sqrt(Math.max(0, 1 - Math.pow(f * 2 - 1, 2)));
+      const body = 0.255 * Math.pow(1 - v, 0.86) * (0.72 + 0.28 * b3smooth01(0, 0.07, v)), fade = b3smooth01(0, 0.05, v) * (1 - b3smooth01(0.80, 1, v));
+      const ridge = Math.pow(Math.abs(Math.cos((a + tw) * 4.5)), 0.75);
+      const r = body * (1 + fade * (0.17 * (tier - 0.72) + 0.20 * (ridge - 0.62))) + 0.004, y = H * Math.pow(v, 0.94) - fade * 0.018 * (1 - ridge);
+      const lean = 0.05 * Math.pow(v, 5);
+      pos.push(Math.cos(a) * r + lean, y, Math.sin(a) * r + lean * 0.4);
+      const sh = 1 - fade * (0.20 * (1 - ridge) + 0.16 * Math.pow(1 - tier, 2)); col.push(sh, sh * (0.95 + 0.05 * sh), sh * (0.86 + 0.14 * sh));
+      if (i < RI){ const j2 = (j + 1) % AZ, p = i * AZ, q = p + AZ; idx.push(p + j, q + j, p + j2, p + j2, q + j, q + j2); }
     }
-    if (i < SEG){
-      for (let j = 0; j < RING; j++){
-        const a0 = i * RING + j, b0 = i * RING + (j + 1) % RING;
-        const c0 = (i + 1) * RING + j, d0 = (i + 1) * RING + (j + 1) % RING;
-        idx.push(a0, b0, c0, b0, d0, c0);
-      }
-    }
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  geo.setIndex(idx); geo.computeVertexNormals(); geo.computeBoundingSphere();
-  const body = new THREE.Mesh(geo, mat);
-  body.castShadow = true; body.receiveShadow = true; g.add(body);
-  /* curled peak at the tip */
-  const angEnd = Math.PI * 2 * TURNS + 0.2;
-  const peak = new THREE.Mesh(new THREE.ConeGeometry(0.044, 0.12, 14, 3), mat);
-  peak.geometry.translate(0, 0.06, 0);
-  peak.position.set(Math.cos(angEnd) * 0.016, 0.392, Math.sin(angEnd) * 0.016);
-  peak.rotation.set(Math.sin(angEnd) * 0.22, 0, -Math.cos(angEnd) * 0.22);
-  peak.castShadow = true; g.add(peak);
+    const q = new THREE.BufferGeometry(); q.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); q.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); q.setIndex(idx); q.computeVertexNormals(); return q;
+  });
+  mat.vertexColors = true;
+  const body = new THREE.Mesh(geo, mat); body.castShadow = body.receiveShadow = true; g.add(body);
   g.scale.setScalar(s);
   return g;
 }
@@ -278,66 +184,6 @@ function b3cherry(THREE, scale){
   g.scale.setScalar(s);
   return g;
 }
-function b3strawberry(THREE, scale){
-  const s = scale || 1, g = new THREE.Group();
-  /* conical heart-shaped body by lathe, tip at the bottom (y=0) */
-  const prof = [
-    [0.002, 0.002], [0.026, 0.020], [0.052, 0.060], [0.082, 0.115],
-    [0.104, 0.175], [0.118, 0.230], [0.116, 0.272], [0.096, 0.300],
-    [0.058, 0.314], [0.012, 0.316]
-  ].map(q => new THREE.Vector2(q[0], q[1]));
-  const bodyGeo = new THREE.LatheGeometry(prof, 30);
-  { /* gentle lobes like a real berry's shoulders */
-    const p = bodyGeo.attributes.position;
-    for (let i = 0; i < p.count; i++){
-      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-      const rr = Math.hypot(x, z); if (rr < 1e-4) continue;
-      const az = Math.atan2(z, x);
-      const k = 1 + 0.028 * Math.sin(az * 7 + y * 4) + 0.012 * Math.sin(az * 13 - y * 9);
-      p.setX(i, x * k); p.setZ(i, z * k);
-    }
-    bodyGeo.computeVertexNormals();
-  }
-  const body = new THREE.Mesh(bodyGeo,
-    b3phys(THREE, 0xd81f3c, 0.26, { clearcoat:0.75, clearcoatRoughness:0.16, envMapIntensity:0.9 }));
-  body.castShadow = true; body.receiveShadow = true; g.add(body);
-  /* achenes (seeds) in golden-angle rows, half-sunk into the flesh */
-  const seedGeo = b3sharedGeo("berry-seed", () => {
-    const sg = new THREE.SphereGeometry(0.011, 8, 6);
-    sg.scale(0.72, 1.5, 0.55); sg.translate(0, 0.004, 0);
-    return sg;
-  });
-  const seedMat = new THREE.MeshStandardMaterial({ color:0xf6d98a, roughness:0.55 });
-  const radAt = y => y < 0.06 ? 0.030 + y * 0.45 : y < 0.17 ? 0.057 + (y - 0.06) * 0.42 : 0.103 + (y - 0.17) * 0.10;
-  for (let i = 0; i < 30; i++){
-    const t = i / 29, y = 0.030 + t * 0.235;
-    const az = i * 2.399963, r = radAt(y) * 0.985;
-    const seed = new THREE.Mesh(seedGeo, seedMat);
-    seed.position.set(Math.cos(az) * r, y, Math.sin(az) * r);
-    const out = new THREE.Vector3(Math.cos(az), 0.28, Math.sin(az)).normalize();
-    seed.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), out);
-    g.add(seed);
-  }
-  /* calyx: pointed leaves hugging the shoulder, plus a short stalk */
-  const leafMat = new THREE.MeshStandardMaterial({ color:0x3e7d2e, roughness:0.62, side:THREE.DoubleSide });
-  const leafGeo = b3sharedGeo("berry-leaf", () => {
-    const lg = new THREE.ConeGeometry(0.030, 0.115, 6);
-    lg.scale(1, 1, 0.30); lg.translate(0, 0.050, 0);
-    return lg;
-  });
-  for (let i = 0; i < 6; i++){
-    const a = i / 6 * Math.PI * 2 + 0.35;
-    const leaf = new THREE.Mesh(leafGeo, leafMat);
-    leaf.position.set(Math.cos(a) * 0.038, 0.298, Math.sin(a) * 0.038);
-    const dir = new THREE.Vector3(Math.cos(a) * 0.92, 0.30, Math.sin(a) * 0.92).normalize();
-    leaf.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
-    leaf.castShadow = true; g.add(leaf);
-  }
-  const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.019, 0.055, 8), leafMat);
-  stalk.position.set(0.012, 0.332, 0); stalk.rotation.z = -0.30; stalk.castShadow = true; g.add(stalk);
-  g.scale.setScalar(s);
-  return g;
-}
 function b3chocoStick(THREE, len, r){
   /* pocky-style stick: exposed biscuit at the base, chocolate coating above */
   const g = new THREE.Group();
@@ -357,514 +203,12 @@ function b3chocoStick(THREE, len, r){
   lip.rotation.x = Math.PI / 2; lip.position.y = coatStart + 0.004; g.add(lip);
   return g;
 }
-function b3addToppingScatter(THREE, root, name, ti, opts){
-  const o = opts || {};
-  const topY = o.topY, maxR = o.maxR, minR = o.minR || 0.15, surface = o.surface || "flat";
-  const zSquash = o.zSquash || 0.86;
-  const low = name.toLowerCase();
-  const group = new THREE.Group(); root.add(group);
-  /* Every scatter piece is built base-origin (bottom at local y=0) and seated
-     on the real surface: on a scoop cap when scoops are present (point on the
-     scoop sphere, up = radial direction), on the waffle heightfield, or on the
-     sundae crown. Pieces lie along the surface instead of floating or sinking. */
-  const tops = (o.scoopTops || []).filter(t => t && typeof t.y === "number");
-  const baseKind = o.surface || "waffle";
-  const scoopCentre = c => {
-    const sc = c.s || 0.85;
-    return { sc, cx: c.x, cy: c.y - 0.47 * sc + 0.135 * sc, cz: c.z, R: 0.545 * sc };
-  };
-  const placeS = (j, rad) => {
-    if (baseKind === "shake"){
-      const a = j * 2.399963 + ti * 1.37;
-      const fx = ((j * 0.6180339 + ti * 0.271) % 1 + 1) % 1;
-      const rr = 0.03 + Math.sqrt(fx) * 0.50;
-      const x = Math.cos(a) * rr, z = Math.sin(a) * rr;
-      const e = 0.02, dy = (b3shakeDomeY(rr + e) - b3shakeDomeY(Math.max(0, rr - e))) / (rr > e ? 2 * e : e);
-      const n = new THREE.Vector3(-Math.cos(a) * dy, 1, -Math.sin(a) * dy).normalize();
-      return { p: new THREE.Vector3(x, b3shakeDomeY(rr) + 0.028, z), n };
-    }
-    if (baseKind === "kulfi"){
-      const a = j * 2.399963 + ti * 1.37;
-      const fx = ((j * 0.6180339 + ti * 0.271) % 1 + 1) % 1;
-      if (B.serve === "Matka"){
-        const rr = 0.03 + Math.sqrt(fx) * 0.52;
-        const x = Math.cos(a) * rr, z = Math.sin(a) * rr;
-        const e = 0.02, dy = (b3matkaMoundY(rr + e) - b3matkaMoundY(Math.max(0, rr - e))) / (rr > e ? 2 * e : e);
-        const n = new THREE.Vector3(-Math.cos(a) * dy, 1, -Math.sin(a) * dy).normalize();
-        return { p: new THREE.Vector3(x, b3matkaMoundY(rr) + 0.004, z), n };
-      }
-      const RX = 0.385, RZ = 0.245, CY = 1.535;
-      const rr = 0.02 + Math.sqrt(fx) * RX * 0.86;
-      const x = Math.cos(a) * rr, z = Math.sin(a) * rr;
-      const h = RZ * Math.sqrt(Math.max(0, 1 - (rr * rr) / (RX * RX)));
-      const n = new THREE.Vector3(x / (RX * RX), h / (RZ * RZ) + 0.35, z / (RX * RX)).normalize();
-      return { p: new THREE.Vector3(x, CY + h + 0.002, z), n };
-    }
-    if (tops.length){
-      const c = tops[j % tops.length], s = scoopCentre(c);
-      const a = j * 2.399963 + ti * 1.37 + (j % tops.length) * 1.1;
-      const pol = 0.12 + (rad == null ? 0.5 : rad) * 0.95;
-      const dir = new THREE.Vector3(Math.sin(pol) * Math.cos(a), Math.cos(pol), Math.sin(pol) * Math.sin(a));
-      const p = new THREE.Vector3(s.cx + dir.x * s.R, s.cy + dir.y * s.R, s.cz + dir.z * s.R);
-      return { p, n: dir };
-    }
-    if (baseKind === "waffle"){
-      const fx = ((j * 0.7548776662 + ti * 0.3183) % 1 + 1) % 1;
-      const fz = ((j * 0.56984029 + ti * 0.6117) % 1 + 1) % 1;
-      const x = (fx - 0.5) * 2.0, z = (fz - 0.5) * 2.0;
-      const n = b3dessertNormal(THREE, "waffle", x, z, [], 0.05);
-      return { p: new THREE.Vector3(x, b3waffleTopY(x, z) + 0.002, z), n };
-    }
-    const a = j * 2.399963 + ti * 1.37;
-    const rr = 0.05 + (rad == null ? 0.5 : rad) * 0.5;
-    const x = Math.cos(a) * rr, z = Math.sin(a) * rr;
-    const n = b3dessertNormal(THREE, "sundae", x, z, [], 0.05);
-    return { p: new THREE.Vector3(x, b3crownY(x, z) + 0.004, z), n };
-  };
-  const seatPiece = (obj, j, rad, embed, tiltMax) => {
-    const s = placeS(j, rad);
-    const pos = s.p.clone().addScaledVector(s.n, -(embed || 0));
-    b3seat(THREE, obj, pos, s.n, b3rand(j * 1.71 + ti * 3.3) * Math.PI * 2,
-      tiltMax ? (b3rand(j * 2.53 + ti) - 0.5) * 2 * tiltMax : 0);
-    obj.traverse(m => { if (m.isMesh){ m.castShadow = true; m.receiveShadow = true; } });
-    group.add(obj);
-    return obj;
-  };
-  /* shared base-origin geometries for the scatter pieces */
-  const chipGeo = b3sharedGeo("top-chip", () => {
-    const pts = [[0.004, 0], [0.033, 0.001], [0.041, 0.010], [0.039, 0.026], [0.027, 0.043], [0.011, 0.054], [0.002, 0.057]]
-      .map(q => new THREE.Vector2(q[0], q[1]));
-    return new THREE.LatheGeometry(pts, 16);
-  });
-  const nutGeo = b3sharedGeo("top-nut", () => {
-    const g2 = new THREE.DodecahedronGeometry(0.046, 0);
-    g2.scale(1, 0.52, 0.82); g2.translate(0, 0.024, 0);
-    return g2;
-  });
-  const crumbGeo = b3sharedGeo("top-crumb", () => {
-    const g2 = new THREE.DodecahedronGeometry(0.030, 0);
-    g2.scale(1, 0.55, 0.85); g2.translate(0, 0.016, 0);
-    return g2;
-  });
-  const shardGeo = b3sharedGeo("top-shard", () => {
-    const g2 = b3rbox(THREE, 0.095, 0.013, 0.062, 0.005);
-    g2.translate(0, 0.007, 0);
-    return g2;
-  });
-  const brownieGeos = [0, 1, 2].map(k => b3sharedGeo("top-brownie-" + k, () => {
-    const sz = 0.082 + k * 0.014;
-    const g2 = b3rbox(THREE, sz, sz * 0.62, sz * 0.85, 0.018);
-    g2.translate(0, sz * 0.31, 0);
-    return g2;
-  }));
-  const mangoGeo = b3sharedGeo("top-mango", () => {
-    const g2 = b3rbox(THREE, 0.088, 0.070, 0.086, 0.026);
-    g2.translate(0, 0.035, 0);
-    return g2;
-  });
-  const marshGeo = b3sharedGeo("top-marsh", () => {
-    const pts = [[0.002, 0], [0.052, 0.001], [0.061, 0.008], [0.063, 0.016], [0.062, 0.048], [0.058, 0.058], [0.048, 0.064], [0.002, 0.065]]
-      .map(q => new THREE.Vector2(q[0], q[1]));
-    return new THREE.LatheGeometry(pts, 20);
-  });
-  const pearlGeo = b3sharedGeo("top-pearl", () => {
-    const g2 = new THREE.SphereGeometry(0.050, 18, 14);
-    g2.translate(0, 0.026, 0);
-    return g2;
-  });
-  const pecanGeo = b3sharedGeo("top-pecan", () => {
-    const g2 = new THREE.SphereGeometry(0.055, 20, 14);
-    const p = g2.attributes.position;
-    for (let i = 0; i < p.count; i++){
-      let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-      const taper = x > 0 ? Math.max(0.30, 1 - x * 3.4) : 1;   /* pointed tip at +x */
-      const az = Math.atan2(z, y);
-      const ridge = 1 - 0.10 * Math.pow(Math.abs(Math.sin(az * 3)), 1.4);
-      x *= 1.75; y = y * 0.48 * taper * ridge; z = z * 0.92 * taper * (1 - 0.05 * Math.sin(az * 3));
-      p.setXYZ(i, x, y + 0.028, z);
-    }
-    g2.computeVertexNormals();
-    return g2;
-  });
-  const blueGeo = b3sharedGeo("top-blueberry", () => {
-    const g2 = new THREE.SphereGeometry(0.052, 18, 14);
-    g2.scale(1, 0.84, 1); g2.translate(0, 0.036, 0);
-    return g2;
-  });
-  const blueCrownGeo = b3sharedGeo("top-bluecrown", () => {
-    const g2 = new THREE.ConeGeometry(0.021, 0.018, 5);
-    g2.rotateX(Math.PI); g2.translate(0, 0.078, 0);
-    return g2;
-  });
-  const sprinkleGeo = b3sharedGeo("top-sprinkle", () => {
-    const g2 = new THREE.CapsuleGeometry(0.013, 0.052, 2, 8);
-    g2.rotateZ(Math.PI / 2); g2.translate(0, 0.013, 0);
-    return g2;
-  });
-  if (/^sprinkles$/.test(low)){
-    const palette = [0xff5d8a, 0x35b6e8, 0xffc42e, 0x5cb85c, 0xffffff, 0x9b6de8, 0xff7a29, 0xe84e7a];
-    const mats = palette.map(c => new THREE.MeshStandardMaterial({ color:c, roughness:0.38 }));
-    for (let j = 0; j < 46; j++){
-      const m = new THREE.Mesh(sprinkleGeo, mats[j % mats.length]);
-      const sc = 0.85 + b3rand(j * 1.3 + ti) * 0.35;
-      m.scale.set(sc, 1, sc);
-      seatPiece(m, j, 0.12 + b3rand(j * 3.1 + ti) * 0.85, 0.005, 0.22);
-    }
-  } else if (/chocolate chips/.test(low)){
-    const mat = b3phys(THREE, 0x38200f, 0.50, { clearcoat:0.28, clearcoatRoughness:0.38, envMapIntensity:0.55 });
-    for (let j = 0; j < 24; j++){
-      const m = new THREE.Mesh(chipGeo, mat);
-      m.scale.setScalar(0.86 + b3rand(j * 1.7 + ti) * 0.34);
-      const tumbled = b3rand(j * 4.3 + ti) < 0.20;
-      seatPiece(m, j, 0.10 + b3rand(j * 2.3 + ti) * 0.9, tumbled ? 0.022 : 0.008, tumbled ? 1.25 : 0.18);
-    }
-  } else if (/crushed nuts/.test(low)){
-    const cols = [0xd9b47c, 0xc89a5e, 0xe6c795, 0xa87c46];
-    const mats = cols.map(c => new THREE.MeshStandardMaterial({ color:c, roughness:0.9, flatShading:true }));
-    for (let j = 0; j < 24; j++){
-      const m = new THREE.Mesh(nutGeo, mats[j % mats.length]);
-      m.scale.setScalar(0.75 + b3rand(j * 1.9 + ti) * 0.55);
-      seatPiece(m, j, 0.10 + b3rand(j * 3.7 + ti) * 0.9, 0.012, 0.30);
-    }
-  } else if (/brownie bits/.test(low)){
-    const mats = [0x3a2119, 0x2e1a13, 0x4a2c1e].map(c => new THREE.MeshStandardMaterial({ color:c, roughness:0.88 }));
-    for (let j = 0; j < 12; j++){
-      const m = new THREE.Mesh(brownieGeos[j % 3], mats[j % mats.length]);
-      seatPiece(m, j, 0.10 + b3rand(j * 2.9 + ti) * 0.88, 0.008, 0.28);
-    }
-  } else if (/biscoff crumb/.test(low)){
-    const mats = [0xb06a34, 0x9a5c2a, 0xc4824a].map(c => new THREE.MeshStandardMaterial({ color:c, roughness:0.9, flatShading:true }));
-    for (let j = 0; j < 40; j++){
-      const shard = b3rand(j * 2.7 + ti) < 0.3;
-      const m = new THREE.Mesh(shard ? shardGeo : crumbGeo, mats[j % mats.length]);
-      m.scale.setScalar(shard ? 0.8 + b3rand(j + ti) * 0.5 : 0.65 + b3rand(j + ti) * 0.55);
-      seatPiece(m, j, 0.10 + b3rand(j * 4.1 + ti) * 0.92, 0.006, 0.24);
-    }
-  } else if (/mango cubes/.test(low)){
-    const mats = [0xf6a91c, 0xffbe3c, 0xefa00f].map(c => b3phys(THREE, c, 0.32, { clearcoat:0.65, clearcoatRoughness:0.22, envMapIntensity:0.9 }));
-    for (let j = 0; j < 12; j++){
-      const m = new THREE.Mesh(mangoGeo, mats[j % mats.length]);
-      m.scale.setScalar(0.85 + b3rand(j * 1.6 + ti) * 0.3);
-      seatPiece(m, j, 0.10 + b3rand(j * 2.7 + ti) * 0.86, 0.010, 0.20);
-    }
-  } else if (/blueberry/.test(low)){
-    const mat = b3phys(THREE, 0x36498a, 0.30, { clearcoat:0.7, clearcoatRoughness:0.18, envMapIntensity:0.9 });
-    const crownMat = new THREE.MeshStandardMaterial({ color:0x232c52, roughness:0.85 });
-    for (let j = 0; j < 13; j++){
-      const g3 = new THREE.Group();
-      g3.add(new THREE.Mesh(blueGeo, mat));
-      g3.add(new THREE.Mesh(blueCrownGeo, crownMat));
-      g3.scale.setScalar(0.88 + b3rand(j * 1.4 + ti) * 0.3);
-      seatPiece(g3, j, 0.08 + b3rand(j * 3.3 + ti) * 0.88, 0.014, 0.30);
-    }
-  } else if (/mini marshmallows/.test(low)){
-    const cols = [0xfff3e4, 0xffd7e1, 0xfff0c2, 0xf6cfe2];
-    const mats = cols.map(c => b3phys(THREE, c, 0.52, { clearcoat:0.28, clearcoatRoughness:0.5, envMapIntensity:0.6 }));
-    for (let j = 0; j < 9; j++){
-      const m = new THREE.Mesh(marshGeo, mats[j % mats.length]);
-      m.scale.set(0.9 + b3rand(j * 1.5 + ti) * 0.25, 0.9 + b3rand(j * 2.1 + ti) * 0.25, 0.9 + b3rand(j * 1.5 + ti) * 0.25);
-      seatPiece(m, j, 0.10 + b3rand(j * 3.1 + ti) * 0.86, 0.008, 0.24);
-    }
-  } else if (/caramel pearls/.test(low)){
-    const mat = b3phys(THREE, 0xb96a1e, 0.13, { clearcoat:1, clearcoatRoughness:0.07, envMapIntensity:1.3 });
-    for (let j = 0; j < 10; j++){
-      const m = new THREE.Mesh(pearlGeo, mat);
-      m.scale.setScalar(0.62 + b3rand(j * 1.8 + ti) * 0.16);
-      seatPiece(m, j, 0.10 + b3rand(j * 2.2 + ti) * 0.86, 0.024, 0.12);
-    }
-  } else if (/pecan praline/.test(low)){
-    const mats = [0xa5662f, 0x8f5224, 0xb57a42].map(c => b3phys(THREE, c, 0.38, { clearcoat:0.6, clearcoatRoughness:0.3, envMapIntensity:0.85 }));
-    for (let j = 0; j < 12; j++){
-      const m = new THREE.Mesh(pecanGeo, mats[j % mats.length]);
-      m.scale.setScalar(0.9 + b3rand(j * 1.6 + ti) * 0.3);
-      seatPiece(m, j, 0.10 + b3rand(j * 3.4 + ti) * 0.88, 0.010, 0.30);
-    }
-  }
-  return group;
-}
-
-function b3addToppings(THREE, root, cfg){
-  const topY = cfg.topY, maxR = cfg.maxR, label = cfg.kind;
-  const scoopTops = cfg.scoopTops || [];
-  const tops = scoopTops;
-  const highTop = tops.length ? tops.reduce((a, b) => (b.y > a.y ? b : a), tops[0]) : null;
-  const lowTop = tops.length ? tops.reduce((a, b) => (b.y < a.y ? b : a), tops[0]) : null;
-  B.toppings.forEach((name, ti) => {
-    const low = name.toLowerCase();
-    if (low === "whipped cream"){
-      if (tops.length && highTop){
-        /* perched on the crown of the highest scoop, not sunk into its side */
-        const sc = highTop.s || 0.85;
-        if (label === "shake" || label === "kulfi"){
-          const matka = label === "kulfi" && B.serve === "Matka";
-          const k = label === "shake" ? 1.06 : (matka ? 0.86 : 0.80);
-          const cream = b3whippedCream(THREE, k);
-          const cy = label === "shake" ? 2.585 : (matka ? 0.95 : 1.71);
-          cream.position.set(highTop.x, cy, highTop.z);
-          root.add(cream);
-        } else {
-          const cream = b3whippedCream(THREE, 0.90 * (sc / 0.82));
-          cream.position.set(highTop.x, highTop.y + 0.01, highTop.z);
-          root.add(cream);
-        }
-      } else {
-        const anchor = scoopTops[0] || { x:0, y:topY, z:0 };
-        const cream = b3whippedCream(THREE, label === "sundae" ? 1.0 : 0.96);
-        cream.position.set(anchor.x * 0.75, anchor.y - 0.03 + (label === "waffle" && !scoopTops.length ? 0.02 : 0), anchor.z * 0.75);
-        root.add(cream);
-      }
-      return;
-    }
-    if (low === "cherry"){
-      const kind2 = label;
-      const spots = [];
-      if (tops.length){
-        const azs = [0.65, 2.45, 4.45], pols = [0.38, 0.52, 0.44];
-        tops.slice(0, 3).forEach((t, i) => {
-          const sc = t.s || 0.85;
-          const cy = t.y - 0.47 * sc + 0.135 * sc, R = 0.545 * sc;
-          const az = azs[i % 3] + ti, pol = pols[i % 3];
-          const dir = new THREE.Vector3(Math.sin(pol) * Math.cos(az), Math.cos(pol), Math.sin(pol) * Math.sin(az));
-          spots.push({
-            p: new THREE.Vector3(t.x + dir.x * R, cy + dir.y * R, t.z + dir.z * R).addScaledVector(dir, -0.018),
-            n: dir, yaw: i * 1.7 + ti, tilt: 0.10 + i * 0.05
-          });
-        });
-      } else {
-        const xz = kind2 === "sundae"
-          ? [[0.20, 0.26], [-0.30, 0.10], [0.02, -0.30]]
-          : [[0.34, 0.28], [-0.30, -0.34]];
-        xz.forEach((q, i) => {
-          const n = b3dessertNormal(THREE, kind2, q[0], q[1], [], 0.05);
-          spots.push({
-            p: new THREE.Vector3(q[0], b3dessertY(kind2, q[0], q[1], [], 0) + 0.004, q[1]).addScaledVector(n, -0.016),
-            n, yaw: i * 2.1 + ti, tilt: 0.10
-          });
-        });
-      }
-      spots.forEach((sp, i) => {
-        const c = b3cherry(THREE, 0.94 + (i === 0 ? 0.08 : 0));
-        b3seat(THREE, c, sp.p, sp.n, sp.yaw, sp.tilt);
-        root.add(c);
-      });
-      return;
-    }
-    if (low === "wafer roll"){
-      /* b3waferRoll is centre-origin along Y: compute where it leans and where
-         its lower end bites into the ice cream or the base */
-      const spots = [];
-      const addRoll = (base, dir, L) => {
-        dir.normalize();
-        spots.push({ p: base.clone().addScaledVector(dir, L / 2), dir: dir.clone(), L });
-      };
-      if (tops.length){
-        let cx = 0, cz = 0;
-        tops.forEach(t => { cx += t.x; cz += t.z; });
-        cx /= tops.length; cz /= tops.length;
-        const picks = tops.length > 1 ? [highTop || tops[0], tops[1]] : [tops[0], tops[0]];
-        for (let i = 0; i < 2; i++){
-          const an = picks[i], sc = an.s || 0.85;
-          let dx = an.x - cx, dz = an.z - cz, m = Math.hypot(dx, dz);
-          if (m < 0.06){ dx = i ? 1 : -1; dz = 0; m = 1; }
-          dx /= m; dz /= m;
-          const L = 0.78 - i * 0.06;
-          const cy = an.y - 0.47 * sc + 0.135 * sc, R = 0.545 * sc;
-          const dir = new THREE.Vector3(dx * 0.86, 0.52, dz * 0.86).normalize();
-          const base = new THREE.Vector3(an.x, cy + R * 0.52, an.z).addScaledVector(dir, -L * 0.30);
-          addRoll(base, dir, L);
-        }
-      } else if (label === "sundae"){
-        for (let i = 0; i < 2; i++){
-          const az = i ? 1.1 : 3.9, dx = Math.cos(az), dz = Math.sin(az);
-          const L = 0.76 - i * 0.05;
-          const dir = new THREE.Vector3(dx * 0.88, 0.47, dz * 0.88).normalize();
-          const bx = dx * 0.34, bz = dz * 0.34;
-          const base = new THREE.Vector3(bx, b3crownY(bx, bz) - 0.04, bz);
-          addRoll(base, dir, L);
-        }
-      } else {
-        for (let i = 0; i < 2; i++){
-          const dirX = i ? 1 : -1, L = 0.74 - i * 0.05;
-          const bx = dirX * 0.32, bz = i ? 0.34 : -0.30;
-          const dir = new THREE.Vector3(dirX * 0.88, 0.44, 0.10).normalize();
-          const base = new THREE.Vector3(bx, b3waffleTopY(bx, bz) - 0.03, bz);
-          addRoll(base, dir, L);
-        }
-      }
-      spots.forEach(sp => {
-        const roll = b3waferRoll(THREE, sp.L, 0.085);
-        roll.position.copy(sp.p);
-        roll.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), sp.dir);
-        roll.traverse(m => { if (m.isMesh){ m.castShadow = true; m.receiveShadow = true; } });
-        root.add(roll);
-      });
-      return;
-    }
-    if (low === "choco sticks"){
-      /* b3chocoStick is base-origin (biscuit end at y=0): plant the biscuit end
-         into the scoop / base and lean the chocolate-coated end up and out */
-      const planted = [];
-      if (tops.length){
-        const a = highTop || tops[0];
-        const sc = a.s || 0.85, cy = a.y - 0.47 * sc + 0.135 * sc, R = 0.545 * sc;
-        for (let i = 0; i < 3; i++){
-          const az = 0.55 + i * 0.42 + ti * 0.25, pol = 0.58 + i * 0.07;
-          const dir = new THREE.Vector3(Math.sin(pol) * Math.cos(az), Math.cos(pol), Math.sin(pol) * Math.sin(az));
-          const p = new THREE.Vector3(a.x + dir.x * R, cy + dir.y * R, a.z + dir.z * R);
-          const out = new THREE.Vector3(Math.cos(az), 0, Math.sin(az));
-          const axis = dir.clone().multiplyScalar(0.58).addScaledVector(out, 0.78).normalize();
-          planted.push({ p: p.addScaledVector(dir, -0.075), dir: axis, L: 0.74 - i * 0.05 });
-        }
-      } else if (label === "sundae"){
-        for (let i = 0; i < 3; i++){
-          const az = 0.45 + i * 0.52, x = Math.cos(az) * 0.36, z = Math.sin(az) * 0.36;
-          const n = b3dessertNormal(THREE, "sundae", x * 0.5, z * 0.5, [], 0.05);
-          const out = new THREE.Vector3(Math.cos(az), 0, Math.sin(az));
-          planted.push({
-            p: new THREE.Vector3(x, b3crownY(x, z) - 0.07, z),
-            dir: n.multiplyScalar(0.55).addScaledVector(out, 0.80).normalize(),
-            L: 0.70 - i * 0.05
-          });
-        }
-      } else {
-        /* no scoops: sticks lie fanned across the waffle, base ends tucked into
-           adjacent pockets, tips lifted clear of the crust */
-        for (let i = 0; i < 3; i++){
-          const bx = (i - 1) * 0.20, bz = 0.60 - i * 0.07;
-          const by = b3waffleTopY(bx, bz) - 0.035;
-          const outYaw = -0.35 - i * 0.34;
-          const tiltZ = 0.72 + i * 0.05;
-          const dir = new THREE.Vector3(Math.sin(tiltZ) * Math.cos(outYaw), Math.cos(tiltZ), Math.sin(tiltZ) * Math.sin(outYaw)).normalize();
-          planted.push({ p: new THREE.Vector3(bx, by, bz), dir, L: 0.72 - i * 0.05 });
-        }
-      }
-      planted.forEach(sp => {
-        const stick = b3chocoStick(THREE, sp.L, 0.05);
-        stick.position.copy(sp.p);
-        stick.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), sp.dir);
-        stick.traverse(m => { if (m.isMesh){ m.castShadow = true; m.receiveShadow = true; } });
-        root.add(stick);
-      });
-      return;
-    }
-    if (low === "fresh strawberry"){
-      /* b3strawberry is base-origin (blunt tip at y=0, calyx at the top):
-         seat each berry on the real surface with a lazy lean */
-      const spots = [];
-      if (tops.length){
-        const azs = [1.7, 3.9, 5.6], pols = [0.62, 0.78, 0.66];
-        tops.slice(0, 3).forEach((t, i) => {
-          const sc = t.s || 0.85;
-          const cy = t.y - 0.47 * sc + 0.135 * sc, R = 0.545 * sc;
-          const az = azs[i % 3] + ti * 0.6, pol = pols[i % 3];
-          const dir = new THREE.Vector3(Math.sin(pol) * Math.cos(az), Math.cos(pol), Math.sin(pol) * Math.sin(az));
-          spots.push({
-            p: new THREE.Vector3(t.x + dir.x * R, cy + dir.y * R, t.z + dir.z * R).addScaledVector(dir, -0.028),
-            n: dir, yaw: i * 2.3 + ti, tilt: 0.26 + i * 0.10
-          });
-        });
-      } else {
-        const xz = label === "sundae"
-          ? [[-0.30, 0.24], [0.30, 0.16], [0.02, -0.30]]
-          : [[-0.48, 0.36], [0.42, -0.34]];
-        xz.forEach((q, i) => {
-          const n = b3dessertNormal(THREE, label, q[0], q[1], [], 0.05);
-          spots.push({
-            p: new THREE.Vector3(q[0], b3dessertY(label === "sundae" ? "sundae" : "waffle", q[0], q[1], [], 0) - 0.018, q[1]),
-            n, yaw: i * 2.1 + ti, tilt: 0.30 - i * 0.12
-          });
-        });
-      }
-      spots.forEach((sp, i) => {
-        const s = b3strawberry(THREE, 0.94 + (i === 0 ? 0.08 : 0));
-        b3seat(THREE, s, sp.p, sp.n, sp.yaw, sp.tilt);
-        s.traverse(m => { if (m.isMesh){ m.castShadow = true; m.receiveShadow = true; } });
-        root.add(s);
-      });
-      return;
-    }
-    if (low === "honey drizzle"){
-      const mat = new THREE.MeshPhysicalMaterial({
-        color:0xc97808, roughness:0.13, metalness:0, clearcoat:0.9, clearcoatRoughness:0.08,
-        envMapIntensity:0.62, transparent:true, opacity:0.90, ior:1.48
-      });
-      const radius = (function(){
-        const x = b3t("honey-n", { rep:3 });
-        if (x){ mat.normalMap = x; mat.normalScale = new THREE.Vector2(0.22, 0.22); }
-        return mat;
-      })();
-      if (tops.length){
-        tops.slice(0, 3).forEach((t, si) => {
-          const sc = t.s || 0.85, R = 0.548 * sc;
-          const cy = t.y - 0.47 * sc + 0.135 * sc;
-          const radial = (u, P, T, U) => U.copy(P).sub(new THREE.Vector3(t.x, cy, t.z)).normalize();
-          for (let band = 0; band < 2; band++){
-            const ctrl = [];
-            const start = si * 1.9 + band * 2.4 + 0.4, sweep = 2.6 + band * 0.7;
-            for (let j = 0; j <= 20; j++){
-              const u = j / 20, pol = 0.16 + band * 0.36 + u * (0.95 - band * 0.22);
-              const az = start + u * sweep;
-              const sp = Math.sin(pol), cp = Math.cos(pol);
-              const rr = R + 0.010;
-              ctrl.push(new THREE.Vector3(t.x + Math.cos(az) * rr * sp, cy + rr * cp, t.z + Math.sin(az) * rr * sp));
-            }
-            const rib = b3sauceRibbon(THREE, ctrl, {
-              material: radius, segs: 64, ring: 8, width: 0.026, thick: 0.015, lift: 0.001,
-              endPow: 0.34, thickPow: 0.45, normalAt: radial, uvLen: 6,
-              widthFn: u => 0.72 + 0.32 * Math.sin(Math.PI * u) + 0.06 * Math.sin(u * 23 + si)
-            });
-            root.add(rib);
-          }
-        });
-      } else {
-        const kindH = label === "sundae" ? "sundae" : "waffle";
-        const normalAt = (u, P, T, U) => U.copy(b3dessertNormal(THREE, kindH, P.x, P.z, [], 0.05));
-        const n = kindH === "sundae" ? 3 : 2;
-        for (let k2 = 0; k2 < n; k2++){
-          const ctrl = [];
-          const rot = k2 * 1.15 + 0.3, span = kindH === "sundae" ? 0.44 : 0.62;
-          for (let j2 = 0; j2 <= 22; j2++){
-            const t = j2 / 22, a = rot + t * Math.PI * 2 * 1.15;
-            const r = (0.10 + 0.72 * Math.sin(Math.PI * t)) * span;
-            const x = Math.cos(a) * r + (k2 - 1) * 0.08, z = Math.sin(a) * r * 0.9 + (k2 - 1) * 0.16;
-            ctrl.push(new THREE.Vector3(x, b3dessertY(kindH, x, z, [], 0) + 0.013, z));
-          }
-          root.add(b3sauceRibbon(THREE, ctrl, {
-            material: radius, segs: 80, ring: 8, width: 0.030, thick: 0.016, lift: 0.001,
-            endPow: 0.32, thickPow: 0.45, normalAt, uvLen: 7,
-            widthFn: u => 0.78 + 0.26 * Math.sin(Math.PI * u)
-          }));
-        }
-      }
-      return;
-    }
-    b3addToppingScatter(THREE, root, name, ti, { topY, maxR:maxR * 0.94, minR:cfg.minR || 0.16, surface:cfg.kind, scoopTops });
-  });
-}
 
 /* ---------- shared sauce material & helpers ---------- */
 const B3_SHARED_GEO = {};
 function b3sharedGeo(key, make){
   if (!B3_SHARED_GEO[key]){ const g = make(); g.userData.b3cached = true; B3_SHARED_GEO[key] = g; }
   return B3_SHARED_GEO[key];
-}
-function b3sauceMaterial(THREE, matte){
-  if (!B.sauce) return null;
-  const look = B3_SAUCE_LOOK[B.sauce] || { color:0x4a2412, rough:0.14 };
-  /* matte = pools lying flat on the waffle: a broad puddle would otherwise
-     mirror the whole studio softbox and wash out to grey, so pools get lower
-     clearcoat, higher roughness and a stronger ripple normal to break up the
-     highlight into believable wet streaks */
-  const m = new THREE.MeshPhysicalMaterial({
-    color: look.color, roughness: look.rough + (matte ? 0.08 : 0.03), metalness: 0,
-    clearcoat: matte ? 0.38 : 0.55, clearcoatRoughness: matte ? 0.20 : 0.10,
-    envMapIntensity: matte ? 0.34 : 0.42, specularIntensity: matte ? 0.62 : 0.72,
-    ior: 1.47, sheen: matte ? 0.02 : 0.08, sheenRoughness: 0.40
-  });
-  m.sheenColor = new THREE.Color(look.color).lerp(new THREE.Color(0xffffff), 0.18);
-  const n = b3t("sauce-n", { rep: matte ? 2 : 3 });
-  if (n){ m.normalMap = n; m.normalScale = new THREE.Vector2(matte ? 0.42 : 0.36, matte ? 0.42 : 0.36); }
-  return m;
 }
 /* glossy poured ribbon: the wide axis stays flat on the surface (S = T x normal)
    and the thin axis follows the surface normal, so sauce hugs ridges, pockets
@@ -943,703 +287,36 @@ function b3addBead(THREE, root, mat, p, n, r, elong, depth){
   root.add(m);
   return m;
 }
-function b3addPool(THREE, root, mat, x, y, z, rx, ry, rz, rotY, seed){
-  const geo = b3sharedGeo("sauce-pool-" + (Math.abs(seed | 0) % 4), () => {
-    const sd = Math.abs(seed | 0) % 4;
-    const g = new THREE.SphereGeometry(1, 32, 16);
-    const p = g.attributes.position;
-    for (let i = 0; i < p.count; i++){
-      const px = p.getX(i), py = p.getY(i), pz = p.getZ(i);
-      const a = Math.atan2(pz, px), rr = Math.hypot(px, pz);
-      const k = 1 + 0.15 * Math.sin(a * 2 + sd * 1.9) + 0.09 * Math.sin(a * 3 - sd * 2.7) + 0.045 * Math.sin(a * 5 + sd * 1.3);
-      /* gentle surface undulation on the dome so highlights ripple like wet sauce */
-      const wave = 1 + (py > 0 ? 0.085 * Math.sin(px * 3.1 + sd * 1.7) * Math.sin(pz * 2.6 - sd) + 0.035 * Math.sin(px * 5.6 + pz * 4.7 + sd) : 0);
-      const yy = py < 0 ? py * 0.22 : py * (0.55 + 0.45 * (1 - 0.35 * rr * rr)) * wave;
-      p.setXYZ(i, px * k, yy, pz * k);
-    }
-    g.computeVertexNormals();
-    return g;
-  });
-  const m = new THREE.Mesh(geo, mat);
-  m.position.set(x, y, z); m.rotation.y = rotY || 0; m.scale.set(rx, ry, rz);
-  m.castShadow = true; root.add(m); return m;
-}
-/* a thick puddle of sauce poured onto the waffle: an irregular footprint draped
-   over the real heightfield (coating ridges, filling pockets) with a fat glossy
-   body and a feathered edge that melts into the crust */
-function b3drapePool(THREE, mat, cx, cz, rx, rz, rot, seed, thick){
-  const AZ = 144, RA = 36;
-  const pos = [], uv = [], idx = [];
-  const cr = Math.cos(rot), sr = Math.sin(rot);
-  const radAt = a => 1 + 0.16 * Math.sin(a * 2 + seed * 1.7) + 0.115 * Math.sin(a * 3 - seed * 2.1 + 0.6)
-                      + 0.065 * Math.sin(a * 5 + seed) + 0.032 * Math.sin(a * 8 - seed * 0.7);
-  for (let i = 0; i <= RA; i++){
-    const r = i / RA;
-    const f = 1 - THREE.MathUtils.smoothstep(r, 0.70, 1.0);
-    for (let j = 0; j < AZ; j++){
-      const a = j / AZ * Math.PI * 2;
-      const rr = r * radAt(a);
-      const ex = Math.cos(a) * rr * rx, ez = Math.sin(a) * rr * rz;
-      let x = cx + ex * cr - ez * sr, z = cz + ex * sr + ez * cr;
-      const c = b3clampWaffleXZ(x, z, 0.06); x = c[0]; z = c[1];
-      const H = b3waffleTopY(x, z);
-      const wave = 0.0045 * Math.sin(x * 10.5 + seed * 2.1) * Math.sin(z * 9.2 - seed * 1.3) * f;
-      const lip = 0.012 * Math.exp(-Math.pow((r - 0.90) / 0.07, 2)) * (0.6 + 0.4 * Math.sin(a * 4 + seed));
-      const y = H + 0.004 + thick * f + wave + lip * Math.min(1, f * 2.2);
-      pos.push(x, y, z);
-      uv.push(x * 0.6 + 0.5, z * 0.6 + 0.5);
-    }
-    if (i < RA){
-      for (let j = 0; j < AZ; j++){
-        const j2 = (j + 1) % AZ;
-        const a0 = i * AZ + j, a1 = i * AZ + j2, b0 = (i + 1) * AZ + j, b1 = (i + 1) * AZ + j2;
-        idx.push(a0, a1, b0, a1, b1, b0);
-      }
-    }
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
-  geo.setIndex(idx);
-  geo.computeVertexNormals();
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.castShadow = true; mesh.receiveShadow = true;
-  return mesh;
-}
-/* outward normal of the dessert envelope (base + scoop caps) at x,z */
-function b3dessertNormal(THREE, kind, x, z, tops, e){
-  const h = e || 0.045;
-  const dx = b3dessertY(kind, x + h, z, tops, 0) - b3dessertY(kind, x - h, z, tops, 0);
-  const dz = b3dessertY(kind, x, z + h, tops, 0) - b3dessertY(kind, x, z - h, tops, 0);
-  return new THREE.Vector3(-dx / (2 * h), 1, -dz / (2 * h)).normalize();
-}
-/* poured coating cap: a glossy shell that follows a surface from its pole down
-   to a wavy edge, with longer tongues where the pour ran. pointAt(az, pol)
-   returns the surface point (plus any lift) for that direction. */
-function b3pourCap(THREE, mat, pointAt, o){
-  o = o || {};
-  const AZ = o.az || 72, RINGS = o.rings || 12;
-  const seed = o.seed || 1.3, pol0 = o.pol0 || 1.05;
-  const tongues = o.tongues || [];
-  const polEdge = az => {
-    let p = pol0 + 0.15 * Math.sin(az * 3 + seed * 1.7) + 0.085 * Math.sin(az * 5 - seed * 2.3) + 0.04 * Math.sin(az * 9 + seed);
-    for (let i = 0; i < tongues.length; i++){
-      let d = az - tongues[i].az;
-      while (d > Math.PI) d -= Math.PI * 2;
-      while (d < -Math.PI) d += Math.PI * 2;
-      p += tongues[i].len * Math.exp(-(d * d) / (2 * (tongues[i].w || 0.17) * (tongues[i].w || 0.17)));
-    }
-    return p;
-  };
-  const pos = [], uv = [], idx = [];
-  const rows = RINGS + 2;   /* surface rings + tucked skirt ring */
-  for (let i = 0; i < rows; i++){
-    const isSkirt = i === rows - 1;
-    for (let j = 0; j < AZ; j++){
-      const az = j / AZ * Math.PI * 2;
-      const pe = polEdge(az);
-      let pol, liftK;
-      if (isSkirt){ pol = pe + 0.035; liftK = 0.22; }
-      else { const u = i / RINGS; pol = Math.pow(u, 0.92) * pe; liftK = 1 - 0.5 * u * u; }
-      const p = pointAt(az, pol, liftK);
-      pos.push(p.x, p.y, p.z);
-      uv.push(j / AZ * 3, pol * 1.4);
-    }
-    if (i < rows - 1){
-      for (let j = 0; j < AZ; j++){
-        const a0 = i * AZ + j, b0 = i * AZ + (j + 1) % AZ;
-        const c0 = (i + 1) * AZ + j, d0 = (i + 1) * AZ + (j + 1) % AZ;
-        /* outward-facing winding: the coating is seen from outside */
-        idx.push(a0, b0, c0, b0, d0, c0);
-      }
-    }
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
-  geo.setIndex(idx);
-  geo.computeVertexNormals();
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.castShadow = true; mesh.receiveShadow = true;
-  mesh.userData.polEdge = polEdge;
-  return mesh;
-}
-/* sauce poured over one scoop (scoop-local space): rides the scoop's real
-   bumpy surface via its radial table, covers the top, runs into drip tongues */
-function b3drizzleScoop(THREE, sauceMat, geo, seed){
-  const g = new THREE.Group(); g.userData.drizzle = true;
-  const sd = seed == null ? 1.3 : seed;
-  const S = geo && geo.userData && geo.userData.surf;
-  const c0 = S ? S.c0 : 0.13;
-  const dirOf = (az, pol) => new THREE.Vector3(Math.sin(pol) * Math.cos(az), Math.cos(pol), Math.sin(pol) * Math.sin(az));
-  const pointAt = (az, pol, liftK) => {
-    const d = dirOf(az, pol);
-    const r = (typeof b3scoopSurfR === "function" ? b3scoopSurfR(geo, d.x, d.y, d.z) : 0.535) + 0.020 * (liftK == null ? 1 : liftK);
-    return new THREE.Vector3(d.x * r, c0 + d.y * r, d.z * r);
-  };
-  const tongues = [0.5, 2.5, 4.4].map((a, k) => ({
-    az: a + sd * 0.7 + k * 0.35,
-    len: 0.23 + 0.11 * b3rand(sd + k * 3.1),
-    w: 0.15 + 0.03 * k
-  }));
-  const cap = b3pourCap(THREE, sauceMat, pointAt, { seed: sd, pol0: 0.88, tongues });
-  g.add(cap);
-  /* plump beads hanging at the tips of the longest tongues */
-  tongues.forEach((tg, k) => {
-    if (k === 1) return;
-    const pe = cap.userData.polEdge(tg.az);
-    const d = dirOf(tg.az, pe);
-    const p = pointAt(tg.az, pe, 0.4);
-    b3addBead(THREE, g, sauceMat, p, d, 0.042, 1.35, 0.7);
-  });
-  return g;
-}
 
 /* ---------- waffle ---------- */
-let b3waffleTopGeoCache = null;
-function b3waffleTopGeo(THREE){
-  if (b3waffleTopGeoCache) return b3waffleTopGeoCache;
-  /* A heightfield waffle top: 5x5 deep pockets, crisp golden ridges, an uneven
-     baked crust frame that rolls down into the sides. Footprint 2.52^2.
-     Shares B3_W with b3waffleTopY so sauce, pools, drips and toppings sit on
-     the same surface the renderer draws. */
-  const HALF = B3_W.HALF, CR = B3_W.CR, SEG = 160;
-  const LINES = B3_W.LINES, RIDGE_H = B3_W.RIDGE, RIDGEW = B3_W.RIDGEW;
-  const smooth = b3smooth01;
-  const rrInside = (x, z) => {
-    const qx = Math.max(Math.abs(x) - (HALF - CR), 0), qz = Math.max(Math.abs(z) - (HALF - CR), 0);
-    return CR - Math.hypot(qx, qz);
-  };
-  const clampToBoundary = (x, z) => {
-    const ax = Math.abs(x), az = Math.abs(z);
-    const sx = Math.min(ax, HALF - CR), sz = Math.min(az, HALF - CR);
-    const vx = ax - sx, vz = az - sz, l = Math.hypot(vx, vz);
-    if (l < 1e-6) return [x, z];
-    return [Math.sign(x) * (sx + vx / l * CR), Math.sign(z) * (sz + vz / l * CR)];
-  };
-  const nearestLine = t => {
-    let d = 9;
-    for (let i = 0; i < LINES.length; i++){ const q = Math.abs(t - LINES[i]); if (q < d) d = q; }
-    return d;
-  };
-  const ridgeProfile = d => { const t = Math.max(0, Math.min(1, (1 - d / RIDGEW) / 0.62)); return t * t * (3 - 2 * t); };
-  const geo = new THREE.PlaneGeometry(HALF * 2, HALF * 2, SEG, SEG);
-  geo.rotateX(-Math.PI / 2);
-  geo.deleteAttribute("normal");
-  const p = geo.attributes.position;
-  const uvs = new Float32Array(p.count * 2);
-  const cols = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++){
-    let x = p.getX(i), z = p.getZ(i);
-    if (rrInside(x, z) < 0){ const c = clampToBoundary(x, z); x = c[0]; z = c[1]; }
-    const dEdge = rrInside(x, z);
-    const gx = ridgeProfile(nearestLine(x)), gz = ridgeProfile(nearestLine(z));
-    const gridM = Math.max(gx, gz);
-    /* raised crust frame: a thick crisp lip that stands a touch taller than
-       the grid ridges and rolls down to the body at the outer edge */
-    const frame = 1 - smooth(B3_FRAME.IN0, B3_FRAME.IN1, dEdge);
-    const bevel = smooth(0.0, B3_FRAME.BEVEL, dEdge);
-    const mask = Math.max(gridM, frame * B3_FRAME.LIFT) * bevel;
-    /* micro relief: baked unevenness, small bubbles and a craggy crust rim */
-    const n1 = b3vnoise(x * 3.1 + 1.7, 0.4, z * 3.1 - 2.2, 17);
-    const n2 = b3vnoise(x * 10.5 - 4.0, 1.3, z * 10.5 + 3.0, 23);
-    const n3 = b3vnoise(x * 25.0, 2.2, z * 25.0, 31);
-    const n4 = b3vnoise(x * 42.0 + 8.0, 4.1, z * 42.0 - 5.0, 37);
-    let h = RIDGE_H * mask;
-    h += (0.0085 * n1 + 0.0048 * n2 + 0.0017 * n3) * (0.28 + 0.72 * mask);
-    /* craggy raised rim: the outer crust is thicker and baked unevenly */
-    h += frame * bevel * (0.010 * n2 + 0.010 * n4 + 0.009 * n1);
-    /* pocket centres dip slightly, like a real waffle well */
-    if (gridM < 0.02) h -= 0.005 * (1 - Math.min(1, Math.hypot(x, z) / 1.15));
-    p.setY(i, h);
-    p.setX(i, x); p.setZ(i, z);
-    uvs[i * 2] = (x + HALF) / (HALF * 2);
-    uvs[i * 2 + 1] = (z + HALF) / (HALF * 2);
-
-    /* baked browning in vertex colours (multiplies the crumb texture):
-       deep toasted pocket corners -> warm golden walls -> bright golden ridges,
-       with patchy oven browning and a darker crisp crust around the rim */
-    const lvl = Math.pow(Math.max(0, Math.min(1, mask / 1.06)), 0.50);
-    const t1 = b3vnoise(x * 1.9 + 3.4, 0.7, z * 1.9 + 1.1, 41);
-    const t2 = b3vnoise(x * 5.3 - 2.1, 1.9, z * 5.3 + 6.4, 47);
-    const toast = Math.max(0, Math.min(1, 0.50 + 0.66 * (t1 - 0.5) + 0.32 * (t2 - 0.5)));
-    /* each pocket toasts a little differently, like a real waffle iron; the
-       variation fades out up the walls so ridge crowns stay seamless */
-    const cellRaw = 0.86 + 0.28 * ((b3vhash(Math.round(x / 0.4 + 4), 3, Math.round(z / 0.4 + 4), 53) + 1) * 0.5);
-    const cell = 1 + (cellRaw - 1) * (1 - smooth(0.04, 0.42, gridM));
-    let cr = 0.24 + (1.00 - 0.24) * lvl;
-    let cg = 0.13 + (0.97 - 0.13) * lvl;
-    let cb = 0.05 + (0.56 - 0.05) * lvl;
-    /* pocket floors and corners toast darker; the outer crust ring is baked a
-       deeper brown while ridge crowns stay honey-gold with mottled toast spots */
-    const brown = (1 - 0.30 * (1 - lvl)) * (1 - 0.22 * (1 - smooth(0.02, 0.20, dEdge)));
-    const bake = cell * (0.86 + 0.26 * toast);
-    cr *= brown * bake;
-    cg *= brown * bake * (0.92 + 0.10 * toast);
-    cb *= brown * bake * (0.76 + 0.10 * toast);
-    cols[i * 3] = Math.max(0, Math.min(1, cr));
-    cols[i * 3 + 1] = Math.max(0, Math.min(1, cg));
-    cols[i * 3 + 2] = Math.max(0, Math.min(1, cb));
-  }
-  geo.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
-  geo.setAttribute("color", new THREE.BufferAttribute(cols, 3));
-  geo.computeVertexNormals();
-  geo.computeBoundingSphere();
-  b3waffleTopGeoCache = geo;
-  return geo;
-}
-
-function b3buildWaffleBase(THREE, root){
-  const look = B3_BASE_LOOK[B.base] || B3_BASE_LOOK["Cream Waffle"];
-  /* glazed ceramic plate with a softly rolled rim */
-  const plateMat = b3phys(THREE, 0xfffdf8, 0.16, { clearcoat:0.95, clearcoatRoughness:0.12, envMapIntensity:1.05, sheen:0.2 });
-  const plateProfile = [
-    [0.0, 0.010], [1.48, 0.004], [1.64, 0.020], [1.79, 0.062], [1.850, 0.102],
-    [1.836, 0.132], [1.770, 0.146], [1.615, 0.148], [1.450, 0.136], [1.250, 0.128],
-    [1.135, 0.124], [0.0, 0.124]
-  ].map(q => new THREE.Vector2(q[0], q[1]));
-  const plate = new THREE.Mesh(new THREE.LatheGeometry(plateProfile, 96), plateMat);
-  plate.castShadow = true; plate.receiveShadow = true; root.add(plate);
-  const plateWell = new THREE.Mesh(new THREE.CylinderGeometry(1.14, 1.14, 0.008, 80),
-    new THREE.MeshStandardMaterial({ color:0xf7ecdb, roughness:0.42 }));
-  plateWell.position.y = 0.128; plateWell.receiveShadow = true; root.add(plateWell);
-
-  /* waffle body: crisp golden sides using the photo edge texture */
-  const waffle = new THREE.Group(); root.add(waffle);
-  const edgeMap = b3t("waffle-edge-c", { srgb:true, rep:2 });
-  const edgeNrm = b3t("waffle-edge-n", { rep:2 });
-  const edgeTint = new THREE.Color(look.crust).lerp(new THREE.Color(look.body), 0.10);
-  const sideMat = new THREE.MeshPhysicalMaterial({
-    color: edgeTint, roughness: 0.70, metalness: 0,
-    clearcoat: 0.14, clearcoatRoughness: 0.58, envMapIntensity: 0.55
-  });
-  if (edgeMap) sideMat.map = edgeMap;
-  if (edgeNrm){ sideMat.normalMap = edgeNrm; sideMat.normalScale = new THREE.Vector2(0.9, 0.9); }
-
-  const wt = b3waffleTex(THREE);
-  /* neutral warm multiplier: the crumb photo and vertex bake carry the hue,
-     so a saturated orange tint here turned the whole waffle terracotta */
-  const crumbTint = new THREE.Color(0xb1a98d).lerp(new THREE.Color(look.body), 0.10);
-  const topMat = new THREE.MeshPhysicalMaterial({
-    color: crumbTint, roughness: 0.58, metalness: 0,
-    clearcoat: 0.14, clearcoatRoughness: 0.46, envMapIntensity: 0.42,
-    vertexColors: true, sheen: 0.08, sheenRoughness: 0.58
-  });
-  topMat.sheenColor = new THREE.Color(look.ridge);
-  if (wt){ topMat.map = wt.map; topMat.bumpMap = wt.bump; topMat.bumpScale = 2.0; }
-
-  const floorMat = new THREE.MeshPhysicalMaterial({
-    color: crumbTint, roughness: 0.82, metalness: 0,
-    clearcoat: 0.15, clearcoatRoughness: 0.62, envMapIntensity: 0.6
-  });
-  if (wt){ floorMat.map = wt.map; floorMat.bumpMap = wt.bump; floorMat.bumpScale = 0.55; }
-  const bottomMat = new THREE.MeshStandardMaterial({ color:new THREE.Color(look.crust).multiplyScalar(0.55), roughness:0.9 });
-
-  const body = new THREE.Mesh(b3rbox(THREE, 2.52, 0.196, 2.52, 0.12),
-    [sideMat, sideMat, floorMat, bottomMat, sideMat, sideMat]);
-  body.position.y = 0.228;   /* bottom on the plate, top at 0.326 */
-  body.castShadow = true; body.receiveShadow = true; waffle.add(body);
-
-  /* heightfield top: deep pockets, domed ridges, rolled crust rim */
-  const top = new THREE.Mesh(b3waffleTopGeo(THREE), topMat);
-  top.position.y = 0.326;
-  top.castShadow = true; top.receiveShadow = true; waffle.add(top);
-
-  /* scattered toasted crumbs on the plate */
-  const crumbCols = [look.body, look.ridge, look.crust, 0xd9a25c];
-  for (let i = 0; i < 16; i++){
-    const a = i * 2.399963 + 0.6, r = 1.13 + b3rand(i + 3) * 0.48;
-    const sz = 0.020 + b3rand(i * 2.3 + 1) * 0.026;
-    const bit = new THREE.Mesh(new THREE.DodecahedronGeometry(sz, 0),
-      new THREE.MeshStandardMaterial({ color: crumbCols[i % crumbCols.length], roughness: 0.86 }));
-    bit.scale.set(1, 0.62, 1);
-    bit.position.set(Math.cos(a) * r, 0.132 + sz * 0.32, Math.sin(a) * r);
-    bit.rotation.set(b3rand(i) * 3, b3rand(i + 2) * 6, b3rand(i + 4) * 3);
-    bit.castShadow = true; root.add(bit);
-  }
-  const mint = b3mintSprig(THREE, 1.05);
-  mint.position.set(0.60, 0.394, 0.60); root.add(mint);
-}
-
-function b3clampWaffleXZ(x, z, m){
-  const h = B3_W.HALF - (m == null ? 0.05 : m), cr = B3_W.CR, ex = h - cr;
-  const sx = x < 0 ? -1 : 1, sz = z < 0 ? -1 : 1;
-  let ax = Math.min(Math.abs(x), h), az = Math.min(Math.abs(z), h);
-  if (ax > ex && az > ex){
-    const dx = ax - ex, dz = az - ex, dl = Math.hypot(dx, dz);
-    if (dl > cr){ ax = ex + dx / dl * cr; az = ex + dz / dl * cr; }
-  }
-  return [sx * ax, sz * az];
-}
-/* a drip spilling over the waffle rim and down its side, ending in a hanging bead */
-function b3waffleEdgeDrip(THREE, root, mat, edge, s, len, rad, seed){
-  const HALF = B3_W.HALF;
-  const ep = out => {
-    if (edge === "front") return { x: s, z: HALF + out, nx: 0, nz: 1, tx: 1, tz: 0 };
-    if (edge === "back")  return { x: s, z: -(HALF + out), nx: 0, nz: -1, tx: 1, tz: 0 };
-    if (edge === "right") return { x: HALF + out, z: s, nx: 1, nz: 0, tx: 0, tz: 1 };
-    return { x: -(HALF + out), z: s, nx: -1, nz: 0, tx: 0, tz: 1 };
-  };
-  const yEnd = 0.326 - len;
-  const drift = (b3rand(seed + 2) - 0.5) * 0.12;
-  const W = rad * 1.12;
-  /* dense samples over the rolled rim smooth the shoulder instead of letting
-     the spline overshoot into a hook */
-  const topPts = [-0.195, -0.135, -0.080, -0.042].map(d => {
-    const e = ep(d);
-    return new THREE.Vector3(e.x, b3waffleTopY(e.x, e.z) + 0.012, e.z);
-  });
-  const side = [
-    [-0.002, 0.398], [0.006, 0.389], [0.012, 0.372], [0.017, 0.344],
-    [0.019, 0.312], [0.020, 0.276], [0.020, Math.min(0.246, yEnd + 0.040)],
-    [0.018, yEnd + 0.012], [0.016, yEnd]
-  ].map(q => {
-    const e = ep(q[0]);
-    return new THREE.Vector3(e.x + e.tx * drift * 0.5, q[1], e.z + e.tz * drift * 0.5);
-  });
-  const pts = topPts.concat(side);
-  const nrm = ep(0.02);
-  const outN = new THREE.Vector3(nrm.nx, 0, nrm.nz);
-  const ribbon = b3sauceRibbon(THREE, pts, {
-    material: mat, segs: 72, ring: 14, width: W, thick: rad * 0.96, flat: 0.78,
-    endPow: 0.30, thickPow: 0.42, lift: 0.002, uvLen: 5,
-    normalAt: (u, P, T, U) => {
-      const k = b3smooth01(0.22, 0.52, u);
-      U.set(outN.x * k, 1 - k, outN.z * k).normalize();
-    },
-    widthFn: u => 0.80 + 0.24 * Math.pow(1 - u, 1.35) + 0.07 * Math.sin(u * 13 + seed)
-  });
-  root.add(ribbon);
-  /* pooled head on the rim and a plump bead at the end of the drip */
-  const se = ep(-0.165);
-  b3addBead(THREE, root, mat, new THREE.Vector3(se.x, b3waffleTopY(se.x, se.z) + 0.014, se.z), new THREE.Vector3(0, 1, 0), W * 1.02, 1.24, 0.50);
-  const end = pts[pts.length - 1];
-  b3addBead(THREE, root, mat, new THREE.Vector3(end.x + nrm.nx * 0.008, yEnd - rad * 0.22, end.z + nrm.nz * 0.008), outN, W * 1.22, 1.34, 0.80);
-}
-
-function b3buildWaffleSauce(THREE, root){
-  const mat = b3.sauceMat; if (!mat) return;
-  const poolMat = b3.saucePoolMat || mat;
-  const tops = b3scoopTopsFromLayout("waffle", (B.scoops || []).length);
-  const kind = "waffle";
-  const flowY = (x, z) => b3sauceFlowY(kind, x, z, tops);
-  const normalAt = (u, P, T, U) => U.copy(b3sauceNormal(THREE, kind, P.x, P.z, tops, 0.06));
-
-  /* sauce pooled in the exposed pockets of the waffle grid */
-  const coverY = (x, z) => b3dessertY(kind, x, z, tops, 0);
-  const pcs = [-0.8, -0.4, 0, 0.4, 0.8], pockets = [];
-  pcs.forEach(px => pcs.forEach(pz => pockets.push([px, pz])));
-  pockets.sort((a, b) => b3rand(a[0] * 7.1 + a[1] * 3.3 + 1.2) - b3rand(b[0] * 7.1 + b[1] * 3.3 + 1.2));
-  let pooled = 0;
-  for (let i = 0; i < pockets.length && pooled < 8; i++){
-    const px = pockets[i][0], pz = pockets[i][1];
-    if (coverY(px, pz) - b3waffleTopY(px, pz) > 0.025) continue;   /* buried under a scoop */
-    const rx = 0.100 + b3rand(i * 2.3 + 5.1) * 0.030, rz = 0.100 + b3rand(i * 3.1 + 2.7) * 0.028, ry = 0.020 + b3rand(i * 1.7 + 9.3) * 0.008;
-    b3addPool(THREE, root, poolMat,
-      px + (b3rand(i + 4.4) - 0.5) * 0.022, 0.3255 + ry * 0.15, pz + (b3rand(i + 7.9) - 0.5) * 0.022,
-      rx, ry, rz, b3rand(i * 1.3) * 3, pooled);
-    pooled++;
-  }
-
-  const gridNormal = (u, P, T, U) => U.copy(b3dessertNormal(THREE, kind, P.x, P.z, [], 0.04));
-  const drizzleRibbon = (pts, w, seed) => {
-    root.add(b3sauceRibbon(THREE, pts, {
-      material: mat, segs: 150, ring: 12, width: w, thick: 0.018, lift: 0.003,
-      endPow: 0.5, thickPow: 0.55, uvLen: 12,
-      widthFn: u => 0.84 + 0.18 * Math.sin(u * Math.PI * 3.1 + seed) + 0.08 * Math.sin(u * 37 + seed)
-    }));
-  };
-
-  if (!tops.length){
-    /* bare waffle: a generous glossy puddle draped over the middle ridges and
-       pockets, a couple of smaller spoonfuls, the pockets of sauce caught in
-       the wells, and a thin finishing drizzle */
-    root.add(b3drapePool(THREE, poolMat, 0.06, 0.02, 0.86, 0.66, 0.30, 2.3, 0.022));
-    root.add(b3drapePool(THREE, poolMat, -0.50, 0.60, 0.42, 0.34, 1.10, 4.7, 0.019));
-    root.add(b3drapePool(THREE, poolMat, 0.56, -0.50, 0.36, 0.32, 2.20, 6.1, 0.018));
-  } else {
-    /* with scoops on top, the waffle gets small bright pools of sauce on the
-       exposed corners; the scoops carry their own poured coating caps */
-    root.add(b3drapePool(THREE, poolMat, -0.58, 0.56, 0.34, 0.26, 1.20, 3.7, 0.019));
-    root.add(b3drapePool(THREE, poolMat, 0.60, -0.54, 0.32, 0.26, 2.60, 5.2, 0.018));
-  }
-
-  /* glossy drips spilling over the edges and down the sides, ending in beads */
-  const drips = [
-    ["front", -0.72, 0.150, 0.040], ["front", 0.54, 0.100, 0.032],
-    ["right", -0.42, 0.125, 0.038], ["left", 0.58, 0.085, 0.033],
-    ["back", 0.18, 0.110, 0.035]
-  ];
-  drips.forEach((d, i) => b3waffleEdgeDrip(THREE, root, mat, d[0], d[1], d[2], d[3], i * 2.3 + 1.1));
-}
 
 function b3mintSprig(THREE, scale){
-  const s = scale || 1, g = new THREE.Group();
-  const leafMat = new THREE.MeshPhysicalMaterial({ color:0x3f8f45, roughness:0.42, clearcoat:0.5, clearcoatRoughness:0.3, side:THREE.DoubleSide });
-  const veinMat = new THREE.MeshStandardMaterial({ color:0x8ccf7e, roughness:0.6 });
-  const leaf = (len, wid, rotY, tilt, y) => {
-    const shape = new THREE.Shape();
-    shape.moveTo(0, 0);
-    shape.bezierCurveTo(wid, len * 0.25, wid, len * 0.72, 0, len);
-    shape.bezierCurveTo(-wid, len * 0.72, -wid, len * 0.25, 0, 0);
-    const geo = new THREE.ShapeGeometry(shape, 10);
-    const m = new THREE.Mesh(geo, leafMat);
-    m.rotation.set(-Math.PI / 2 + tilt, rotY, 0);
-    m.position.y = y;
-    m.castShadow = true;
-    const v = new THREE.Mesh(new THREE.PlaneGeometry(wid * 0.12, len * 0.8), veinMat);
-    v.rotation.copy(m.rotation); v.position.copy(m.position); v.position.y += 0.004;
-    g.add(m, v);
+  const g = new THREE.Group();
+  const mat = b3phys(THREE, 0x3f8a3a, 0.50, { clearcoat:0.3, clearcoatRoughness:0.35, side:THREE.DoubleSide, vertexColors:true });
+  const leaf = (len, wid, yaw, rise) => {
+    const NU = 14, NV = 8, pos = [], col = [], idx = [];
+    for (let i = 0; i <= NU; i++){
+      const u = i / NU, w = wid * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.75)), 0.8) * (1 + 0.09 * Math.sin(u * 42)) + 0.002;
+      for (let j = 0; j <= NV; j++){
+        const v = j / NV * 2 - 1, av = Math.abs(v);
+        const vein = Math.exp(-av * 16) + 0.45 * Math.pow(Math.max(0, Math.sin((u * 7 - av * 1.6) * Math.PI * 2)), 6);
+        pos.push(u * len, rise * Math.sin(u * 2.3) + av * wid * 0.45 - 0.008 * vein, v * w);
+        const s = 0.72 + 0.28 * av + 0.45 * vein; col.push(s, s * 1.03, s * 0.85);
+        if (i < NU && j < NV){ const a = i * (NV + 1) + j, b = a + NV + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+    geo.setIndex(idx); geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, mat); m.rotation.y = yaw; m.castShadow = true; m.receiveShadow = true; g.add(m);
   };
-  leaf(0.36, 0.12, 0.5, 0.30, 0.0);
-  leaf(0.29, 0.10, -0.7, 0.42, 0.0);
-  leaf(0.22, 0.08, 2.6, 0.5, 0.0);
-  g.scale.setScalar(s);
+  leaf(0.30, 0.095, 0.3, 0.10); leaf(0.28, 0.09, 2.5, 0.09); leaf(0.24, 0.08, 4.3, 0.12);
+  leaf(0.16, 0.055, 1.4, 0.13); leaf(0.15, 0.05, 5.4, 0.13);
+  g.scale.setScalar(scale || 1);
   return g;
 }
 /* ---------- sundae ---------- */
-function b3buildSundaeBase(THREE, root){
-  const look = B3_BASE_LOOK[B.base] || B3_BASE_LOOK["Cream Waffle Sundae"];
-  const mat = (color, rough, extra) => b3phys(THREE, color, rough == null ? 0.5 : rough, extra);
-  /* creamy filling material: ice-cream photo detail with a soft sheen */
-  const creamTex = b3t("scoop-c", { srgb:true, rep:1.6 });
-  const creamNrm = b3t("scoop-n", { rep:1.6 });
-  const creamRgh = b3t("scoop-r", { rep:1.6 });
-  const fillMat = (color, rough) => {
-    const m = new THREE.MeshPhysicalMaterial({
-      color, roughness: rough, metalness: 0, clearcoat: 0.32, clearcoatRoughness: 0.34,
-      sheen: 0.7, sheenRoughness: 0.5, envMapIntensity: 0.75
-    });
-    m.sheenColor = new THREE.Color(0xfff6e8);
-    if (creamTex) m.map = creamTex;
-    if (creamNrm){ m.normalMap = creamNrm; m.normalScale = new THREE.Vector2(0.45, 0.45); }
-    if (creamRgh) m.roughnessMap = creamRgh;
-    return m;
-  };
-  /* real refractive glass cup */
-  const glassMat = new THREE.MeshPhysicalMaterial({
-    color:0xf2fbff, roughness:0.04, metalness:0, ior:1.46,
-    transmission:0.93, thickness:0.22, envMapIntensity:1.65,
-    clearcoat:1, clearcoatRoughness:0.03, specularIntensity:1,
-    attenuationColor:new THREE.Color(0xd7eff5), attenuationDistance:2.6
-  });
-  const glassProfile = [
-    new THREE.Vector2(0.48,0.10), new THREE.Vector2(0.56,0.12),
-    new THREE.Vector2(0.63,0.20), new THREE.Vector2(0.70,0.56),
-    new THREE.Vector2(0.78,1.06), new THREE.Vector2(0.86,1.63),
-    new THREE.Vector2(0.91,2.16), new THREE.Vector2(0.925,2.28)
-  ];
-  const glass = new THREE.Mesh(new THREE.LatheGeometry(glassProfile, 88), glassMat);
-  glass.castShadow = true; glass.receiveShadow = true; root.add(glass);
-  const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.62, 0.13, 64),
-    mat(0xf4fbff, 0.08, { transparent:true, opacity:0.55, metalness:0.02, clearcoat:1, clearcoatRoughness:0.04, envMapIntensity:1.4 }));
-  foot.position.y = 0.07; foot.castShadow = true; foot.receiveShadow = true; root.add(foot);
-  const footRing = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.032, 12, 72),
-    mat(0xffffff, 0.06, { transparent:true, opacity:0.85, clearcoat:1, envMapIntensity:1.5 }));
-  footRing.rotation.x = Math.PI / 2; footRing.position.y = 0.135; root.add(footRing);
-  /* rolled glass rim: bright glint where the lip catches the softbox */
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.917, 0.036, 16, 104),
-    mat(0xffffff, 0.05, { clearcoat:1, envMapIntensity:1.8 }));
-  rim.rotation.x = Math.PI / 2; rim.position.y = 2.278; root.add(rim);
-  /* soft reflection streaks on the glass wall so the transparent cup still reads as glass */
-  const streakProfile = [
-    new THREE.Vector2(0.585,0.28), new THREE.Vector2(0.655,0.64), new THREE.Vector2(0.735,1.14),
-    new THREE.Vector2(0.815,1.66), new THREE.Vector2(0.865,2.06)
-  ];
-  const streakMat = opacity => new THREE.MeshBasicMaterial({
-    color:0xffffff, transparent:true, opacity, depthWrite:false, side:THREE.DoubleSide, toneMapped:false
-  });
-  const streakA = new THREE.Mesh(new THREE.LatheGeometry(streakProfile, 12, -1.08, 0.24), streakMat(0.26));
-  const streakB = new THREE.Mesh(new THREE.LatheGeometry(streakProfile, 8, 0.72, 0.13), streakMat(0.16));
-  root.add(streakA, streakB);
-
-  /* layered filling seen through the glass: dark fruit/crumb base, pale cream, soft cream crown */
-  const isDarkBase = /Oreo|Nutella/i.test(B.base);
-  const fillDark = new THREE.Color(look.sundae).lerp(new THREE.Color(look.crumb), isDarkBase ? 0.35 : 0.55);
-  const fillLight = new THREE.Color(look.sundae).lerp(new THREE.Color(0xfff3dc), isDarkBase ? 0.42 : 0.62);
-  const fillMid = new THREE.Color(look.sundae).lerp(new THREE.Color(0xfff6e6), isDarkBase ? 0.26 : 0.40);
-  const darkLayer = new THREE.Mesh(new THREE.LatheGeometry([
-    new THREE.Vector2(0.01,0.18), new THREE.Vector2(0.47,0.18), new THREE.Vector2(0.535,0.24),
-    new THREE.Vector2(0.605,0.58), new THREE.Vector2(0.665,0.94), new THREE.Vector2(0.01,0.94)
-  ], 64), fillMat(fillDark, 0.72));
-  darkLayer.castShadow = true; darkLayer.receiveShadow = true; root.add(darkLayer);
-  const lightLayer = new THREE.Mesh(new THREE.LatheGeometry([
-    new THREE.Vector2(0.01,0.90), new THREE.Vector2(0.655,0.90), new THREE.Vector2(0.705,1.06),
-    new THREE.Vector2(0.775,1.50), new THREE.Vector2(0.815,1.70), new THREE.Vector2(0.01,1.70)
-  ], 64), fillMat(fillLight, 0.62));
-  lightLayer.castShadow = true; lightLayer.receiveShadow = true; root.add(lightLayer);
-  const crown = new THREE.Mesh(new THREE.SphereGeometry(0.80, 64, 40), fillMat(fillMid, 0.58));
-  crown.scale.set(1, 0.42, 1); crown.position.y = 1.86;
-  crown.castShadow = true; crown.receiveShadow = true; root.add(crown);
-
-  /* crunchy crumble bed at the bottom */
-  const crumbMat = mat(look.crumb, 0.9);
-  const crumbs = new THREE.Mesh(new THREE.CylinderGeometry(0.50, 0.455, 0.10, 48), crumbMat);
-  crumbs.position.y = 0.245; root.add(crumbs);
-  for (let i = 0; i < 24; i++){
-    const a = i * 2.399, r = 0.12 + b3rand(i + 5) * 0.34;
-    const bit = new THREE.Mesh(new THREE.DodecahedronGeometry(0.024 + b3rand(i + 8) * 0.026, 0),
-      i % 3 === 0 ? mat(look.crumb, 0.9) : mat(0xd0a06a, 0.88));
-    bit.position.set(Math.cos(a) * r, 0.30 + b3rand(i + 2) * 0.08, Math.sin(a) * r);
-    bit.rotation.set(b3rand(i) * 2, b3rand(i + 1) * 2, b3rand(i + 3) * 2);
-    bit.castShadow = true; root.add(bit);
-  }
-  /* fruit slices pressed against the inside of the glass in the creamy layer */
-  const fruitCols = [0xf4a72a, 0xe2425c, 0xffd15c, 0xee6a7a, 0xf7b93e];
-  for (let i = 0; i < 12; i++){
-    const a = i / 12 * Math.PI * 2 + 0.35;
-    const y = 1.14 + (i % 3) * 0.17 + b3rand(i + 21) * 0.05;
-    const fillR = 0.705 + (y - 1.06) * 0.163;
-    const sz = 0.09 + b3rand(i + 12) * 0.045;
-    const thick = sz * 0.36;
-    const rad = fillR + thick * 0.5 + 0.006;
-    const piece = new THREE.Mesh(b3rbox(THREE, sz, sz * 0.72, thick, 0.024),
-      mat(fruitCols[i % fruitCols.length], 0.34, { clearcoat:0.6, clearcoatRoughness:0.18 }));
-    piece.position.set(Math.cos(a) * rad, y, Math.sin(a) * rad);
-    piece.rotation.y = -a + Math.PI / 2; piece.rotation.z = b3rand(i + 4) * 0.9 - 0.45;
-    root.add(piece);
-  }
-  /* fruit / crumble pieces pressed against the glass in the seam between the layers */
-  const chunkCols = [0xf6b42a, 0xf18a2b, 0xd94361, 0xffd36a];
-  const chunkA = new THREE.Color(look.crumb);
-  for (let i = 0; i < 16; i++){
-    const a = i / 16 * Math.PI * 2 + 0.2;
-    const y = 0.93 + b3rand(i + 3) * 0.15;
-    const rad = 0.685 + (y - 0.93) * 0.26 + b3rand(i + 9) * 0.025;
-    const col = (B.base.indexOf("Oreo") >= 0 || B.base.indexOf("Nutella") >= 0)
-      ? new THREE.Color(i % 3 ? look.crumb : 0x5a3a2a).lerp(chunkA, 0.4).getHex()
-      : chunkCols[i % chunkCols.length];
-    const sz = 0.05 + b3rand(i + 4) * 0.035;
-    const bit = new THREE.Mesh(b3rbox(THREE, sz, sz * 0.9, sz * 0.9, 0.015), mat(col, 0.42, { clearcoat:0.5 }));
-    bit.position.set(Math.cos(a) * rad, y, Math.sin(a) * rad);
-    bit.rotation.set(b3rand(i) * 2, a, b3rand(i + 6) * 2);
-    bit.castShadow = true; root.add(bit);
-  }
-  /* mint sprig tucked onto the cream crown as a garnish (no table for the glass to sit on) */
-  const mint = b3mintSprig(THREE, 0.92);
-  mint.position.set(0.50, 2.075, -0.26); mint.rotation.set(0.10, 0.65, -0.22); root.add(mint);
-}
-
-/* outer radius of the lathe glass wall at height y (matches b3buildSundaeBase) */
-function b3glassRadiusAt(y){
-  const P = [[0.70, 0.56], [0.78, 1.06], [0.86, 1.63], [0.91, 2.16], [0.925, 2.28]];
-  if (y <= P[0][1]) return P[0][0];
-  for (let i = 0; i < P.length - 1; i++){
-    if (y <= P[i + 1][1]){
-      const t = (y - P[i][1]) / (P[i + 1][1] - P[i][1]);
-      return P[i][0] + (P[i + 1][0] - P[i][0]) * t;
-    }
-  }
-  return P[P.length - 1][0];
-}
-function b3buildSundaeSauce(THREE, root){
-  const mat = b3.sauceMat; if (!mat) return;
-  const tops = b3scoopTopsFromLayout("sundae", (B.scoops || []).length);
-  const kind = "sundae";
-  const envY = (x, z) => b3sauceFlowY(kind, x, z, tops);
-  const envNormal = (u, P, T, U) => U.copy(b3sauceNormal(THREE, kind, P.x, P.z, tops, 0.06));
-
-  /* 1. sauce poured in a wavy ring around the crown shoulder (rides over scoop bases) */
-  const ring = [], RN = 42, a0 = 0.35, turn = Math.PI * 2 + 0.16;
-  for (let i = 0; i <= RN + 2; i++){
-    const u = i / (RN + 2), a = a0 + u * turn;
-    const rr = 0.745 + 0.036 * Math.sin(a * 3 + 0.4) + 0.020 * Math.sin(a * 5 - 1.1);
-    const x = Math.cos(a) * rr, z = Math.sin(a) * rr;
-    ring.push(new THREE.Vector3(x, envY(x, z) + 0.017, z));
-  }
-  root.add(b3sauceRibbon(THREE, ring, {
-    material: mat, segs: 136, ring: 12, width: 0.074, thick: 0.027, lift: 0.005,
-    normalAt: envNormal, endPow: 0.22, thickPow: 0.4, uvLen: 16,
-    widthFn: u => 0.78 + 0.24 * Math.sin(u * Math.PI * 2 * 5 + 0.7) + 0.10 * Math.sin(u * 61 + 1.3)
-  }));
-
-  /* 2. bare crown: sauce poured over the top as a coating cap with drip tongues
-     running down towards the glass (the streams in section 3 continue them) */
-  if (!tops.length){
-    const C = { x:0, y:1.86, z:0 }, RX = 0.82, RY = 0.348, RZ = 0.82;
-    const crownPoint = (az, pol, liftK) => {
-      const sp = Math.sin(pol), cp = Math.cos(pol);
-      const lift = 0.012 * (liftK == null ? 1 : liftK);
-      return new THREE.Vector3(
-        C.x + sp * Math.cos(az) * (RX + lift),
-        C.y + cp * (RY + lift * 0.4),
-        C.z + sp * Math.sin(az) * (RZ + lift)
-      );
-    };
-    const cap = b3pourCap(THREE, mat, crownPoint, {
-      seed: 2.9, pol0: 1.22, az: 72, rings: 12,
-      tongues: [0.7, 2.8, 4.6].map((a, k) => ({ az: a, len: 0.34 + 0.10 * b3rand(k * 3.3 + 1), w: 0.17 }))
-    });
-    root.add(cap);
-  }
-
-  /* 3. thick streams spilling over the crown edge and down the inside of the glass */
-  const freeAt = (a, r) => {
-    const x = Math.cos(a) * r, z = Math.sin(a) * r;
-    return tops.every(t => {
-      const sc = t.s || 0.85, R = 0.535 * sc, dx = x - t.x, dz = z - t.z;
-      return dx * dx + dz * dz > R * R * 0.94;
-    });
-  };
-  const cand = [];
-  for (let i = 0; i < 24; i++){ const a = i / 24 * Math.PI * 2 + 0.26; if (freeAt(a, 0.842)) cand.push(a); }
-  const streams = [];
-  const want = 6;
-  if (cand.length >= want){
-    for (let i = 0; i < want; i++) streams.push(cand[Math.floor((i + 0.35) * cand.length / want)]);
-  } else {
-    cand.forEach(a => streams.push(a));
-    for (let i = 0; streams.length < want && i < 12; i++) streams.push(i / 12 * Math.PI * 2 + 0.1);
-  }
-  streams.forEach((sa, k) => {
-    const len = 0.34 + 0.34 * b3rand(k * 3.7 + 2.1) + (k % 2 ? 0.08 : 0);
-    const drift = (b3rand(k * 5.3 + 1.4) - 0.5) * 0.30;
-    const yEnd = Math.max(1.05, 1.87 - len);
-    const ctrl = [];
-    const pushAt = (r, y, a) => ctrl.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
-    let a = sa;
-    [0.735, 0.775, 0.810, 0.838].forEach((rr, i) => {
-      const aa = a + (i > 1 ? drift * 0.05 * (i - 1) : 0);
-      const x = Math.cos(aa) * rr, z = Math.sin(aa) * rr;
-      pushAt(rr, Math.max(envY(x, z), i >= 2 ? 1.862 : 0) + 0.018, aa);
-    });
-    a += drift * 0.10;
-    pushAt(b3glassRadiusAt(1.845) - 0.036, 1.845, a);
-    const ys = [1.79, 1.70, 1.60, 1.50, 1.40, 1.30, 1.20, 1.10];
-    for (let i = 0; i < ys.length; i++){
-      const y = ys[i];
-      if (y < yEnd + 0.035) break;
-      const t = (1.845 - y) / Math.max(0.05, 1.845 - yEnd);
-      const aa = a + drift * t + 0.045 * Math.sin(t * 7 + k * 1.3);
-      pushAt(b3glassRadiusAt(y) - 0.036, y, aa);
-    }
-    const last = ctrl[ctrl.length - 1];
-    const aEnd = Math.atan2(last.z, last.x) + drift * 0.04;
-    pushAt(b3glassRadiusAt(yEnd) - 0.033, yEnd, aEnd);
-    const outN = new THREE.Vector3(Math.cos(sa), 0, Math.sin(sa));
-    const stream = b3sauceRibbon(THREE, ctrl, {
-      material: mat, segs: 70, ring: 12, width: 0.048 + (k % 3) * 0.008, thick: 0.024, flat: 0.60, lift: 0.004,
-      endPow: 0.26, thickPow: 0.42, uvLen: 7,
-      widthFn: u => 0.86 + 0.22 * Math.pow(1 - u, 1.4) + 0.08 * Math.sin(u * 15 + k * 2),
-      normalAt: (u, P, T, U) => {
-        const n = b3sauceNormal(THREE, kind, P.x, P.z, tops, 0.06);
-        const k2 = b3smooth01(0.16, 0.46, u);
-        const rl = Math.hypot(P.x, P.z) || 1;
-        const rx = P.x / rl, rz = P.z / rl;
-        U.set(n.x * (1 - k2) + rx * k2, n.y * (1 - k2) + 0.0005, n.z * (1 - k2) + rz * k2).normalize();
-      }
-    });
-    root.add(stream);
-    /* pooled bead hanging at the bottom of each stream */
-    const pb = ctrl[ctrl.length - 1];
-    const ar = Math.atan2(pb.z, pb.x);
-    const nb = new THREE.Vector3(Math.cos(ar), 0, Math.sin(ar));
-    b3addBead(THREE, root, mat, new THREE.Vector3(pb.x, pb.y - 0.020, pb.z), nb, 0.046 + (k % 3) * 0.006, 1.36, 0.62);
-    /* pooled start drop where the stream leaves the ring */
-    const p0 = ctrl[0];
-    b3addBead(THREE, root, mat, new THREE.Vector3(p0.x, p0.y + 0.004, p0.z), envNormal(0, p0, null, new THREE.Vector3()), 0.048, 1.0, 0.5);
-  });
-}
 
 /* ============================================================
    Scene, camera, gestures, render loop
@@ -1654,26 +331,39 @@ function b3syncTools(){
     spin.innerHTML = b3.autoSpin ? B3_ICON.pause : B3_ICON.play;
   }
 }
-function b3clampZoom(z){ return Math.max(0.62, Math.min(1.65, z)); }
+function b3clampZoom(z){ return Math.max(0.62, Math.min(2.2, z)); }
+/* Pitch belongs to the camera: the food always stays flat on its surface and in
+   contact with its shadow, however the customer tilts the view. */
+const B3_PITCH0 = 0.43;
+function b3pitchDir(rx, out){
+  const a = Math.max(0.04, Math.min(1.36, B3_PITCH0 + rx));
+  return out.set(0, Math.sin(a), Math.cos(a));
+}
 function b3applyCam(instant){
   if (!b3) return;
-  const wantDist = b3.baseDist / b3.zoom;
+  const wantDist = b3.baseDist / (b3.zoom * (b3.sel ? 1.14 : 1));
   if (!b3.camCur) b3.camCur = { x:b3.target.x, y:b3.target.y, z:b3.target.z, dist:wantDist };
   else if (instant !== false){
     b3.camCur.x = b3.target.x; b3.camCur.y = b3.target.y; b3.camCur.z = b3.target.z; b3.camCur.dist = wantDist;
+    b3.pitch = b3.rx;
   }
+  b3pitchDir(b3.pitch, b3.camDir);
   b3.cam.position.set(b3.camCur.x, b3.camCur.y, b3.camCur.z).addScaledVector(b3.camDir, b3.camCur.dist);
   b3.cam.lookAt(b3.camCur.x, b3.camCur.y, b3.camCur.z);
   b3.cam.updateMatrixWorld(true);
+  b3touch();
 }
+/* ask for a few more frames: the loop only draws when something is changing */
+function b3touch(n){ if (b3) b3.dirty = Math.max(b3.dirty || 0, n || 2); }
 function b3camStep(dt){
   if (!b3 || !b3.camCur) return;
-  const wantDist = b3.baseDist / b3.zoom;
+  const wantDist = b3.baseDist / (b3.zoom * (b3.sel ? 1.14 : 1)), c = b3.camCur, t = b3.target;
+  const off = Math.abs(t.x - c.x) + Math.abs(t.y - c.y) + Math.abs(t.z - c.z) + Math.abs(wantDist - c.dist) + Math.abs(b3.rx - b3.pitch);
+  if (off < 0.0006) return;
   const k = 1 - Math.exp(-Math.min(dt, 0.05) * 9);
-  b3.camCur.x += (b3.target.x - b3.camCur.x) * k;
-  b3.camCur.y += (b3.target.y - b3.camCur.y) * k;
-  b3.camCur.z += (b3.target.z - b3.camCur.z) * k;
-  b3.camCur.dist += (wantDist - b3.camCur.dist) * k;
+  c.x += (t.x - c.x) * k; c.y += (t.y - c.y) * k; c.z += (t.z - c.z) * k;
+  c.dist += (wantDist - c.dist) * k;
+  b3.pitch += (b3.rx - b3.pitch) * k;
   b3applyCam(false);
 }
 
@@ -1688,6 +378,7 @@ function b3clearFx(){
 function b3serve(){
   if (!b3 || !window.THREE) return;
   const THREE = window.THREE;
+  b3select(null);
   b3.serveT = 0; b3.autoSpin = true; b3.vel = 0; b3syncTools();
   b3clearFx();
   const box = new THREE.Box3().setFromObject(b3.group);
@@ -1695,7 +386,7 @@ function b3serve(){
   const center = box.getCenter(new THREE.Vector3());
   const spread = Math.max(size.x, size.z) * 0.58 + 0.26;
   const palette = [0xffd166, 0xfff3c4, 0xffb020, 0xffffff, 0xffe08a];
-  for (let i = 0; i < 28; i++){
+  for (let i = 0; i < 14; i++){
     const geo = i % 3 === 0
       ? new THREE.OctahedronGeometry(0.05 + Math.random() * 0.04, 0)
       : new THREE.SphereGeometry(0.032 + Math.random() * 0.024, 8, 6);
@@ -1736,10 +427,9 @@ function b3cycleView(){
 }
 function b3resetView(){
   if (!b3) return;
-  b3.ry = 0.42; b3.rx = 0.16; b3.zoom = 1; b3.vel = 0; b3.serveT = 1; b3.viewIdx = 0;
+  b3select(null); b3.ry = 0.42; b3.rx = 0.16; b3.zoom = 1; b3.vel = 0; b3.serveT = 1; b3.viewIdx = 0;
   b3.group.position.y = 0;
-  if (b3.root) b3.root.position.y = 0;
-  const vb = document.querySelector('#v-build [data-b3action="view"]');
+    const vb = document.querySelector('#v-build [data-b3action="view"]');
   if (vb){ vb.title = "Camera angle 1 of 3 \u00b7 Classic view"; vb.setAttribute("aria-label", vb.title); }
   b3applyCam(true);
 }
@@ -1749,7 +439,7 @@ function b3cleanupSparkles(dt){
   const d = dt || 0.016;
   b3.fx.children.slice().forEach(m => {
     const u = m.userData; u.age += d;
-    m.position.x += u.v.x * 60 * d; m.position.y += u.v.y * 60 * d; m.position.z += u.v.z * 60 * d;
+    m.position.x += u.v.x * d; m.position.y += u.v.y * d; m.position.z += u.v.z * d;
     u.v.y -= 1.15 * d;
     const k = 1 - u.age / u.life;
     if (k <= 0){
@@ -1769,10 +459,10 @@ const B3_EASE = {
 };
 const B3_LAYOUT = {
   waffle: {
-    /* seats pressed a little into the waffle grid (grid top is 0.399) */
-    1: [[0, 0.506, 0, 0.88]],
-    2: [[-0.40, 0.500, 0.06, 0.84], [0.40, 0.500, -0.05, 0.84]],
-    3: [[0, 0.631, -0.16, 0.82], [-0.50, 0.491, 0.26, 0.78], [0.50, 0.491, 0.24, 0.78]]
+    /* seats pressed a little into the grid (ridge tops are at B3_W.TOP) */
+    1: [[0, 0.665, 0, 1.12]],
+    2: [[-0.50, 0.655, 0.10, 1.02], [0.50, 0.655, -0.08, 1.02]],
+    3: [[0.02, 0.650, -0.46, 0.98], [-0.50, 0.650, 0.34, 0.96], [0.51, 0.650, 0.31, 0.96]]
   },
   sundae: {
     1: [[0, 2.26, 0, 1.04]],
@@ -1781,9 +471,9 @@ const B3_LAYOUT = {
   },
   /* the scoop studio sits scoops in a paper cup or stacks them on a crisp cone */
   "scoop-cup": {
-    1: [[0, 0.74, 0, 0.88]],
-    2: [[-0.27, 0.76, 0.04, 0.82], [0.27, 0.76, -0.03, 0.82]],
-    3: [[0, 1.00, -0.07, 0.76], [-0.31, 0.74, 0.12, 0.74], [0.31, 0.74, 0.10, 0.74]]
+    1: [[0, 0.80, 0, 0.98]],
+    2: [[-0.265, 0.78, 0.03, 0.78], [0.265, 0.78, -0.03, 0.78]],
+    3: [[-0.25, 0.80, 0.16, 0.75], [0.25, 0.80, 0.14, 0.75], [0.0, 1.00, -0.18, 0.77]]
   },
   "scoop-cone": {
     1: [[0, 1.28, 0, 0.86]],
@@ -1792,16 +482,29 @@ const B3_LAYOUT = {
   }
 };
 function b3scoopLayout(kind, count){
-  let key = kind;
-  if (kind === "scoop") key = B.base === "Cone" ? "scoop-cone" : "scoop-cup";
-  const lay = B3_LAYOUT[key] || (kind === "scoop" ? B3_LAYOUT["scoop-cup"] : null);
-  return (lay && lay[count]) || [];
+  const key = kind === "scoop" ? (B.base === "Cone" ? "scoop-cone" : "scoop-cup") : kind;
+  const lay = ((B3_LAYOUT[key] || {})[count] || []).map(q => q.slice()), moved = kind === "waffle" && B.place && B.place.s || [];
+  if (!lay.length || !moved.some(Boolean)) return lay;
+  /* scoops the customer moved stay put; the others shuffle aside just enough */
+  lay.forEach((q, i) => { if (moved[i]){ q[0] = moved[i][0]; q[2] = moved[i][1]; } });
+  for (let k = 0; k < 40; k++){
+    for (let i = 0; i < count; i++) for (let j = i + 1; j < count; j++){
+      const a = lay[i], c = lay[j], need = (a[3] + c[3]) * 0.485; let dx = c[0] - a[0], dz = c[2] - a[2], d = Math.hypot(dx, dz);
+      if (d >= need) continue;
+      if (d < 0.01){ dx = 0.7 * (i + 1); dz = 0.7; d = Math.hypot(dx, dz); }
+      const w = !!moved[i] === !!moved[j] ? 0.5 : moved[i] ? 0.05 : 0.95, p = (need - Math.min(d, need)) / d;
+      a[0] -= dx * p * w; a[2] -= dz * p * w; c[0] += dx * p * (1 - w); c[2] += dz * p * (1 - w);
+    }
+    lay.forEach(q => { const r = b3clampWaffleXZ(q[0], q[2], 0.42 * q[3]); q[0] = r[0]; q[2] = r[1]; });
+  }
+  return lay;
 }
 function b3scoopTopsFromLayout(kind, count){
   return b3scoopLayout(kind, count).map(sp => ({ x:sp[0], y:sp[1] + 0.47 * sp[3], z:sp[2], s:sp[3] }));
 }
 function b3disposeObject(obj){
   (obj.children || []).slice().forEach(c => b3disposeObject(c));
+  if (obj.isInstancedMesh) obj.dispose();
   if (obj.geometry && !(obj.geometry.userData && obj.geometry.userData.b3cached)) obj.geometry.dispose();
   if (obj.material){
     const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
@@ -1813,27 +516,8 @@ function b3clearGroup(g){
   g.children.slice().forEach(c => { g.remove(c); b3disposeObject(c); });
 }
 function b3scoopMaterial(THREE, name){
-  const f = b3findScoop(name); if (!f) return null;
-  if (!b3.scoopMats) b3.scoopMats = {};
-  if (!b3.scoopMats[name]){
-    const m = b3scoopMat(THREE, f[2], name);
-    if (m){ m.userData.b3cached = true; b3.scoopMats[name] = m; }
-  }
-  const mm = b3.scoopMats[name];
-  /* the photo maps decode asynchronously: a flavour first built before its
-     scoop textures arrived keeps a map-less cached material unless we top it up */
-  if (mm && !(mm.map && mm.normalMap && mm.roughnessMap && mm.bumpMap)){
-    const hadMap = !!mm.map, hadN = !!mm.normalMap, hadR = !!mm.roughnessMap;
-    const c = b3t("scoop-c", {srgb:true, rep:1.9}); if (c && !mm.map) mm.map = c;
-    const n = b3t("scoop-n", {rep:1.9}); if (n && !mm.normalMap) mm.normalMap = n;
-    const r = b3t("scoop-r", {rep:1.9});
-    if (r && !mm.roughnessMap) mm.roughnessMap = r;
-    if (!mm.bumpMap && typeof b3scoopBumpTex === "function"){
-      mm.bumpMap = b3scoopBumpTex(THREE); mm.bumpScale = 1.25;
-    }
-    if ((!hadMap && mm.map) || (!hadN && mm.normalMap) || (!hadR && mm.roughnessMap)) mm.needsUpdate = true;
-  }
-  return mm;
+  if (!b3.scoopMats[name]){ const m = b3scoopMat(THREE, name); m.userData.b3cached = true; b3.scoopMats[name] = m; }
+  return b3.scoopMats[name];
 }
 function b3stripDrizzle(mesh){
   mesh.children.slice().forEach(c => {
@@ -1848,7 +532,7 @@ function b3applyDrizzle(THREE){
   b3.slots.forEach(slot => {
     if (!slot || !slot.mesh) return;
     b3stripDrizzle(slot.mesh);
-    if (b3.sauceMat && !slot.leaving) slot.mesh.add(b3drizzleScoop(THREE, b3.sauceMat, slot.mesh.geometry, 1.3 + (slot.mesh.userData.slot || 0) * 2.17 + String(slot.name || "").length * 0.31));
+    if (b3.sauceMat && !slot.leaving) slot.mesh.add(b3drizzleScoop(THREE, b3.sauceMat, slot.mesh.geometry, 1.3 + (slot.mesh.userData.slot || 0) * 2.17 + String(slot.name || "").length * 0.31, B.pour));
   });
 }
 function b3trackPop(slot){ if (!b3.pops) b3.pops = []; if (b3.pops.indexOf(slot) < 0) b3.pops.push(slot); }
@@ -1901,9 +585,7 @@ function b3syncScoops(THREE, names){
     const mat = b3scoopMaterial(THREE, name);
     const scoopLike2 = kind === "scoop";
     const seed = ((kind === "waffle" || scoopLike2) ? 1.3 : 3.4) + i * ((kind === "waffle" || scoopLike2) ? 2.7 : 4.2);
-    const sharp = /chocolate|choco|nutella|brownie|oreo/i.test(String(name));
-    const geo = b3scoopGeo(THREE, seed, sharp);
-    geo.userData.b3cached = true;
+    const geo = b3scoopGeo(THREE, seed, name);
     const m = new THREE.Mesh(geo, mat);
     m.position.copy(toPos); m.rotation.set(rot[0], rot[1], rot[2]);
     m.scale.setScalar(0.01);
@@ -1931,42 +613,71 @@ function b3syncScoops(THREE, names){
   b3refreshScoopMeshes();
 }
 
-function b3syncSauce(THREE){
+function b3syncSauce(THREE, pour){
   if (!b3.parts) return;
   b3clearGroup(b3.parts.sauce);
   if (b3.parts.scoops) b3.parts.scoops.children.forEach(m => { if (m.userData && m.userData.scoop) b3stripDrizzle(m); });
   if (b3.sauceMat){ b3.sauceMat.dispose(); b3.sauceMat = null; }
-  if (b3.saucePoolMat){ b3.saucePoolMat.dispose(); b3.saucePoolMat = null; }
+  b3.pours = [];
   b3.sauceMat = b3sauceMaterial(THREE);
-  b3.saucePoolMat = b3sauceMaterial(THREE, true);
   if (!b3.sauceMat) return;
   if (B.kind === "waffle") b3buildWaffleSauce(THREE, b3.parts.sauce);
   else if (B.kind === "sundae") b3buildSundaeSauce(THREE, b3.parts.sauce);
   else if (typeof b3buildKindSauce === "function") b3buildKindSauce(THREE, B.kind, b3.parts.sauce);
-  if (B.kind === "waffle" || B.kind === "sundae" || B.kind === "scoop") b3applyDrizzle(THREE);
+  if (b3hasScoops(B.kind)) b3applyDrizzle(THREE);
+  if (pour) b3startPour();
+}
+/* Sauce meshes list their triangles in pouring order, so revealing them in order
+   makes the sauce flow on: over the scoops first, then across the base. */
+function b3startPour(){
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const add = (o, delay, dur) => o.traverse(m => { if (m.isMesh && m.geometry.index && !m.geometry.userData.b3cached) b3.pours.push({ m, n:m.geometry.index.count, t:-delay, dur }); });
+  (b3.slots || []).forEach((s, i) => { if (s && s.mesh) s.mesh.children.forEach(c => { if (c.userData.drizzle) add(c, i * 0.12, 0.75); }); });
+  add(b3.parts.sauce, 0.15, 1.1);
+  b3.pours.forEach(p => p.m.geometry.setDrawRange(0, 0));
+}
+function b3poursUpdate(dt){
+  const L = b3.pours; if (!L || !L.length) return;
+  b3touch();
+  for (let i = L.length - 1; i >= 0; i--){
+    const p = L[i]; p.t += dt; const k = Math.max(0, Math.min(1, p.t / p.dur)), n = Math.floor(p.n * (1 - Math.pow(1 - k, 1.7)) / 3) * 3;
+    p.m.geometry.setDrawRange(0, k >= 1 ? Infinity : n); if (k >= 1) L.splice(i, 1);
+  }
 }
 
 /* portion sizes: a half portion is a visibly smaller serve (about 45% of the
    volume of a full one), scaled around the plate so seating is unchanged */
 const B3_SIZE_SCALE = { Full: 1, Half: 0.68 };
 function b3sizeScale(size){ return B3_SIZE_SCALE[size] || 1; }
+/* The builders ask for toppings one at a time through b3eachTopping. The index is
+   the topping's fixed place in its list, so taking one off never reshuffles the rest. */
+let b3topOnly = null;
+function b3eachTopping(fn){
+  const all = b3toppingsFor(B.kind);
+  (b3topOnly ? [b3topOnly] : B.toppings).forEach(n => fn(n, Math.max(0, all.indexOf(n))));
+}
 function b3syncToppings(THREE){
   if (!b3.parts) return;
-  const g = b3.parts.toppings;
+  const g = b3.parts.toppings, kind = B.kind;
   b3clearGroup(g);
-  const kind = B.kind;
-  if (kind !== "waffle" && kind !== "sundae"){
-    if (typeof b3buildKindToppings === "function") b3buildKindToppings(THREE, g);
-    return;
-  }
-  const tops = b3scoopTopsFromLayout(kind, B.scoops.length);
-  if (kind === "waffle"){
-    const hasS = tops.length > 0;
-    b3addToppings(THREE, g, { kind:"waffle", topY:0.405 + 0.02, maxR:hasS ? 0.98 : 0.96, minR:hasS ? 0.64 : 0.14, scoopTops:tops });
-  } else {
-    const nSc = tops.length;
-    b3addToppings(THREE, g, { kind:"sundae", topY:nSc ? 2.24 : 2.20, maxR:nSc ? 0.62 : 0.46, minR:nSc ? 0.05 : 0.04, scoopTops:tops });
-  }
+  const shown = b3.shownTops, layered = kind === "burger" || kind === "sandwich", rank = n => { const i = B3_TOP_ORDER.indexOf(n); return i < 0 ? 99 : i; };
+  b3.drops = []; b3.occ = []; b3.whips = null;
+  /* big garnishes choose their place first, small ones settle around them */
+  B.toppings.slice().sort((a, b) => rank(a) - rank(b)).forEach(name => {
+    const sub = new THREE.Group(); sub.userData.topping = name; g.add(sub);
+    b3topOnly = name;
+    try{ b3buildOneTopping(THREE, sub, kind); } finally { b3topOnly = null; }
+    b3batch(THREE, sub);
+    const box = new THREE.Box3(), bb = new THREE.Box3(); sub.children.forEach(o => { if (!o.boundingBox && !o.geometry) return bb.setFromObject(o), box.union(bb); if (o.isInstancedMesh) bb.copy(o.boundingBox); else { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); bb.copy(o.geometry.boundingBox).applyMatrix4(o.matrix); } box.union(bb); });
+    const c = box.isEmpty() ? new THREE.Vector3() : box.getCenter(new THREE.Vector3()), at = B.place && B.place.t && B.place.t[name];
+    sub.userData.c = at ? [at[0], at[1]] : [c.x, c.z]; sub.userData.y = c.y;
+    if (shown && !layered && shown.indexOf(name) < 0){ sub.position.y = 0.62; b3.drops.push({ obj:sub, t:0 }); }
+  });
+  b3.shownTops = B.toppings.slice();
+}
+function b3buildOneTopping(THREE, g, kind){
+  if (kind !== "waffle" && kind !== "sundae"){ b3buildKindToppings(THREE, g); return; }
+  b3addToppings(THREE, g, { kind, scoopTops:b3scoopTopsFromLayout(kind, B.scoops.length) });
 }
 
 function b3buildAll(THREE){
@@ -1982,10 +693,10 @@ function b3buildAll(THREE){
   b3.parts = parts;
   root.userData.scaleTarget = b3hasSize(B.kind) ? b3sizeScale(B.size) : 1;
   root.scale.setScalar(root.userData.scaleTarget);
+  root.position.y = B3_LIFT[B.kind] || 0;
   b3.slots = [null, null, null];
-  b3.pops = [];
+  b3.pops = []; b3.drops = []; b3.squash = 0; b3.shownTops = null;
   b3.sauceMat = null;
-  b3.saucePoolMat = null;
   b3rebuildBase(THREE);
   if (b3hasScoops(B.kind)) b3syncScoops(THREE, B.scoops.slice(0, 3));
   b3syncSauce(THREE);
@@ -2003,6 +714,68 @@ function b3rebuildBase(THREE){
   const g = b3.parts.base;
   while (g.children.length){ const c = g.children[0]; g.remove(c); b3disposeObject(c); }
   b3buildBaseInto(THREE, g);
+  b3batch(THREE, g);
+  const f = b3footprint(); b3.blob.children[0].scale.set(f[0] * 2.7, f[1] * 2.7, 1);
+}
+/* bites are plated: the plate hangs below y = 0 and the serve is raised by it */
+const B3_LIFT = { burger:0.13, sandwich:0.13 };
+
+/* Merge every small static piece that shares a look into one mesh. A loaded
+   burger drops from hundreds of draw calls to a few dozen, which is what keeps
+   the studio smooth on the phones customers scan the QR code with. */
+function b3matKey(m){
+  const t = x => x ? x.uuid : "-", c = x => x ? x.getHexString() : "-";
+  return [m.type, c(m.color), m.roughness, m.metalness, m.clearcoat, m.clearcoatRoughness, m.envMapIntensity, m.sheen, c(m.sheenColor),
+    m.side, m.flatShading, m.vertexColors, m.bumpScale, t(m.map), t(m.bumpMap), t(m.normalMap), t(m.roughnessMap),
+    m.normalScale ? m.normalScale.x : "-", c(m.emissive), m.emissiveIntensity].join("|");
+}
+function b3batch(THREE, root){
+  root.updateMatrixWorld(true);
+  const inv = root.matrixWorld.clone().invert(), buckets = {};
+  root.traverse(o => {
+    if (!o.isMesh || o.isInstancedMesh || !o.visible || Array.isArray(o.material) || o.material.transparent || o.userData.noBatch) return;
+    const g = o.geometry; if (!g.attributes.normal || g.attributes.position.count > 12000) return;
+    const k = b3matKey(o.material) + "|" + o.castShadow + o.receiveShadow + !!g.attributes.color;
+    (buckets[k] = buckets[k] || []).push(o);
+  });
+  Object.keys(buckets).forEach(k => {
+    const L = buckets[k]; if (L.length < 2) return;
+    let nv = 0, ni = 0;
+    L.forEach(o => { const g = o.geometry; nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; });
+    const hasCol = !!L[0].geometry.attributes.color;
+    const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), U = new Float32Array(nv * 2), C = hasCol ? new Float32Array(nv * 3) : null;
+    const I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+    const M = new THREE.Matrix4(), NM = new THREE.Matrix3(), v = new THREE.Vector3();
+    let a = 0, b = 0;
+    L.forEach(o => {
+      const g = o.geometry, p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, c = g.attributes.color;
+      M.multiplyMatrices(inv, o.matrixWorld); NM.getNormalMatrix(M);
+      for (let i = 0; i < p.count; i++){
+        const q = a + i;
+        v.fromBufferAttribute(p, i).applyMatrix4(M); P[q * 3] = v.x; P[q * 3 + 1] = v.y; P[q * 3 + 2] = v.z;
+        v.fromBufferAttribute(n, i).applyMatrix3(NM).normalize(); N[q * 3] = v.x; N[q * 3 + 1] = v.y; N[q * 3 + 2] = v.z;
+        if (u){ U[q * 2] = u.getX(i); U[q * 2 + 1] = u.getY(i); }
+        if (C && c){ C[q * 3] = c.getX(i); C[q * 3 + 1] = c.getY(i); C[q * 3 + 2] = c.getZ(i); }
+      }
+      const cnt = g.index ? g.index.count : p.count;
+      for (let i = 0; i < cnt; i++) I[b + i] = a + (g.index ? g.index.getX(i) : i);
+      a += p.count; b += cnt;
+    });
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(P, 3));
+    geo.setAttribute("normal", new THREE.BufferAttribute(N, 3));
+    geo.setAttribute("uv", new THREE.BufferAttribute(U, 2));
+    if (C) geo.setAttribute("color", new THREE.BufferAttribute(C, 3));
+    geo.setIndex(new THREE.BufferAttribute(I, 1));
+    const m = new THREE.Mesh(geo, L[0].material);
+    m.castShadow = L[0].castShadow; m.receiveShadow = L[0].receiveShadow;
+    L.forEach((o, i) => {
+      o.parent.remove(o);
+      if (!o.geometry.userData.b3cached) o.geometry.dispose();
+      if (i && o.material !== m.material && !o.material.userData.b3cached) o.material.dispose();
+    });
+    root.add(m);
+  });
 }
 
 function b3sameList(a, b){
@@ -2019,7 +792,8 @@ function b3build(){
   if (!b3 || !window.THREE) return;
   const THREE = window.THREE;
   const now = { kind:B.kind, base:B.base, size:B.size, scoops:B.scoops.slice(0, 3), sauce:B.sauce || "",
-    toppings:B.toppings.slice(), extras:(B.extras || []).slice(), serve:B.serve || "", prefs:(B.prefs || []).slice() };
+    toppings:B.toppings.slice(), extras:(B.extras || []).slice(), serve:B.serve || "", prefs:(B.prefs || []).slice(),
+    pour:B.pour || "", drips:B.drips !== false, place:JSON.stringify(B.place || {}) };
   const prev = b3.state;
   const first = !b3.root || !b3.parts;
   /* photo textures decode asynchronously: if more arrived since the last build,
@@ -2030,35 +804,79 @@ function b3build(){
     b3.texStamp = typeof b3texLoaded === "number" ? b3texLoaded : 0;
     b3.state = now;
     b3fit(first);
-    b3.renderer.render(b3.scene, b3.cam);
+    b3syncSel(); b3touch(3);
     return;
   }
+  const placeChanged = prev.place !== now.place;
   const scoopsChanged = b3hasScoops(now.kind) && !b3sameList(prev.scoops, now.scoops);
-  const sauceChanged = (prev.sauce || "") !== now.sauce;
+  const sauceChanged = (prev.sauce || "") !== now.sauce || prev.pour !== now.pour || prev.drips !== now.drips;
   const toppingsChanged = !b3sameList(prev.toppings, now.toppings);
   const sizeChanged = prev.size !== now.size;
   const extrasChanged = !b3sameList(prev.extras, now.extras);
   const serveChanged = (prev.serve || "") !== now.serve;
   const prefsChanged = !b3sameList(prev.prefs, now.prefs);
-  if (!scoopsChanged && !sauceChanged && !toppingsChanged && !sizeChanged && !extrasChanged && !serveChanged && !prefsChanged) return;
-  const baseDirty = extrasChanged || serveChanged;
+  if (!scoopsChanged && !sauceChanged && !toppingsChanged && !sizeChanged && !extrasChanged && !serveChanged && !prefsChanged && !placeChanged) return;
+  /* burger and sandwich toppings are layers of the stack, and "No onion" takes the onion out */
+  const layered = now.kind === "burger" || now.kind === "sandwich";
+  const baseDirty = extrasChanged || serveChanged || (layered && (toppingsChanged || prefsChanged));
+  if (layered && (baseDirty || sauceChanged)) b3.squash = 1;
   if (baseDirty) b3rebuildBase(THREE);
-  if (scoopsChanged) b3syncScoops(THREE, now.scoops);
+  if (scoopsChanged || (placeChanged && b3hasScoops(now.kind))) b3syncScoops(THREE, now.scoops);
   /* sauce rides the scoop caps as well as the base, so a scoop or base change rebuilds it too */
-  if (sauceChanged || scoopsChanged || baseDirty) b3syncSauce(THREE);
-  if (scoopsChanged || sauceChanged || toppingsChanged || baseDirty) b3syncToppings(THREE);
+  if (sauceChanged || scoopsChanged || baseDirty || placeChanged) b3syncSauce(THREE, sauceChanged);
+  if (scoopsChanged || sauceChanged || toppingsChanged || baseDirty || placeChanged) b3syncToppings(THREE);
   if (sizeChanged && b3hasSize(now.kind)) b3.root.userData.scaleTarget = b3sizeScale(now.size);
   b3.state = now;
   b3fit(false);
-  b3.renderer.render(b3.scene, b3.cam);
+  b3syncSel();
+  b3touch(3);
 }
 
+/* Phones: fill the frame. Measured on the real outline as it spins, not on a box around it,
+   so the dish can be as large as the stage allows. Spare height goes above it, where the
+   title and the side buttons are. */
+function b3fitPhone(instant){
+  const THREE = window.THREE, root = b3.root, v = new THREE.Vector3(), M = new THREE.Matrix4(), pts = [], keep = root.scale.x, rot = b3.group.rotation.y, py = b3.group.position.y;
+  const lifted = (b3.drops || []).map(d => { const y = d.obj.position.y; d.obj.position.y = 0; return y; });
+  root.scale.setScalar(1); b3.group.rotation.y = 0; b3.group.position.y = 0; b3.group.updateMatrixWorld(true);
+  root.traverse(o => {
+    if (!o.isMesh || !o.visible || o.userData.outline) return;
+    if (o.isInstancedMesh){ for (let i = 0; i < o.count; i += 3){ o.getMatrixAt(i, M); v.setFromMatrixPosition(M).applyMatrix4(o.matrixWorld); pts.push([v.y, Math.hypot(v.x, v.z)]); } return; }
+    const p = o.geometry.attributes.position, step = Math.max(1, Math.floor(p.count / 260));
+    for (let i = 0; i < p.count; i += step){ v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); pts.push([v.y, Math.hypot(v.x, v.z)]); }
+  });
+  root.scale.setScalar(keep); b3.group.rotation.y = rot; b3.group.position.y = py; b3.group.updateMatrixWorld(true);
+  lifted.forEach((y, i) => { b3.drops[i].obj.position.y = y; });
+  if (!pts.length) return;
+  let lo = 1e9, hi = -1e9; pts.forEach(q => { lo = Math.min(lo, q[0]); hi = Math.max(hi, q[0]); });
+  const N = 14, rows = Array.from({ length:N }, () => null);
+  pts.forEach(q => { const k = Math.min(N - 1, Math.floor((q[0] - lo) / (hi - lo + 1e-6) * N)); if (!rows[k] || q[1] > rows[k][1]) rows[k] = q; });
+  const rim = []; rows.concat([[lo, 0], [hi, 0]]).forEach(q => { if (q) for (let a = 0; a < 16; a++) rim.push(new THREE.Vector3(Math.cos(a * Math.PI / 8) * q[1], q[0], Math.sin(a * Math.PI / 8) * q[1])); });
+  const cam = b3.cam, dir = b3pitchDir(0.16, new THREE.Vector3()), at = new THREE.Vector3(0, (lo + hi) / 2, 0), H = Math.max(120, b3.renderer.domElement.clientHeight || 300);
+  const top = 1 - 2 * (H < 300 ? 40 : 50) / H, low = -1 + 2 * 9 / H, tan = Math.tan(cam.fov * Math.PI / 360);
+  /* the column of buttons on the right: beside it the dish may not be wider than the gap */
+  const btn = document.querySelector('#v-build [data-b3action="view"]'), W = b3.renderer.domElement.clientWidth || 360;
+  const colY = btn ? 1 - 2 * (btn.offsetTop + btn.offsetHeight + 3) / H : 1, colX = btn ? 2 * (btn.offsetLeft - 3) / W - 1 : 1;
+  const see = d => {
+    cam.position.copy(at).addScaledVector(dir, d); cam.lookAt(at); cam.updateMatrixWorld(true);
+    const on = rim.map(q => { v.copy(q).project(cam); return [Math.abs(v.x), v.y]; }), a = Math.max(...on.map(q => q[1])), b = Math.min(...on.map(q => q[1]));
+    /* where it will stand: low in the frame, spare height above it */
+    const shift = low + (a - b) / 2 + (top - low - a + b) * 0.12 - (a + b) / 2;
+    return { shift, fits:a - b < top - low && on.every(q => q[0] < (q[1] + shift > colY ? colX : 0.95)) };
+  };
+  let near = 1.5, far = 42;
+  for (let i = 0; i < 26; i++){ const d = (near + far) / 2; if (see(d).fits) far = d; else near = d; }
+  for (let i = 0; i < 3; i++) at.y -= see(far).shift * far * tan / 0.83;
+  b3.baseDist = far; b3.home.copy(at); if (!b3.sel) b3.target.copy(at);
+  b3applyCam(!!instant);
+}
 function b3fit(instant){
   if (!b3 || !window.THREE || !b3.root) return;
   const THREE = window.THREE;
   const g = b3.group, root = b3.root;
   const prevRot = g.rotation.clone(), prevPos = g.position.clone();
   const keepScale = root.scale.x;
+  const falling = (b3.drops || []).map(d => { const y = d.obj.position.y; d.obj.position.y = 0; return y; });
   /* always frame the full-size serve so switching to a half portion visibly
      shrinks the dessert in the stage instead of the camera zooming back in */
   root.scale.setScalar(1);
@@ -2066,23 +884,27 @@ function b3fit(instant){
   const box = new THREE.Box3();
   root.traverse(o => {
     if (o.isMesh && o.geometry && o.visible){
-      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
-      if (o.geometry.boundingBox){
-        const bb = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);
+      if (o.userData.outline) return;
+      const gb = o.isInstancedMesh ? o.boundingBox : o.geometry.boundingBox || (o.geometry.computeBoundingBox(), o.geometry.boundingBox);
+      if (gb){
+        const bb = gb.clone().applyMatrix4(o.matrixWorld);
         box.union(bb);
       }
     }
   });
   root.scale.setScalar(keepScale);
+  falling.forEach((y, i) => { b3.drops[i].obj.position.y = y; });
   g.rotation.copy(prevRot); g.position.copy(prevPos); g.updateMatrixWorld(true);
   if (box.isEmpty()) return;
+  if (b3isPhone() && !b3.shooting){ b3fitPhone(instant); return; }
   const center = box.getCenter(new THREE.Vector3());
   const corners = [];
   for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z])
     corners.push(new THREE.Vector3(x, y, z));
   const cam = b3.cam, v = new THREE.Vector3();
+  const dir = b3pitchDir(0.16, new THREE.Vector3());
   const tryDist = d => {
-    cam.position.copy(center).addScaledVector(b3.camDir, d);
+    cam.position.copy(center).addScaledVector(dir, d);
     cam.lookAt(center); cam.updateMatrixWorld(true); cam.updateProjectionMatrix();
     for (const c of corners){
       v.copy(c).project(cam);
@@ -2092,10 +914,16 @@ function b3fit(instant){
   };
   let lo = 0.4, hi = 42;
   for (let i = 0; i < 34; i++){ const mid = (lo + hi) / 2; if (tryDist(mid)) hi = mid; else lo = mid; }
-  b3.baseDist = Math.max(2.4, hi);
+  b3.baseDist = Math.max(2.4, hi) * 0.96;
   const size = box.getSize(new THREE.Vector3());
-  b3.target.copy(center);
-  b3.target.y -= Math.min(0.20, Math.max(0.05, size.y * 0.036));
+  b3.home.copy(center);
+  b3.home.y -= Math.min(0.20, Math.max(0.05, size.y * 0.036));
+  /* centre the dish between the toolbar and the hint bar, whatever the shape of the frame */
+  cam.position.copy(b3.home).addScaledVector(dir, b3.baseDist); cam.lookAt(b3.home); cam.updateMatrixWorld(true);
+  let hiY = -9, loY = 9; for (const c of corners){ v.copy(c).project(cam); hiY = Math.max(hiY, v.y); loY = Math.min(loY, v.y); }
+  const ceil = 1 - 108 / Math.max(180, b3.renderer.domElement.clientHeight || 400), lift = Math.max(Math.min(0.10 - (hiY + loY) / 2, ceil - hiY), Math.min(0, -0.93 - loY));
+  b3.home.y -= lift * b3.baseDist * Math.tan(cam.fov * Math.PI / 360);
+  if (!b3.sel) b3.target.copy(b3.home);
   b3applyCam(instant === true);
 }
 
@@ -2104,34 +932,129 @@ function b3resize(){
   const host = $("b3stagehost"); if (!host) return;
   const w = Math.round(host.clientWidth), h = Math.round(host.clientHeight);
   if (!w || !h) return;
-  b3.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  b3.floor.material.color.setHex(b3look().floor);
+  b3.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, b3.dprCap));
   b3.renderer.setSize(w, h, false);
   b3.cam.aspect = w / h;
   b3.cam.updateProjectionMatrix();
   b3fit(true);
 }
 
-function b3rayFromEvent(e){
-  const cv = b3.renderer.domElement;
-  const r = cv.getBoundingClientRect();
-  const pt = new window.THREE.Vector2(
-    ((e.clientX - r.left) / r.width) * 2 - 1,
-    -((e.clientY - r.top) / r.height) * 2 + 1
-  );
-  b3.ray.setFromCamera(pt, b3.cam);
-  return b3.ray.intersectObjects(b3.scoopMeshes, false);
+function b3aim(e){
+  const r = b3.renderer.domElement.getBoundingClientRect();
+  b3.ray.setFromCamera(new window.THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), b3.cam);
+  return b3.ray;
+}
+/* which scoop or topping is under the finger? */
+function b3hit(e){
+  if (!b3.parts) return null;
+  const tops = b3.parts.toppings.children, hits = b3aim(e).intersectObjects(b3.scoopMeshes.concat(tops), true);
+  for (const h of hits){
+    if (h.object.userData.outline) continue;
+    for (let o = h.object; o; o = o.parent){
+      if (o.userData.scoop && b3.scoopMeshes.indexOf(o) >= 0) return { type:"scoop", i:o.userData.slot, name:o.userData.scoop, obj:o, point:h.point };
+      if (o.userData.topping) return { type:"top", name:o.userData.topping, obj:o, point:h.point };
+    }
+  }
+  return null;
+}
+function b3sameSel(a, b){ return !!a && !!b && a.type === b.type && a.name === b.name && (a.type !== "scoop" || a.i === b.i); }
+function b3canMove(s){
+  if (!s) return false;
+  if (s.type === "scoop") return B.kind === "waffle" || B.scoops.length > 1;
+  return B.kind === "waffle" || B.kind === "sundae" || (B.kind === "scoop" && B.scoops.length > 0);
+}
+function b3selObj(){
+  const s = b3 && b3.sel; if (!s || !b3.parts) return null;
+  if (s.type === "scoop"){ const q = b3.slots[s.i]; return q && q.mesh && !q.leaving && q.name === s.name ? q.mesh : null; }
+  return b3.parts.toppings.children.find(o => o.userData.topping === s.name) || null;
+}
+function b3select(s){
+  if (!b3) return;
+  if (s && !b3.sel) b3.spinBefore = b3.autoSpin;
+  if (!s && b3.sel) b3.autoSpin = !!b3.spinBefore;
+  b3.sel = s ? { type:s.type, i:s.i, name:s.name } : null;
+  if (s){ b3.autoSpin = false; b3.vel = 0; b3.ry = b3.group.rotation.y; }
+  b3syncSel(); b3syncTools();
+}
+/* a thin warm outline around the chosen piece, the camera easing towards it, and its little menu */
+function b3syncSel(){
+  if (!b3 || !window.THREE) return;
+  const THREE = window.THREE;
+  (b3.lines || []).forEach(o => { if (o.parent) o.parent.remove(o); if (o.isInstancedMesh) o.dispose(); }); b3.lines = [];
+  const obj = b3selObj(); if (!obj && b3.sel){ b3.sel = null; b3.autoSpin = !!b3.spinBefore; b3syncTools(); }
+  if (obj){
+    if (!b3.lineMat){ b3.lineMat = new THREE.MeshBasicMaterial({ color:0xffc64d, side:THREE.BackSide, toneMapped:false }); b3.lineMat.userData.b3cached = true;
+      b3.lineMat.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace("#include <begin_vertex>", "vec3 transformed = position + normal * 0.017;"); }; }
+    const L = []; obj.traverse(o => { if (o.isMesh && !(o.parent && o.parent !== obj && o.parent.userData.drizzle) && !(b3.sel.type === "scoop" && o !== obj)) L.push(o); });
+    L.forEach(o => {
+      const m = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, b3.lineMat, o.count) : new THREE.Mesh(o.geometry, b3.lineMat);
+      if (o.isInstancedMesh){ m.instanceMatrix = o.instanceMatrix; m.boundingBox = o.boundingBox; m.boundingSphere = o.boundingSphere; }
+      if (o !== obj) m.applyMatrix4(o.matrix);
+      m.userData.outline = true; m.raycast = () => {}; (o === obj ? obj : o.parent).add(m); b3.lines.push(m);
+    });
+    const p = obj.userData.scoop ? obj.position : new THREE.Vector3(obj.userData.c[0], obj.userData.y, obj.userData.c[1]);
+    b3.target.copy(b3.home).lerp(p.clone().multiplyScalar(b3.root.scale.x).applyAxisAngle(new THREE.Vector3(0, 1, 0), b3.ry), 0.30);
+  } else b3.target.copy(b3.home);
+  const box = $("b3sel"), hint = $("b3hint");
+  if (box){
+    box.hidden = !obj; if (hint) hint.hidden = !!obj;
+    if (obj){
+      const s = b3.sel, moved = B.place && (s.type === "scoop" ? B.kind === "waffle" && B.place.s && B.place.s[s.i] : B.place.t && B.place.t[s.name]);
+      box.innerHTML = '<span><b>' + esc(s.name) + '</b><small>' + (!b3canMove(s) ? "Selected" : s.type === "scoop" && B.kind !== "waffle" ? "Drag onto another scoop to swap" : "Drag it to move") + '</small></span>' +
+        (moved ? '<button type="button" data-b3action="sel-home">Put back</button>' : "") + '<button type="button" class="rem" data-b3action="sel-remove">Remove</button><button type="button" class="x" data-b3action="sel-done" aria-label="Done">\u00d7</button>';
+    }
+  }
+  b3touch(3);
+}
+function b3removeSel(){
+  const s = b3 && b3.sel; if (!s) return; b3select(null);
+  b3mutate(() => {
+    if (s.type === "scoop"){ if (B.scoops[s.i] !== s.name) return false; b3cutScoop(s.i); }
+    else { const j = B.toppings.indexOf(s.name); if (j < 0) return false; B.toppings.splice(j, 1); }
+  }, { toastMsg:s.name + (s.type === "scoop" ? " scoop removed" : " removed") });
+}
+function b3homeSel(){
+  const s = b3 && b3.sel; if (!s) return;
+  b3mutate(() => { if (s.type === "scoop") B.place.s[s.i] = null; else delete B.place.t[s.name]; }, { toastMsg:s.name + " put back" });
 }
 function b3tap(e){
-  if (!b3 || !b3.scoopMeshes.length) return;
-  const hits = b3rayFromEvent(e);
-  if (!hits.length) return;
-  const name = hits[0].object.userData.scoop;
-  const slotIdx = hits[0].object.userData.slot;
-  if (!name) return;
-  b3mutate(() => {
-    const j = (B.scoops[slotIdx] === name) ? slotIdx : B.scoops.lastIndexOf(name);
-    if (j >= 0) B.scoops.splice(j, 1); else return false;
-  }, { toastMsg:name + " scoop removed" });
+  if (!b3) return;
+  const h = b3hit(e); b3select(h && !b3sameSel(h, b3.sel) ? h : null);
+}
+/* dragging the chosen piece: it follows the finger on a level plane through itself */
+function b3grabStart(e){
+  if (!b3.sel || !b3canMove(b3.sel)) return false;
+  const h = b3hit(e); if (!b3sameSel(h, b3.sel)) return false;
+  const THREE = window.THREE, pl = new THREE.Plane(new THREE.Vector3(0, 1, 0), -h.point.y);
+  if (h.type === "scoop"){ const q = b3.slots[h.i]; b3untrackPop(q); q.anim = null; h.obj.scale.setScalar(q.targetScale); }
+  b3.drops.forEach(d => { d.obj.position.y = 0; }); b3.drops = [];
+  b3.grab = { sel:b3.sel, obj:h.obj, pl, from:b3.root.worldToLocal(h.point.clone()), home:h.obj.position.clone(), moved:false };
+  return true;
+}
+function b3grabMove(e){
+  const g = b3.grab, THREE = window.THREE, p = b3aim(e).ray.intersectPlane(g.pl, new THREE.Vector3()); if (!p) return;
+  b3.root.worldToLocal(p); const dx = p.x - g.from.x, dz = p.z - g.from.z;
+  if (Math.hypot(dx, dz) < 0.02 && !g.moved) return;
+  g.moved = true;
+  const c = g.sel.type === "scoop" ? [g.home.x, g.home.z] : g.obj.userData.c; let x = c[0] + dx, z = c[1] + dz;
+  if (B.kind === "waffle") [x, z] = b3clampWaffleXZ(x, z, g.sel.type === "scoop" ? 0.42 * (b3.slots[g.sel.i].targetScale || 1) : 0.24);
+  else { const l = Math.hypot(x, z), m = B.kind === "scoop" ? 0.42 : 0.60; if (l > m){ x *= m / l; z *= m / l; } }
+  g.to = [x, z]; g.obj.position.set(g.home.x + x - c[0], g.home.y + 0.09, g.home.z + z - c[1]); b3touch();
+}
+function b3grabEnd(cancelled){
+  const g = b3.grab; b3.grab = null; if (!g) return;
+  const back = () => { g.obj.position.copy(g.home); b3touch(); };
+  if (cancelled || !g.moved || !g.to) return back();
+  const at = g.to.map(v => Math.round(v * 100) / 100);
+  if (g.sel.type === "top"){ g.obj.position.copy(g.home); b3mutate(() => { B.place.t[g.sel.name] = at; }, { toastMsg:g.sel.name + " moved" }); return; }
+  if (B.kind === "waffle"){ b3mutate(() => { while (B.place.s.length < B.scoops.length) B.place.s.push(null); B.place.s[g.sel.i] = at; }, { toastMsg:g.sel.name + " scoop moved" }); return; }
+  /* in a glass, cup or cone there is no spare room: dropping on a neighbour swaps the two */
+  let j = -1, best = Math.hypot(g.to[0] - g.home.x, g.to[1] - g.home.z) * 1.15;
+  b3.slots.forEach((q, i) => { if (!q || i === g.sel.i) return; const d = Math.hypot(q.sp[0] - g.to[0], q.sp[2] - g.to[1]); if (d < best){ best = d; j = i; } });
+  if (j < 0 || B.scoops[j] === g.sel.name) return back();
+  const i = g.sel.i; g.obj.position.copy(g.home); b3.sel = { type:"scoop", i:j, name:g.sel.name };
+  b3mutate(() => { const q = B.scoops[i]; B.scoops[i] = B.scoops[j]; B.scoops[j] = q; }, { toastMsg:"Scoops swapped" });
 }
 function b3pinchDist(){
   const pts = Array.from(b3.pointers.values());
@@ -2142,19 +1065,21 @@ function b3pinchDist(){
 function b3bindCanvas(canvas){
   const THREE = window.THREE;
   canvas.setAttribute("role", "img");
-  canvas.setAttribute("aria-label", "Interactive 3D preview of your custom dessert. Drag to rotate, pinch or scroll to zoom, and tap a scoop to remove it.");
+  canvas.setAttribute("aria-label", "Interactive 3D preview of your custom dessert. Drag to rotate, pinch or scroll to zoom, tap a scoop or topping to select it, then drag it to move it.");
 
   canvas.addEventListener("pointerdown", e => {
     if (!b3) return;
     if (e.pointerType === "mouse" && e.button !== 0) return;
+    canvas.parentNode.classList.add("touched");   /* the how-to line has done its job */
     b3.pointers.set(e.pointerId, { x:e.clientX, y:e.clientY });
     try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
     if (b3.pointers.size === 1){
       b3.drag = true; b3.moved = 0; b3.lx = e.clientX; b3.ly = e.clientY; b3.vel = 0;
       b3.downTime = performance.now(); b3.moveT = 0; b3.wasPinch = false;
+      if (b3grabStart(e)) b3.drag = false;
       canvas.style.cursor = "grabbing";
     } else {
-      b3.drag = false; b3.wasPinch = true; b3.pinchDist = b3pinchDist();
+      b3grabEnd(true); b3.drag = false; b3.wasPinch = true; b3.pinchDist = b3pinchDist();
       b3.moved = 999; b3.vel = 0;
     }
   });
@@ -2171,12 +1096,13 @@ function b3bindCanvas(canvas){
       b3.moved = 999;
       return;
     }
+    if (b3.grab){ b3.moved += Math.abs(e.clientX - b3.lx) + Math.abs(e.clientY - b3.ly); b3.lx = e.clientX; b3.ly = e.clientY; if (b3.moved > 5) b3grabMove(e); return; }
     if (!b3.drag){
       if (e.pointerType === "mouse" && b3.pointers.size === 0){
         const now = performance.now();
         if (!b3.hoverAt || now - b3.hoverAt > 70){
           b3.hoverAt = now;
-          canvas.style.cursor = b3.scoopMeshes.length && b3rayFromEvent(e).length ? "pointer" : "grab";
+          const h = b3hit(e); canvas.style.cursor = !h ? "grab" : b3sameSel(h, b3.sel) && b3canMove(h) ? "move" : "pointer";
         }
       }
       return;
@@ -2188,7 +1114,7 @@ function b3bindCanvas(canvas){
     const gap = Math.max(8, Math.min(120, nowMs - (b3.moveT || nowMs - 16))) / 1000;
     b3.moveT = nowMs;
     b3.vel = Math.max(-9, Math.min(9, (dx * 0.0082) / gap));
-    b3.rx = Math.max(-0.32, Math.min(0.82, b3.rx + dy * 0.0052));
+    b3.rx = Math.max(-0.36, Math.min(0.82, b3.rx + dy * 0.0052));
     b3.lx = e.clientX; b3.ly = e.clientY;
   });
   const endPointer = (e, cancelled) => {
@@ -2203,9 +1129,10 @@ function b3bindCanvas(canvas){
     if (b3.pointers.size === 0){
       const isTap = !cancelled && !b3.wasPinch && b3.moved < 7 && (performance.now() - b3.downTime) < 480;
       if (cancelled) b3.vel = 0;
+      const held = b3.grab && b3.grab.moved; b3grabEnd(cancelled);
       b3.drag = false; b3.wasPinch = false; b3.pinchDist = null;
       canvas.style.cursor = "grab";
-      if (isTap) b3tap(e);
+      if (isTap && !held) b3tap(e);
     }
   };
   canvas.addEventListener("pointerup", e => endPointer(e, false));
@@ -2222,15 +1149,52 @@ function b3bindCanvas(canvas){
   canvas.addEventListener("contextmenu", e => e.preventDefault());
 }
 
+/* soft occlusion right under the food: what makes it sit instead of hover */
+function b3contactShadow(THREE){
+  const c = document.createElement("canvas"); c.width = c.height = 128;
+  const x = c.getContext("2d"), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, "rgba(58,32,10,.62)"); g.addColorStop(0.62, "rgba(58,32,10,.46)");
+  g.addColorStop(0.78, "rgba(58,32,10,.17)"); g.addColorStop(1, "rgba(58,32,10,0)");
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({
+    map:new THREE.CanvasTexture(c), transparent:true, depthWrite:false, toneMapped:false }));
+  m.rotation.x = -Math.PI / 2; m.position.y = -0.002; m.renderOrder = -1;
+  const holder = new THREE.Group(); holder.add(m); return holder;
+}
+/* fades the studio floor out before anyone can see where it ends */
+function b3floorTex(THREE){
+  const N = 256, c = document.createElement("canvas"); c.width = c.height = N; const x = c.getContext("2d"), g = x.createRadialGradient(N / 2, N / 2, 0, N / 2, N / 2, N / 2);
+  g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.40, "rgba(255,255,255,.88)"); g.addColorStop(0.72, "rgba(255,255,255,.30)"); g.addColorStop(1, "rgba(255,255,255,0)");
+  x.fillStyle = g; x.fillRect(0, 0, N, N); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function b3footprint(){
+  switch (B.kind){
+    case "waffle": return [1.62, 1.62];
+    case "sundae": return [0.58, 0.58];
+    case "burger": return [1.00, 1.00];
+    case "sandwich": return [1.18, 1.18];
+    case "fries": return [0.62, 0.44];
+    case "shake": return [0.53, 0.53];
+    case "kulfi": return B.serve === "Matka" ? [0.50, 0.50] : [0.40, 0.40];
+    default: return [0.45, 0.45];
+  }
+}
 function b3mount(){
   const host = $("b3stagehost");
   if (!host) return;
   if (!window.THREE){
+    /* the 3D library is only fetched when somebody opens the studio */
+    if (window.b3loadThree && !b3mount.failed){
+      if (!b3mount.wait) b3mount.wait = window.b3loadThree().then(() => { b3mount.wait = null; b3mount(); }, () => { b3mount.wait = null; b3mount.failed = true; b3mount(); });
+      return;
+    }
+    const spin = host.querySelector(".b3load"); if (spin) spin.remove();
     if (!host.querySelector(".b3nothree"))
-      host.insertAdjacentHTML("beforeend", '<div class="b3nothree">3D needs the three.js library from the CDN and it did not load. Everything else works: the prices and the cart are the same.</div>');
+      host.insertAdjacentHTML("beforeend", '<div class="b3nothree">The 3D view could not load. Check the connection and open this page again. Prices and the cart still work the same.</div>');
     return;
   }
   const THREE = window.THREE;
+  const load = host.querySelector(".b3load");
   if (!b3){
     const canvas = document.createElement("canvas");
     canvas.id = "b3canvas";
@@ -2245,50 +1209,53 @@ function b3mount(){
     if (THREE.SRGBColorSpace !== undefined) renderer.outputColorSpace = THREE.SRGBColorSpace;
     else if (THREE.sRGBEncoding !== undefined) renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.0;
+    renderer.toneMappingExposure = 0.98;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap; /* the only filter that honours shadow.radius */
 
     const scene = new THREE.Scene();
     scene.background = null;
     renderer.setClearColor(0x000000, 0);
-    /* no table or pedestal base — the dessert floats directly over the CSS stage.
-       An invisible shadow catcher keeps a soft contact shadow underneath it. */
-    const shadowCatcher = new THREE.Mesh(new THREE.CircleGeometry(3.6, 64),
-      new THREE.ShadowMaterial({ color:0x2a1b10, opacity:0.26 }));
-    shadowCatcher.rotation.x = -Math.PI / 2; shadowCatcher.position.y = -0.004;
-    shadowCatcher.receiveShadow = true; scene.add(shadowCatcher);
+    /* a seamless studio sweep: matte, lit only by the lamps, melting into the backdrop */
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(5.2, 72), new THREE.MeshLambertMaterial({ color:b3look().floor, map:b3floorTex(THREE), transparent:true, depthWrite:false }));
+    floor.rotation.x = -Math.PI / 2; floor.position.y = -0.004; floor.receiveShadow = true; floor.renderOrder = -2; scene.add(floor);
 
-    const cam = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
+    const cam = new THREE.PerspectiveCamera(27, 1, 0.5, 60);
     cam.position.set(0, 3.45, 7.2);
     scene.environment = b3env(THREE, renderer);
-    scene.add(new THREE.HemisphereLight(0xfff8ec, 0x8b6a48, 0.42));
-    const key = new THREE.DirectionalLight(0xfff1d8, 2.85);
-    key.position.set(4.2, 8.2, 5.4); key.castShadow = true;
-    const sm = Math.min(2048, renderer.capabilities.maxTextureSize || 2048);
+    /* side-back key as in food photography: it rakes across every ridge and curl */
+    scene.add(new THREE.HemisphereLight(0xfff4e4, 0x7a5a40, 0.38));
+    const key = new THREE.DirectionalLight(0xffefd8, 2.9);
+    key.position.set(-4.6, 7.6, 1.2); key.castShadow = true;
+    const sm = Math.min(window.innerWidth < 700 ? 1024 : 2048, renderer.capabilities.maxTextureSize || 2048);
     key.shadow.mapSize.set(sm, sm);
-    key.shadow.camera.near = 1.5; key.shadow.camera.far = 26;
-    key.shadow.camera.left = -3.6; key.shadow.camera.right = 3.6;
-    key.shadow.camera.top = 3.8; key.shadow.camera.bottom = -3.6;
-    key.shadow.bias = -0.00035; key.shadow.normalBias = 0.02; key.shadow.radius = 4.5;
+    key.shadow.camera.near = 1.5; key.shadow.camera.far = 20;
+    key.shadow.camera.left = -3.2; key.shadow.camera.right = 3.2; key.shadow.camera.top = 3.4; key.shadow.camera.bottom = -3.2;
+    key.shadow.bias = -0.0004; key.shadow.normalBias = 0.018; key.shadow.radius = 7;
     scene.add(key);
-    const rim = new THREE.DirectionalLight(0xffe9d2, 1.2); rim.position.set(-5.2, 4.6, -4.8); scene.add(rim);
-    const warm = new THREE.DirectionalLight(0xffc78c, 0.48); warm.position.set(-1.6, 2.8, 5.4); scene.add(warm);
-    const fill = new THREE.DirectionalLight(0xfff7ee, 0.3); fill.position.set(3.8, 2.4, 4.8); scene.add(fill);
+    const rim = new THREE.DirectionalLight(0xfff0dc, 1.15); rim.position.set(3.6, 4.4, -5.6); scene.add(rim);
+    const fill = new THREE.DirectionalLight(0xffe2c4, 0.62); fill.position.set(3.4, 3.2, 6.0); scene.add(fill);
 
     const group = new THREE.Group(); scene.add(group);
+    const blob = b3contactShadow(THREE); group.add(blob);
+    const calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     const fx = new THREE.Group(); scene.add(fx);
     b3 = {
-      renderer, scene, cam, group, fx,
+      renderer, scene, cam, group, fx, blob, floor, pitch:0.16, dirty:2, dprCap:2, drops:[], squash:0,
       drag:false, lx:0, ly:0, ry:0.42, rx:0.16, vel:0, moved:0,
-      autoSpin:true, serveT:1, zoom:1, baseDist:7.2,
+      autoSpin:!calm, serveT:1, zoom:1, baseDist:7.2,
       camDir:new THREE.Vector3(0, 0.46, 1).normalize(),
-      target:new THREE.Vector3(0, 1, 0),
+      target:new THREE.Vector3(0, 1, 0), home:new THREE.Vector3(0, 1, 0), sel:null, grab:null, pours:[], lines:[],
       camCur:null, root:null, parts:null, slots:[null, null, null], state:null,
       scoopMats:{}, sauceMat:null, pops:[], scoopMeshes:[], pointers:new Map(),
       ray:new THREE.Raycaster()
     };
     b3bindCanvas(canvas);
+    canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); b3stop(); });
+    canvas.addEventListener("webglcontextrestored", () => {
+      b3envCache = null; b3.scene.environment = b3env(THREE, renderer);
+      b3touch(); if (!b3raf && !document.hidden) b3loop();
+    });
     b3texInit();
     if (window.ResizeObserver) new ResizeObserver(() => b3resize()).observe(host);
     window.addEventListener("resize", () => b3resize());
@@ -2304,14 +1271,29 @@ function b3mount(){
   if (b3.renderer.domElement.parentNode !== host) host.insertBefore(b3.renderer.domElement, host.firstChild);
   b3resize();
   b3build();
+  if (b3.warming === undefined) b3warm();
+  if (load && !b3.warming) load.remove();
   if (!b3raf && !document.hidden) b3loop();
   b3syncTools();
+}
+/* The very first picture needs its shaders built. The graphics driver does that in the
+   background while the loader turns, so the page stays usable instead of freezing. */
+function b3warm(){
+  const r = b3.renderer, t0 = performance.now(); b3.warming = true;
+  try{ r.compile(b3.scene, b3.cam); }catch(err){ b3.warming = false; return; }
+  const look = () => {
+    if (!b3) return;
+    const ready = (r.info.programs || []).every(p => !p.isReady || p.isReady());
+    if (!ready && performance.now() - t0 < 9000){ setTimeout(look, 40); return; }
+    b3.warming = false; b3lastT = 0; document.querySelectorAll(".b3load").forEach(n => n.remove()); b3touch(3);
+  };
+  setTimeout(look, 30);
 }
 
 let b3lastT = 0;
 function b3loop(now){
   b3raf = requestAnimationFrame(b3loop);
-  if (!b3) return;
+  if (!b3 || b3.warming) return;
   const t = typeof now === "number" ? now : performance.now();
   let dt = b3lastT ? (t - b3lastT) / 1000 : 0.016;
   b3lastT = t;
@@ -2321,16 +1303,17 @@ function b3loop(now){
   if (!b3.drag){
     if (Math.abs(b3.vel || 0) > 0.006){
       b3.ry += b3.vel * dt;
-      b3.vel *= Math.exp(-9 * dt);
+      b3.vel *= Math.exp(-3.4 * dt);   /* glides on like a plate on a turntable */
     } else {
       b3.vel = 0;
       if (b3.autoSpin && b3.serveT >= 1) b3.ry += 0.2 * dt;
     }
   }
   const kRot = 1 - Math.exp(-8 * dt);
-  g.rotation.y += (b3.ry - g.rotation.y) * kRot;
-  g.rotation.x += (b3.rx - g.rotation.x) * kRot;
+  const turn = b3.ry - g.rotation.y;
+  if (Math.abs(turn) > 0.0004){ g.rotation.y += turn * kRot; b3touch(); }
   if (b3.serveT < 1){
+    b3touch();
     b3.serveT = Math.min(1, b3.serveT + dt / 1.05);
     const st = b3.serveT;
     g.position.y = Math.sin(st * Math.PI) * 0.16;
@@ -2343,12 +1326,49 @@ function b3loop(now){
     if (Math.abs(ts - cs) > 0.0004){
       const k = 1 - Math.exp(-9 * dt);
       b3.root.scale.setScalar(cs + (ts - cs) * k);
+      b3touch();
+    }
+    /* bites settle with a soft squash when a layer goes in or out */
+    if (b3.squash > 0){
+      b3.squash = Math.max(0, b3.squash - dt / 0.55);
+      const q = b3.squash, w = Math.sin((1 - q) * Math.PI * 3) * q * 0.07;
+      b3.root.scale.set(ts * (1 - w * 0.5), ts * (1 + w), ts * (1 - w * 0.5));
+      if (!b3.squash) b3.root.scale.setScalar(ts);
+      b3touch();
     }
   }
+  if (b3.pops.length || b3.fx.children.length) b3touch();
   b3popsUpdate(dt);
+  b3dropsUpdate(dt);
+  b3poursUpdate(dt);
   b3cleanupSparkles(dt);
   b3camStep(dt);
+  if (b3.blob && b3.root) b3.blob.scale.setScalar(b3.root.scale.x * (1 - g.position.y * 0.6));
+  if (!(b3.dirty > 0)) return;
+  b3.dirty--;
   b3.renderer.render(b3.scene, b3.cam);
+  b3tuneQuality(dt);
+}
+/* phones that cannot hold a smooth spin step down to a lighter resolution */
+function b3tuneQuality(dt){
+  if (b3.dprCap <= 1) return;
+  b3.slow = (b3.slow || 0) * 0.97 + (dt > 0.040 ? 0.03 : 0);
+  if (b3.slow > 0.62){
+    b3.slow = 0; b3.dprCap = Math.max(1, b3.dprCap - 0.5);
+    b3.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, b3.dprCap));
+    b3touch();
+  }
+}
+/* freshly added toppings tumble in from just above their resting place */
+function b3dropsUpdate(dt){
+  const L = b3.drops; if (!L || !L.length) return;
+  b3touch();
+  for (let i = L.length - 1; i >= 0; i--){
+    const d = L[i]; d.t = Math.min(1, d.t + dt / 0.55);
+    const t = d.t, fall = t < 0.62 ? 1 - Math.pow(t / 0.62, 2) : 0.10 * Math.sin((t - 0.62) / 0.38 * Math.PI);
+    d.obj.position.y = 0.62 * fall;
+    if (t >= 1){ d.obj.position.y = 0; L.splice(i, 1); }
+  }
 }
 function b3popsUpdate(dt){
   if (!b3 || !b3.pops || !b3.pops.length) return;
@@ -2410,12 +1430,30 @@ function b3wrapText(ctx, text, x, y, maxW, lineH, maxLines){
   if (line) ctx.fillText(line, x, y);
   return y + lineH;
 }
+/* the stage backdrop, as studio.css draws it */
+const B3_LOOK = {
+  wide:{ floor:0x6e5a4b, back:[[0, "#a98467"], [0.45, "#75553f"], [1, "#34231a"]] },
+phone:{ floor:0x0c3260, back:[[0, "#10508f"], [0.42, "#082c57"], [1, "#03101f"]] }
+};
+function b3isPhone(){ return !!(window.matchMedia && matchMedia("(max-width:899px)").matches); }
+function b3look(){ return B3_LOOK[b3isPhone() ? "phone" : "wide"]; }
 function b3photo(){
   if (!b3 || !window.THREE) return;
   const THREE = window.THREE;
   try{
+    b3select(null); (b3.pours || []).forEach(p => p.m.geometry.setDrawRange(0, Infinity)); b3.pours = [];
+    /* shoot at the card's own shape so a tall desktop stage is never cropped */
+    const src = document.createElement("canvas"); src.width = 1458; src.height = 1029;
+    const keepDist = b3.camCur.dist, keepBase = b3.baseDist, keepAspect = b3.cam.aspect;
+    b3.renderer.setPixelRatio(1); b3.renderer.setSize(src.width, src.height, false);
+    b3.cam.aspect = src.width / src.height; b3.cam.updateProjectionMatrix();
+    b3.shooting = true; try{ b3fit(true); } finally { b3.shooting = false; }
+    b3.fx.visible = false;   /* no half-faded Serve sparkles on the card */
     b3.renderer.render(b3.scene, b3.cam);
-    const src = b3.renderer.domElement;
+    b3.fx.visible = true;
+    src.getContext("2d").drawImage(b3.renderer.domElement, 0, 0);
+    b3.cam.aspect = keepAspect; b3.baseDist = keepBase; b3.camCur.dist = keepDist;
+    b3resize(); b3.renderer.render(b3.scene, b3.cam);
     const W = 1080, H = 1380;
     const c = document.createElement("canvas"); c.width = W; c.height = H;
     const x = c.getContext("2d");
@@ -2434,6 +1472,8 @@ function b3photo(){
 
     const panelX = 54, panelY = 198, panelW = W - 108, panelH = 686;
     x.save(); b3roundRect(x, panelX, panelY, panelW, panelH, 44); x.clip();
+    const pg = x.createRadialGradient(W / 2, panelY + panelH * 0.46, 40, W / 2, panelY + panelH * 0.5, panelW * 0.72);
+    b3look().back.forEach(q => pg.addColorStop(q[0], q[1])); x.fillStyle = pg; x.fillRect(panelX, panelY, panelW, panelH);
     const sw = src.width, sh = src.height;
     const scale = Math.max(panelW / sw, panelH / sh);
     const dw = sw * scale, dh = sh * scale;
@@ -2462,7 +1502,6 @@ function b3photo(){
     x.fillText("Nagawara, Bengaluru  \u00b7  " + d.toLocaleDateString(undefined, { day:"numeric", month:"short", year:"numeric" }), 66, H - 28);
 
     const url = c.toDataURL("image/png");
-    b3.lastPhoto = url;
     const a = document.createElement("a");
     a.href = url; a.download = "mangos-" + B.kind + "-build.png";
     a.style.display = "none"; document.body.appendChild(a); a.click();
@@ -2470,7 +1509,6 @@ function b3photo(){
     toast("Photo saved to your downloads");
   }catch(err){ toast("Could not save the photo on this device"); }
 }
-
 
 /* ============================================================
    Build screen wiring: render, steps, actions, sharing, boot
@@ -2564,7 +1602,7 @@ function b3onClick(e){
     const serves = b3serveFor(kind);
     b3mutate(() => {
       const next = b3normalise(Object.assign({}, b3snapshot(), {
-        kind, base: BUILD_BASES[kind][0], scoops: [], extras: [], prefs: [],
+        kind, base: BUILD_BASES[kind][0], scoops: [], extras: [], prefs: [], place: null,
         serve: serves.length ? serves[0] : ""
       }));
       Object.assign(B, next);
@@ -2614,14 +1652,14 @@ function b3onClick(e){
   if (d.scoopRemove !== undefined){
     const n = d.scoopRemove, idx = B.scoops.lastIndexOf(n);
     if (idx < 0) return;
-    b3mutate(() => { const j = B.scoops.lastIndexOf(n); if (j >= 0) B.scoops.splice(j, 1); }, { toastMsg: n + " scoop removed" });
+    b3mutate(() => { const j = B.scoops.lastIndexOf(n); if (j >= 0) b3cutScoop(j); }, { toastMsg: n + " scoop removed" });
     return;
   }
   if (d.scoopSlot !== undefined){
     const idx = parseInt(d.scoopSlot, 10);
     if (!(idx >= 0 && idx < B.scoops.length)) return;
     const n = B.scoops[idx];
-    b3mutate(() => { B.scoops.splice(idx, 1); }, { toastMsg: n + " scoop removed" });
+    b3mutate(() => { b3cutScoop(idx); }, { toastMsg: n + " scoop removed" });
     return;
   }
   if (d.sauce !== undefined){
@@ -2632,6 +1670,15 @@ function b3onClick(e){
     b3mutate(() => { B.sauce = next; }, {
       toastMsg: next ? (B.kind === "fries" ? next + " dip added" : b3sauceLabel(next) + " added") : (B.kind === "fries" ? "No dip" : "No sauce"),
       focusSel: b3sel("data-sauce", next) });
+    return;
+  }
+  if (d.pour !== undefined){
+    const n = d.pour; if (!B3_POURS.includes(n) || n === B.pour) return;
+    b3mutate(() => { B.pour = n; }, { toastMsg: n + " pour", focusSel: b3sel("data-pour", n) });
+    return;
+  }
+  if (d.drips !== undefined){
+    b3mutate(() => { B.drips = B.drips === false; }, { toastMsg: B.drips === false ? "Drips on" : "No drips", focusSel: "#v-build [data-drips]" });
     return;
   }
   if (d.topping !== undefined){
@@ -2660,6 +1707,9 @@ function b3handleAction(kind){
   if (kind === "view"){ const v = b3cycleView(); if (v) toast("Camera angle " + ((b3.viewIdx || 0) + 1) + " of 3 \u00b7 " + v.label); return; }
   if (kind === "reset"){ b3resetView(); toast("Camera reset"); return; }
   if (kind === "photo"){ b3photo(); return; }
+  if (kind === "sel-remove"){ b3removeSel(); return; }
+  if (kind === "sel-home"){ b3homeSel(); return; }
+  if (kind === "sel-done"){ b3select(null); return; }
   if (kind === "surprise"){ b3surprise(); return; }
   if (kind === "save"){ b3saveCurrent(); return; }
   if (kind === "share"){ b3shareCurrent(); return; }
@@ -2689,7 +1739,7 @@ function b3surprise(){
   const size = b3hasSize(kind) ? (Math.random() < 0.26 ? "Half" : "Full") : "Full";
   b3mutate(() => {
     B.base = base; B.scoops = scoops; B.sauce = sauce; B.toppings = toppings; B.size = size;
-    B.extras = extras; B.serve = serve; B.prefs = prefs;
+    B.extras = extras; B.serve = serve; B.prefs = prefs; B.place = { s:[], t:{} }; B.pour = B3_POURS[Math.floor(Math.random() * B3_POURS.length)];
   }, { step:"review", toastMsg:"Surprise! A fresh build just for you" });
 }
 
@@ -2704,7 +1754,7 @@ function b3clearAll(){
   }
   b3mutate(() => {
     B.base = first; B.scoops = []; B.sauce = ""; B.toppings = []; B.size = "Full";
-    B.extras = []; B.prefs = []; B.serve = firstServe;
+    B.extras = []; B.prefs = []; B.serve = firstServe; B.place = { s:[], t:{} }; B.pour = "Classic"; B.drips = true;
   }, { step:"base", full:true, toastMsg:"Started over with a plain base", focusSel: b3sel("data-base", first) });
 }
 
@@ -2795,6 +1845,8 @@ document.addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && key === "y"){ e.preventDefault(); b3redo(); return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (key === " " && tag === "button") return;
+  if (b3 && b3.sel && key === "escape"){ b3select(null); return; }
+  if (b3 && b3.sel && (key === "delete" || key === "backspace")){ e.preventDefault(); b3removeSel(); return; }
   if (key === "r"){ b3resetView(); toast("Camera reset"); }
   else if (key === " "){
     if (!b3) return;

@@ -373,12 +373,13 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 }}
 </script>
-<script type="module">
-import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-window.THREE = Object.assign({}, THREE, { RoundedBoxGeometry: RoundedBoxGeometry, RoomEnvironment: RoomEnvironment, GLTFLoader: GLTFLoader });
+<script>
+/* three.js is about 700 KB, so it is fetched the first time the 3D studio opens, not with the menu */
+window.b3loadThree = function(){
+  return Promise.all([import('three'), import('three/addons/geometries/RoundedBoxGeometry.js')]).then(function(m){
+    window.THREE = Object.assign({}, m[0], { RoundedBoxGeometry:m[1].RoundedBoxGeometry });
+  });
+};
 </script>
 <script>
 /* ---------------------------------------------------------------
@@ -838,6 +839,8 @@ function openItem(id){
     body += '<div class="optlabel">Any preference? (no extra charge)</div><div class="pills">' +
       prefs.map((p,i) => '<button class="pill" data-pref="' + i + '">' + esc(p) + '</button>').join("") + '</div>';
   }
+  if (typeof b3kindForItem === "function" && b3kindForItem(it))
+    body += '<button type="button" class="b3from" id="to3d"><span>3D</span><b>Customise it in 3D</b><small>Add toppings and sauces and watch it build</small></button>';
   body += '<div class="optlabel">How many</div><div class="qty"><button data-q="-1">&#8722;</button><b id="iq">1</b><button data-q="1">+</button></div>';
   body += '<p class="hint">This is a demo. Nothing is charged here: you pay at the counter, same as now.</p>';
   const price = it.opts ? it.opts[0][1] : it.p;
@@ -861,6 +864,7 @@ function openItem(id){
     sheetState.qty = Math.max(1, Math.min(20, sheetState.qty + (+b.dataset.q)));
     $("iq").textContent = sheetState.qty; redraw();
   });
+  if ($("to3d")) $("to3d").onclick = () => { const p = sheetState.prefs.slice(); closeSheet(); b3openItem(it, p); };
   $("addBtn").onclick = () => {
     const optLabel = it.opts ? it.opts[sheetState.opt][0] : null;
     addToCart(it.id, optLabel, sheetState.prefs.slice(), sheetState.qty);
@@ -908,7 +912,7 @@ function b3CustomDetail(c){
   }
   (c.scoops || []).forEach(s2 => add("+ " + esc(s2[0]) + " scoop", money0(s2[1] || 0)));
   (c.extras || []).forEach(n => add("+ " + esc(n), priced("extra", n)));
-  if (c.sauce) add(esc(c.sauce) + (kind === "fries" ? " dip" : " sauce"), priced("sauce", c.sauce));
+  if (c.sauce) add(esc(b3sauceLabel(c.sauce) + b3pourNote(Object.assign({ kind:kind }, c))) + (kind === "fries" ? " (dip)" : ""), priced("sauce", c.sauce));
   (c.toppings || []).forEach(t2 => add("+ " + esc(t2), priced("topping", t2)));
   if (c.size && c.size !== "Full") add(esc(c.size) + " size", priced("size", c.size));
   if (c.prefs && c.prefs.length) add("Kitchen notes: " + esc(c.prefs.join(", ")));
@@ -1572,6 +1576,7 @@ document.addEventListener("DOMContentLoaded", boot);
 </script>
 <script src="studio-textures.js"></script>
 <script src="studio.js"></script>
+<script src="studio-food.js"></script>
 <script src="studio-models.js"></script>
 <script src="studio-engine.js"></script>
 </body>
