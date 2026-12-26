@@ -184,9 +184,9 @@ let b3 = null, b3raf = 0;
 let b3history = [], b3future = [], b3lastAction = null;
 
 const TOPPING_GROUPS = [
-  { label:"Fruit & fresh", items:["Fresh strawberry","Mango cubes","Blueberry","Cherry"] },
-  { label:"Crunch & chocolate", items:["Oreo pieces","Chocolate chunks","Chocolate chips","Crushed nuts","Pecan praline","Brownie bits","Biscoff crumb","Wafer roll","Choco sticks"] },
-  { label:"Sweet & creamy", items:["Whipped cream","Mini marshmallows","Caramel pearls","Honey drizzle","Sprinkles"] }
+  { label:"Fruit & fresh", short:"Fruit", items:["Fresh strawberry","Mango cubes","Blueberry","Cherry"] },
+  { label:"Crunch & chocolate", short:"Crunch & choco", items:["Oreo pieces","Chocolate chunks","Chocolate chips","Crushed nuts","Pecan praline","Brownie bits","Biscoff crumb","Wafer roll","Choco sticks"] },
+  { label:"Sweet & creamy", short:"Creamy", items:["Whipped cream","Mini marshmallows","Caramel pearls","Honey drizzle","Sprinkles"] }
 ];
 const TOPPING_COLORS = {
   "Sprinkles":"#ff7f93", "Chocolate chips":"#4a2a1c", "Crushed nuts":"#d2ad74", "Wafer roll":"#c58a52",
@@ -563,15 +563,14 @@ window.mgInfo = function(){
   return { kids:b3.group.children.length, meshes:names.slice(0, 25), scoopMeshes:b3.scoopMeshes.length, slots:(b3.slots || []).filter(Boolean).length, pops:b3.pops.length };
 };
 
-/* header (index.html) > dish picker > 3D stage > steps > the ingredient carousel. Review has the total and Add to Cart. */
+/* header (index.html) > dish picker > 3D stage > steps > heading or tabs, and Next > the cards. Review ends in the total and Add to Cart.
+   Controls that would do nothing are not there: undo and redo come with the first change, the camera dots with the 3D View button. */
 function buildSkeleton(){
   const tool = (act, icon, label, title) => '<button type="button" data-b3action="' + act + '" aria-label="' + title + '" title="' + title + '">' + icon + '<span>' + label + '</span></button>';
   const mini = (act, icon, title) => '<button type="button" class="b3mini" data-b3action="' + act + '" aria-label="' + title + '" title="' + title + '">' + icon + '</button>';
-  return '<div class="b3switch" role="group" aria-label="What are you building?">' +
-      B3_KIND_ORDER.map(k => '<button type="button" data-kind="' + k + '" aria-pressed="' + (k === B.kind) + '"' + (k === B.kind ? ' class="on"' : '') + '>' + b3th(b3baseThumb(k, BUILD_BASES[k][0])) + '<span>' + esc(B3_KINDS[k].label) + '</span></button>').join("") +
-    '</div>' +
+  return b3ringHTML("kind", "What are you building?", "pick",
+      B3_KIND_ORDER.map(k => '<button type="button" data-kind="' + k + '" aria-pressed="' + (k === B.kind) + '"' + (k === B.kind ? ' class="on"' : '') + '>' + b3th(b3baseThumb(k, BUILD_BASES[k][0])) + '<span>' + esc(B3_KINDS[k].label) + '</span></button>'), "b3switch") +
     '<div class="b3stage" id="b3stagehost">' +
-      '<span class="b3live">' + B3_ICON.view + 'Live 3D Dessert Studio</span>' +
       '<div class="b3tools" role="toolbar" aria-label="3D view controls">' +
         tool("serve", B3_ICON.play, "Serve", "Present your dessert") + tool("photo", B3_ICON.photo, "Photo", "Save a photo of your build") +
         tool("view", B3_ICON.view, "3D View", "Camera angle 1 of 3") + tool("reset", B3_ICON.reset, "Reset", "Clear what was added and start again") + '</div>' +
@@ -579,16 +578,15 @@ function buildSkeleton(){
       '<div class="b3dots" role="group" aria-label="Camera angle">' + ["Classic view", "Closer look", "Low angle"].map((n, i) => '<button type="button" data-view="' + i + '" aria-label="' + n + '" aria-pressed="' + !i + '"' + (i ? "" : ' class="on"') + '></button>').join("") + '</div>' +
       '<div class="b3corner r" role="group" aria-label="Build history">' + mini("undo", B3_ICON.undo, "Undo last change") + mini("redo", B3_ICON.redo, "Redo change") + '</div>' +
       '<div class="b3hint" id="b3hint"></div>' +
-      '<div class="b3sel" id="b3sel" role="group" aria-label="Selected piece" hidden></div>' +
       '<div class="b3load" role="status"><i></i>Setting the table</div>' +
     '</div>' +
     '<div class="b3panel">' +
       '<div class="b3steps" role="tablist" aria-label="Customise steps" id="b3steps"></div>' +
-      '<div class="b3head"><h2 id="b3title"></h2><span id="b3count"></span></div>' +
+      '<div class="b3head" id="b3head"><h2 id="b3title"></h2><div class="b3slot" id="b3opts"></div>' +
+        '<button type="button" class="b3next" id="b3next"><span></span>' + B3_ICON.go + '</button></div>' +
+      '<div class="b3stepscroll" id="b3stepscroll"><div id="b3stepbody" role="tabpanel"></div></div>' +
       '<div class="b3order" id="b3order" hidden><div class="b3price"><small>Total incl. taxes</small><b id="b3total"></b></div>' +
         '<button type="button" class="b3addbtn" id="b3add">' + B3_ICON.bag + '<span>Add to Cart</span></button></div>' +
-      '<div class="b3stepscroll" id="b3stepscroll"><div id="b3stepbody" role="tabpanel"></div>' +
-        '<p class="b3note" id="b3note"></p></div>' +
     '</div>';
 }
 
@@ -614,14 +612,51 @@ function b3warmThumbs(){
 function b3baseThumb(kind, name){ return "base-" + kind + "-" + b3slug(name); }
 function b3prefThumb(n){ return Object.values(B3_OWN_PREF).some(L => L.includes(n)) ? "pref-" + b3slug(n) : ""; }
 function b3extraThumb(name){ return (/^(Jalape|Crispy onion)/.test(name) ? "top-" : "extra-") + b3slug(name); }
-function b3tileHTML(attr, name, on, col, file, price){
-  return '<button type="button" class="b3topping' + (file ? "" : " plain") + (on ? " on" : "") + '" data-' + attr + '="' + esc(name) + '" aria-pressed="' + on + '">' + (file ? b3th(file) : "") +
-    '<span class="sw" style="--tc:' + col + '" aria-hidden="true"></span><span class="tn">' + esc(name) + '</span>' +
-    (price === undefined ? "" : '<small class="tp">' + (price === null ? "Shop sets price" : "+" + money0(price)) + '</small>') + (on ? '<span class="tick">\u2713</span>' : '') + b3popBadge(attr, name) + '</button>';
+/* ============================================================
+   The choices
+   Every dish and every step is made of the same parts: a ring of cards (b3ringHTML, b3card) and, in
+   the heading line, the small tabs of a step with more than one kind of choice. A card is the only
+   place its ingredient is managed: picture, name, price, tick and amount (b3amtHTML).
+   A tap goes to b3onClick in studio-engine.js.
+   ============================================================ */
+const B3_ASK = "Price at counter";   /* the shop has not set a price for it */
+/* price: 0 = included, null = not set by the shop, text = shown as is */
+function b3priceText(p){ return typeof p === "string" ? p : p === null ? B3_ASK : p ? "+" + money0(p) : "Included"; }
+/* one choice. o: attr + val (what a tap sends), name, price, file (its picture), tint (shown if there is no picture), note */
+function b3card(o){
+  const on = B3_ON[o.attr](o.val), many = b3hasAmount(o.attr);
+  return '<button type="button" class="b3card' + (many ? " many" : "") + (on ? " on" : "") + '" data-' + o.attr + '="' + esc(o.val) + '" aria-pressed="' + on + '"' + (o.note ? ' title="' + esc(o.note) + '"' : "") + '>' +
+    '<span class="pic' + (o.file ? "" : " none") + '"' + (o.tint ? ' style="--tint:' + o.tint + '"' : "") + '>' + (o.file ? b3th(o.file) : "") + '</span>' +
+    '<span class="nm">' + esc(o.name) + '</span><span class="pr' + (o.price === null ? " ask" : "") + '">' + esc(b3priceText(o.price)) + '</span>' + b3popBadge(o.attr, o.val) + '</button>' + (many ? b3amtHTML(o.attr, o.val) : "");
+}
+/* what can be there more than once: how many there are, and the most there can be. Only what the 3D
+   dish can show counts: three scoops, three portions of a topping on a waffle. Anything else is there
+   or not, so its card has no amount: a tap adds it, a second tap takes it off */
+const B3_MAX_SCOOPS = 3;
+const B3_AMOUNT = {
+  scoop:{ count:n => B.scoops.filter(x => x === n).length, full:() => B.scoops.length >= B3_MAX_SCOOPS, why:() => "Three scoops is the most that fits" },
+  topping:{ count:n => B.toppings.includes(n) ? b3qty(n) : 0, full:n => b3qty(n) >= B3_MAX_QTY, why:() => B3_MAX_QTY + " portions is the most that fits" }
+};
+const b3hasAmount = attr => attr === "scoop" || attr === "topping" && b3hasQty(B.kind);
+/* less, how many, more: on the card itself, seen once it is chosen. b3syncCards keeps it up to date */
+function b3amtHTML(attr, n){
+  const a = B3_AMOUNT[attr], c = a.count(n), of = ' data-of="' + attr + '"';
+  return '<div class="b3amt" role="group" aria-label="Amount of ' + esc(n) + '"><button type="button" data-less="' + esc(n) + '"' + of + ' aria-label="' + (c > 1 ? "Less " : "Remove ") + esc(n) + '">\u2212</button><b>' + (c || 1) + '</b>' +
+    '<button type="button" data-more="' + esc(n) + '"' + of + ' aria-disabled="' + a.full(n) + '" aria-label="More ' + esc(n) + '">+</button></div>';
+}
+/* is this choice in the build? The same answers paint a card and keep it up to date */
+const B3_ON = {
+  base:n => n === B.base, shape:n => n === B.shape, size:n => n === B.size, serve:n => n === B.serve, layers:n => +n === B.layers,
+  combo:n => b3isBuild(b3comboState(b3combos()[+n])), scoop:n => B.scoops.includes(n), sauce:n => n === (B.sauce || ""), pour:n => n === B.pour,
+  topping:n => B.toppings.includes(n), extra:n => B.extras.includes(n), pref:n => B.prefs.includes(n)
+};
+/* tabs: [group, name] of each ring. One shows at a time */
+function b3tabsHTML(tabs){
+  return tabs.length < 2 ? "" : '<div class="b3opts b3tabs" role="group" aria-label="What to choose">' + tabs.map(t => '<button type="button" data-tab="' + t[0] + '">' + esc(t[1]) + '</button>').join("") + '</div>';
 }
 
 function b3stepIndex(step){ const i = b3stepsFor(B.kind).findIndex(s => s.id === step); return i < 0 ? 0 : i; }
-/* the heading of a step sits above the choices (b3paintTop); this is the line of help under it */
+/* help: a line beside a wide stage. On phones the heading says it */
 function b3stepHead(stepId, subOverride){
   return '<p class="b3lead">' + esc(subOverride || b3stepsFor(B.kind)[b3stepIndex(stepId)].hint) + '</p>';
 }
@@ -636,230 +671,60 @@ const B3_BASE_HINT = {
   kulfi: "Fresh out of the mould. Pick the flavour, then how it is served.",
   scoop: "Choose a paper cup or a crisp waffle cone. The scoops are priced per scoop on the board."
 };
+const B3_SHAPE_NOTE = { Classic:"Square, crisp ridges", Belgian:"Thick, deep pockets", Round:"Large and round", Heart:"Heart shaped", "Chocolate batter":"Cocoa waffle, fluted edge, chocolate chips" };
 function b3stepBaseHTML(){
-  const bases = BUILD_BASES[B.kind];
-  let html = b3stepHead("base", B3_BASE_HINT[B.kind] || B3_BASE_HINT.waffle);
-  const tabs = [], cars = [], notes = [], add = (id, tab, label, mode, cards) => { tabs.push([id, tab]); cars.push(b3carHTML(id, label, mode, cards)); };
-  if (B.kind === "waffle")
-    add("shape", "Shape", "Waffle shape", "pick", B3_SHAPE_NAMES.map(n => b3optCard("shape", n, n, B.shape === n, "shape-" + b3slug(n), n === "Classic" ? 0 : shopPrice("shape", n), B3_SHAPE_NOTE[n])));
+  const kind = B.kind, tabs = [], rows = [], notes = [], add = (id, tab, label, cards) => { tabs.push([id, tab]); rows.push(b3ringHTML(id, label, id === "combo" ? "tap" : "pick", cards.map(b3card), "", id === "size")); };   /* a popular build replaces the whole dessert: never by swiping past it */
+  /* bread, seasoning, stick or matka */
+  const serve = () => { const s = B3_SERVES[kind]; add("serve", s.tab, s.ask, s.items.map(x => ({ attr:"serve", val:x[0], name:x[1], price:b3servePrice(kind, x[0]), file:"serve-" + b3slug(x[0]), note:x[2] }))); };
+  if (kind === "waffle") add("shape", "Shape", "Waffle shape", B3_SHAPE_NAMES.map(n => ({ attr:"shape", val:n, name:n, price:n === "Classic" ? 0 : shopPrice("shape", n), file:"shape-" + b3slug(n), note:B3_SHAPE_NOTE[n] })));
   /* a sundae starts with the cup it is built in */
-  if (B.kind === "sundae") add("serve", "Cup", "Which cup?", "pick", b3serveFor("sundae").map(n => b3optCard("serve", n, B3_CUPS[n].NAME, B.serve === n, "serve-" + b3slug(n), 0, B3_CUPS[n].NOTE)));
-  if (B.kind === "shake") b3sizeTab(add, notes);
-  if (B.kind === "sandwich") b3serveTab(add, notes);
-  add("base", B.kind === "waffle" || B.kind === "kulfi" ? "Flavour" : B.kind === "scoop" ? "Cup or cone" : B3_KINDS[B.kind].label, B.kind === "waffle" ? "Waffle flavour" : "Base", "pick", bases.map(n => {
-    const it = b3baseItem(B.kind, n);
-    return '<button type="button" class="b3basecard' + (n === B.base ? " on" : "") + '" data-base="' + esc(n) + '" aria-pressed="' + (n === B.base) + '">' + b3th(b3baseThumb(B.kind, n)) +
-      '<span class="tx"><b>' + esc(b3baseShort(n)) + '</b><small><span class="bp">' + (!it ? "\u2014" : it.pending ? "Shop sets price" : money0(it.p)) + '</span></small></span>' + b3popBadge("base", n) + '</button>';
+  if (kind === "sundae") add("serve", "Cup", "Which cup?", b3serveFor("sundae").map(n => ({ attr:"serve", val:n, name:B3_CUPS[n].NAME, price:0, file:"serve-" + b3slug(n), note:B3_CUPS[n].NOTE })));
+  if (kind === "shake") add("size", "Glass", "Which glass?", b3sizesFor("shake").map(n => ({ attr:"size", val:n, name:b3sizeName("shake", n), price:n === "Full" ? 0 : shopPrice("size", n), file:"size-" + b3slug(n) })));
+  if (kind === "sandwich") serve();
+  add("base", kind === "waffle" || kind === "kulfi" ? "Flavour" : kind === "scoop" ? "Cup or cone" : B3_KINDS[kind].label, kind === "waffle" ? "Waffle flavour" : "Base", BUILD_BASES[kind].map(n => {
+    const it = b3baseItem(kind, n);
+    return { attr:"base", val:n, name:b3baseShort(n), price:!it ? "\u2014" : it.pending ? null : money0(it.p), file:b3baseThumb(kind, n) };
   }));
-  if (b3hasSize(B.kind) && B.kind !== "shake"){
-    add("size", B.kind === "sundae" ? "Cup size" : "Portion", B.kind === "sundae" ? "Cup size" : "Portion size", "pick", SIZES.slice().reverse().map(n => {
-      const p = n === "Full" ? null : shopPrice("size", n);
-      const note = n === "Full" ? "Regular serve" : p === null ? "Shop sets price" : "+" + money0(p);
-      return '<button type="button" class="b3sizecard' + (B.size === n ? " on" : "") + '" data-size="' + esc(n) + '" aria-pressed="' + (B.size === n) + '">' + b3th(b3baseThumb(B.kind, B.base)) +
-        '<span class="tx"><b>' + esc(n) + ' portion</b><small>' + esc(note) + '</small></span></button>';
-    }));
+  if (b3hasSize(kind) && kind !== "shake"){
+    add("size", kind === "sundae" ? "Cup size" : "Portion", kind === "sundae" ? "Cup size" : "Portion size", SIZES.slice().reverse().map(n => ({ attr:"size", val:n, name:n + " portion", price:n === "Full" ? "Regular serve" : shopPrice("size", n), file:b3baseThumb(kind, B.base) })));
     notes.push('<p class="b3mininote" data-b3halfnote' + (B.size === "Half" && shopPrice("size", "Half") === null ? "" : " hidden") + '>Half portions are a smaller serve. The shop confirms the half-portion price at the counter.</p>');
   }
-  if (B3_SERVES[B.kind] && B.kind !== "sandwich") b3serveTab(add, notes);
-  /* a popular build replaces the whole dessert, so it is never picked by swiping past it, only by a tap */
-  if (b3combos().length) add("combo", "\u2605 Popular", "Popular builds", "tap", b3combos().map((c, i) => { const st = b3comboState(c), it = b3baseItem(st.kind, st.base);
-    return b3optCard("combo", String(i), c.name, b3isBuild(st), "combo-" + b3slug(c.name), it && it.pending ? null : "from " + money0(buildPrice(st)), c.note); }));
-  html += b3tabsHTML(tabs) + cars.join("") + notes.join("");
-  html += '<p class="b3mininote">' + (b3plainStart(B.kind)
+  if (B3_SERVES[kind] && kind !== "sandwich") serve();
+  if (kind === "kulfi") notes.push('<p class="b3mininote">Every way of serving uses the same kulfi price. Flavours that are not on the price board are marked, and the shop sets their price.</p>');
+  if (b3combos().length) add("combo", "\u2605 Popular", "Popular builds", b3combos().map((c, i) => { const st = b3comboState(c), it = b3baseItem(st.kind, st.base);
+    return { attr:"combo", val:String(i), name:c.name, price:it && it.pending ? null : "from " + money0(buildPrice(st)), file:"combo-" + b3slug(c.name), note:c.note }; }));
+  notes.push('<p class="b3mininote">' + (b3plainStart(kind)
     ? "Switching to another dish gives you a clean start. Undo brings the last one back."
-    : "Switching to another type keeps your sauce and toppings only where they still apply.") + '</p>';
-  return html;
-}
-
-/* bread, seasoning, stick or matka */
-function b3serveTab(add, notes){
-  const s = B3_SERVES[B.kind];
-  add("serve", s.tab, s.ask, "pick", s.items.map(x => b3optCard("serve", x[0], x[1], B.serve === x[0], "serve-" + b3slug(x[0]), b3servePrice(B.kind, x[0]), x[2])));
-  if (B.kind === "kulfi") notes.push('<p class="b3mininote">Every way of serving uses the same kulfi price. Flavours that are not on the price board are marked, and the shop sets their price.</p>');
-}
-/* the glass a shake is poured into */
-function b3sizeTab(add, notes){
-  add("size", "Glass", "Which glass?", "pick", b3sizesFor("shake").map(n => b3optCard("size", n, b3sizeName("shake", n), B.size === n, "size-" + b3slug(n), n === "Full" ? 0 : shopPrice("size", n), n === "Full" ? "The board price" : "")));
-}
-const B3_SHAPE_NOTE = { Classic:"Square, crisp ridges", Belgian:"Thick, deep pockets", Round:"Large and round", Heart:"Heart shaped", "Chocolate batter":"Cocoa waffle, fluted edge, chocolate chips" };
-/* a picture card for one choice. price: 0 = included, null = not set by the shop, text = shown as is */
-function b3optCard(attr, val, name, on, file, price, note){
-  return '<button type="button" class="b3basecard b3opt' + (on ? " on" : "") + '" data-' + attr + '="' + esc(val) + '" aria-pressed="' + on + '"' + (note ? ' title="' + esc(note) + '"' : "") + '>' + b3th(file) +
-    '<span class="tx"><b>' + esc(name) + '</b><small><span class="bp">' + (typeof price === "string" ? price : price === null ? "Shop sets price" : price ? "+" + money0(price) : "Included") + '</span></small></span>' + b3popBadge(attr, val) + '</button>';
+    : "Switching to another type keeps your sauce and toppings only where they still apply.") + '</p>');
+  return b3stepHead("base", B3_BASE_HINT[kind] || B3_BASE_HINT.waffle) + b3tabsHTML(tabs) + rows.join("") + notes.join("");
 }
 function b3stepLayersHTML(){
-  const note = ["One waffle on the plate", "Two waffles, filled in between", "Three waffles, a proper tower"];
-  const cards = [];
-  for (let n = 1; n <= B3_MAX_LAYERS; n++) cards.push(b3optCard("layers", String(n), n === 1 ? "1 Layer" : n + " Layers", B.layers === n, "layers-" + n, n === 1 ? 0 : shopPrice("layer", b3layerName(n)), note[n - 1]));
-  return b3stepHead("layers") + b3carHTML("layers", "Layers", "pick", cards) + '<p class="b3mininote b3show">Filled with your waffle\u2019s own spread. Whipped cream, strawberries and blueberries you add as toppings also go between the layers.</p>';
+  const note = ["One waffle on the plate", "Two waffles, filled in between", "Three waffles, a proper tower"], cards = [];
+  for (let n = 1; n <= B3_MAX_LAYERS; n++) cards.push({ attr:"layers", val:String(n), name:n === 1 ? "1 layer" : n + " layers", price:n === 1 ? 0 : shopPrice("layer", b3layerName(n)), file:"layers-" + n, note:note[n - 1] });
+  return b3stepHead("layers") + b3ringHTML("layers", "Layers", "pick", cards.map(b3card), "", true) + '<p class="b3mininote">Filled with your waffle\u2019s own spread. Whipped cream, strawberries and blueberries you add as toppings also go between the layers.</p>';
 }
 /* one tap back and forth between two builds must light the right card */
 function b3isBuild(st){ const a = b3snapshot(); return ["kind","base","shape","layers","serve","scoops","sauce","extras","prefs","toppings","qty","size"].every(k => JSON.stringify(a[k]) === JSON.stringify(st[k])); }
-
-/* flavour chip in the same two colours, and the same bits, as the 3D scoop */
-function b3swatch(name, hex){
-  const f = b3flavour(name), q = f.inc[0][1][0];
-  return "--fc:" + hex + ";--fa:" + b3hex(f.a) + ";--fb:" + b3hex(f.b) + ";--fi:" + b3hex(q);
-}
-function b3slotsHTML(){
-  let html = '<div class="b3slots" aria-label="Selected scoops">';
-  for (let i = 0; i < 3; i++){
-    const n = B.scoops[i];
-    if (!n) html += '<span class="b3slot empty" aria-hidden="true">+</span>';
-    else {
-      const f = b3findScoop(n) || ["", 0, "#f6c454"];
-      html += '<button type="button" class="b3slot" data-scoop-slot="' + i + '" style="' + b3swatch(n, f[2]) + '" aria-label="Remove ' + esc(n) + ' scoop" title="Remove ' + esc(n) + '">' +
-        '<span class="slotx">\u00d7</span></button>';
-    }
-  }
-  html += '<div class="b3slotinfo"><b>' + B.scoops.length + ' of 3 scoops</b><small>' +
-    (B.scoops.length ? (B.scoops.length >= 3 ? "Full house \u2014 tap one to swap it out" : "Tap here to remove. Tap in 3D to move") : "Use + below to add your first scoop") +
-    '</small></div></div>';
-  return html;
-}
-
 function b3stepScoopsHTML(){
-  const counts = {};
-  B.scoops.forEach(n => { counts[n] = (counts[n] || 0) + 1; });
-  const atMax = B.scoops.length >= 3;
-  let html = b3stepHead("scoops") + b3slotsHTML();
-  html += b3carHTML("scoops", "Scoop flavours", "tap", b3scoopFlavors(B.kind).map(s => {
-    const c = counts[s[0]] || 0;
-    return '<div class="b3flavor' + (c ? " has" : "") + '" style="' + b3swatch(s[0], s[2]) + '">' + b3th("scoop-" + b3slug(s[0])) +
-      '<span class="sw" style="' + b3swatch(s[0], s[2]) + '" aria-hidden="true"></span>' +
-      '<span class="fi"><b class="fn">' + esc(s[0]) + '</b><span class="fp">+' + money0(s[1]) + '</span></span>' +
-      '<span class="stp">' +
-        '<button type="button" class="b3stpbtn" data-scoop-remove="' + esc(s[0]) + '"' + (c ? "" : " disabled") + ' aria-label="Remove one ' + esc(s[0]) + ' scoop">\u2212</button>' +
-        '<b class="cnt' + (c > 1 ? "" : " one") + '" aria-label="' + c + ' selected">' + c + '</b>' +
-        '<button type="button" class="b3stpbtn add" data-scoop-add="' + esc(s[0]) + '"' + (atMax ? ' aria-disabled="true"' : "") + ' aria-label="Add one ' + esc(s[0]) + ' scoop">+</button>' +
-      '</span>' + b3popBadge("scoop", s[0]) + '</div>';
-  }));
-  html += '<p class="b3maxmsg">' + (atMax ? "3 scoops is the limit. Remove one to try another flavour." : "Prices are per scoop. Tap + to add up to three.") + '</p>';
-  return html;
+  return b3stepHead("scoops") + b3ringHTML("scoops", "Scoop flavours", "tap", b3scoopFlavors(B.kind).map(s => b3card({ attr:"scoop", val:s[0], name:s[0], price:s[1], file:"scoop-" + b3slug(s[0]), tint:s[2] })));
 }
-
-/* In-place sync helpers: changing scoops/toppings/sauce updates only the
-   affected controls so buttons keep focus and never flicker or lose :active. */
-function b3syncBaseInPlace(){
-  const box = $("b3stepbody"); if (!box) return false;
-  const cards = Array.from(box.querySelectorAll("[data-base]"));
-  const bases = BUILD_BASES[B.kind] || [];
-  if (cards.length !== bases.length) return false;
-  for (let i = 0; i < cards.length; i++) if (cards[i].dataset.base !== bases[i]) return false;
-  cards.forEach(btn => {
-    const on = btn.dataset.base === B.base;
-    btn.classList.toggle("on", on); btn.setAttribute("aria-pressed", String(on));
-  });
-  const mark = (btn, on) => { btn.classList.toggle("on", on); btn.setAttribute("aria-pressed", String(on)); };
-  box.querySelectorAll("[data-shape]").forEach(btn => mark(btn, btn.dataset.shape === B.shape));
-  box.querySelectorAll("[data-combo]").forEach(btn => mark(btn, b3isBuild(b3comboState(b3combos()[+btn.dataset.combo]))));
-  box.querySelectorAll("[data-size]").forEach(btn => {
-    const on = btn.dataset.size === B.size;
-    btn.classList.toggle("on", on); btn.setAttribute("aria-pressed", String(on));
-  });
-  box.querySelectorAll("[data-serve]").forEach(btn => {
-    const on = btn.dataset.serve === B.serve;
-    btn.classList.toggle("on", on); btn.setAttribute("aria-pressed", String(on));
-  });
-  box.querySelectorAll('[data-size] .b3th,[data-serve="Stick"] .b3th').forEach(img => {
-    const src = "thumbs/" + b3baseThumb(B.kind, B.base) + ".webp"; if (img.getAttribute("src") !== src) img.src = src;
-  });
-  const hn = box.querySelector("[data-b3halfnote]");
-  if (hn) hn.hidden = !(B.size === "Half" && shopPrice("size", "Half") === null);
-  return true;
-}
-function b3syncScoopsInPlace(){
-  const box = $("b3stepbody"); if (!box) return false;
-  const slotsWrap = box.querySelector(".b3slots"); if (!slotsWrap) return false;
-  const wrap = document.createElement("div"); wrap.innerHTML = b3slotsHTML();
-  const fresh = wrap.firstElementChild; if (!fresh) return false;
-  slotsWrap.replaceWith(fresh);
-  const counts = {};
-  B.scoops.forEach(n => { counts[n] = (counts[n] || 0) + 1; });
-  const atMax = B.scoops.length >= 3;
-  box.querySelectorAll(".b3flavor").forEach(row => {
-    const nm = row.querySelector(".fn");
-    const c = nm ? (counts[nm.textContent] || 0) : 0;
-    row.classList.toggle("has", c > 0);
-    const cnt = row.querySelector(".cnt");
-    if (cnt){ cnt.textContent = String(c); cnt.classList.toggle("one", c < 2); cnt.setAttribute("aria-label", c + " selected"); }
-    const add = row.querySelector("[data-scoop-add]"); if (add){ if (atMax) add.setAttribute("aria-disabled", "true"); else add.removeAttribute("aria-disabled"); }
-    const rem = row.querySelector("[data-scoop-remove]"); if (rem) rem.disabled = c === 0;
-  });
-  const msg = box.querySelector(".b3maxmsg");
-  if (msg) msg.textContent = atMax ? "3 scoops is the limit. Remove one to try another flavour." : "Prices are per scoop. Tap + to add up to three.";
-  return true;
-}
-function b3syncLayersInPlace(){
-  const L = $("b3stepbody") ? $("b3stepbody").querySelectorAll("[data-layers]") : []; L.forEach(btn => { const on = +btn.dataset.layers === B.layers; btn.classList.toggle("on", on); btn.setAttribute("aria-pressed", String(on)); }); return L.length > 0;
-}
-function b3syncToppingsInPlace(){
-  const box = $("b3stepbody"); if (!box) return false;
-  box.querySelectorAll(".b3qty").forEach(el => { const n = el.dataset.for; el.hidden = !B.toppings.includes(n); el.innerHTML = b3qtyHTML(n); });
-  const btns = box.querySelectorAll("[data-topping]"); if (!btns.length) return false;
-  btns.forEach(btn => {
-    const on = B.toppings.includes(btn.dataset.topping);
-    btn.classList.toggle("on", on); btn.setAttribute("aria-pressed", String(on));
-    const tick = btn.querySelector(".tick");
-    if (on && !tick){
-      const sp = document.createElement("span"); sp.className = "tick"; sp.textContent = "\u2713"; btn.appendChild(sp);
-    } else if (!on && tick) tick.remove();
-  });
-  return true;
-}
-function b3syncSauceInPlace(){
-  const box = $("b3stepbody"); if (!box) return false;
-  const btns = box.querySelectorAll("[data-sauce]"); if (!btns.length) return false;
-  btns.forEach(btn => {
-    const on = (btn.dataset.sauce || "") === (B.sauce || "");
-    btn.classList.toggle("on", on); btn.setAttribute("aria-pressed", String(on));
-  });
-  const pw = box.querySelector(".b3pours");
-  if (pw){
-    pw.classList.toggle("off", !B.sauce);
-    pw.querySelectorAll("[data-pour]").forEach(btn => { const on = btn.dataset.pour === B.pour; btn.classList.toggle("on", on); btn.setAttribute("aria-pressed", String(on)); });
-    const sw = pw.querySelector("[data-drips]"); if (sw) sw.setAttribute("aria-checked", String(B.drips !== false));
-  }
-  return true;
-}
-function b3syncBuildInPlace(){
-  const box = $("b3stepbody"); if (!box) return false;
-  const btns = box.querySelectorAll("[data-extra],[data-pref]"); if (!btns.length) return false;
-  btns.forEach(btn => {
-    const on = btn.dataset.extra ? B.extras.includes(btn.dataset.extra) : B.prefs.includes(btn.dataset.pref);
-    btn.classList.toggle("on", on); btn.setAttribute("aria-pressed", String(on));
-    const tick = btn.querySelector(".tick");
-    if (on && !tick){
-      const sp = document.createElement("span"); sp.className = "tick"; sp.textContent = "\u2713"; btn.appendChild(sp);
-    } else if (!on && tick) tick.remove();
-  });
-  return true;
-}
-
 function b3stepBuildHTML(){
-  const kind = B.kind;
-  const extras = B3_EXTRAS[kind] || [];
-  const prefs = b3prefsFor(kind);
-  let html = b3stepHead("build");
-  const drink = b3prefKey(kind) === "drink", tabs = [], cars = [];
+  const kind = B.kind, extras = B3_EXTRAS[kind] || [], prefs = b3prefsFor(kind), drink = b3prefKey(kind) === "drink", tabs = [], rows = [];
   if (extras.length){
     tabs.push(["extra", "Add-ons"]);
-    cars.push(b3carHTML("extra", "Add-ons", "tap", extras.map(n => b3tileHTML("extra", n, B.extras.includes(n), B3_EXTRA_COLORS[n] || "#d9b382", b3extraThumb(n), shopPrice("extra", n)))));
+    rows.push(b3ringHTML("extra", "Add-ons", "tap", extras.map(n => b3card({ attr:"extra", val:n, name:n, price:shopPrice("extra", n), file:b3extraThumb(n), tint:B3_EXTRA_COLORS[n] }))));
   }
+  /* wishes for the kitchen are words, not pictures */
   if (prefs.length){
     tabs.push(["pref", drink ? "Make it your way" : "Kitchen notes"]);
-    cars.push(b3carHTML("pref", drink ? "Make it your way" : "Kitchen preferences", "tap", prefs.map(n => b3tileHTML("pref", n, B.prefs.includes(n), "#e0a93b", b3prefThumb(n)))));
+    rows.push('<div class="b3row words" data-group="pref" role="group" aria-label="' + (drink ? "Make it your way" : "Kitchen preferences") + '">' + prefs.map(n => '<button type="button" class="b3wish' + (B.prefs.includes(n) ? " on" : "") + '" data-pref="' + esc(n) + '" aria-pressed="' + B.prefs.includes(n) + '">' + (b3prefThumb(n) ? b3th(b3prefThumb(n)) : "") + esc(n) + '</button>').join("") + '</div>');
   }
-  html += b3tabsHTML(tabs) + cars.join("");
-  html += '<p class="b3mininote">' +
-    (extras.length ? "Add-ons are not on the printed price board, so the shop sets their price — anything without a price is flagged in your review. " : "") +
+  return b3stepHead("build") + b3tabsHTML(tabs) + rows.join("") + '<p class="b3mininote">' +
+    (extras.length ? "Add-ons are not on the printed price board, so the shop sets their price \u2014 anything without a price is flagged in your review. " : "") +
     (prefs.length ? "Kitchen preferences are passed on with your order and cost nothing extra." : "") + '</p>';
-  return html;
 }
-
 function b3stepSauceHTML(){
-  const kind = B.kind;
-  const isFries = kind === "fries";
+  const kind = B.kind, isFries = kind === "fries";
   let hint = "Choose one sauce, or leave it plain. It pours over the waffle and drizzles over the scoops.";
   if (kind === "burger" || kind === "sandwich") hint = kind === "burger" ? "Choose one sauce, or leave it plain. It is spread inside and drizzled over the filling." : "Choose one spread, or leave it plain. It goes on the first slice, right up to the crust, and over the filling.";
   else if (isFries) hint = "Choose one dip or drizzle for the top, or keep them plain.";
@@ -867,57 +732,28 @@ function b3stepSauceHTML(){
   else if (kind === "kulfi") hint = "Choose one drizzle over the kulfi, or keep it plain.";
   else if (kind === "scoop") hint = "Choose one sauce over the scoops, or keep them plain.";
   let html = b3stepHead("sauce", hint);
-  const opts = [{ name:"", label:isFries ? "No dip" : "No sauce", sub:isFries ? "Keep them plain" : "Keep it clean" }].concat(b3saucesFor(kind).map(x => {
-    const p = shopPrice("sauce", x[0]);
-    return { name:x[0], label:x[0], sub:p === null ? "Shop sets price" : "+" + money0(p), hex:b3hex(x[1]) };
-  }));
-  /* how it is poured, and whether it drips; free, and only once there is a sauce */
+  /* how it is poured, and whether it drips: free, and only there once there is a sauce */
   if (b3hasPour(kind))
-    html += '<div class="b3opts b3pours' + (B.sauce ? "" : " off") + '" role="group" aria-label="How should it be poured?">' + B3_POURS.map(n =>
-      '<button type="button" class="b3pour' + (B.pour === n ? " on" : "") + '" data-pour="' + n + '" aria-pressed="' + (B.pour === n) + '">' + B3_POUR_ICON[n] + '<span>' + n + '</span></button>').join("") +
+    html += '<div class="b3opts b3pours" role="group" aria-label="How should it be poured?"' + (B.sauce ? "" : " hidden") + '>' + B3_POURS.map(n =>
+      '<button type="button" class="' + (B.pour === n ? "on" : "") + '" data-pour="' + n + '" aria-pressed="' + (B.pour === n) + '">' + n + '</button>').join("") +
       (kind === "scoop" ? "" : '<button type="button" class="b3switchrow" data-drips="1" role="switch" aria-checked="' + (B.drips !== false) + '" aria-label="' + (kind === "waffle" ? "Let it drip over the edge" : "Let it run down the glass") + '"><span>Drips</span><i></i></button>') + '</div>';
-  html += b3carHTML("sauce", isFries ? "Dips" : "Sauces", "pick", opts.map(o => {
-    const on = B.sauce === o.name;
-    return '<button type="button" class="b3sauce' + (on ? " on" : "") + '" data-sauce="' + esc(o.name) + '" aria-pressed="' + on + '">' + (o.name ? b3th("sauce-" + b3slug(o.name)) : "") +
-      '<span class="sw' + (o.name ? "" : " none") + '"' + (o.name ? ' style="--sc:' + o.hex + '"' : "") + ' aria-hidden="true"></span>' +
-      '<span class="tx"><b>' + esc(o.label) + '</b><small>' + esc(o.sub) + '</small></span>' + b3popBadge("sauce", o.name) +
-      '</button>';
-  }));
-  html += '<p class="b3mininote">' + (isFries ? "Dips" : "Sauces") + ' without a listed price are flagged in your review and confirmed by the shop at the counter.</p>';
-  return html;
-}
-
-function b3qtyHTML(n){
-  const c = b3qty(n);
-  return '<button type="button" data-top-less="' + esc(n) + '" aria-label="' + (c > 1 ? "Less " : "Remove ") + esc(n) + '">\u2212</button><b' + (c > 1 ? "" : ' class="one"') + ' aria-label="' + c + (c > 1 ? " portions" : " portion") + '">' + c + '</b><button type="button" data-top-more="' + esc(n) + '"' + (c >= B3_MAX_QTY ? ' aria-disabled="true"' : "") + ' aria-label="More ' + esc(n) + '">+</button>';
+  const none = { attr:"sauce", val:"", name:isFries ? "No dip" : "No sauce", price:isFries ? "Keep them plain" : "Keep it plain" };
+  return html + b3ringHTML("sauce", isFries ? "Dips" : "Sauces", "pick", [none].concat(b3saucesFor(kind).map(x => ({ attr:"sauce", val:x[0], name:x[0], price:shopPrice("sauce", x[0]), file:"sauce-" + b3slug(x[0]), tint:b3hex(x[1]) }))).map(b3card)) +
+    '<p class="b3mininote">' + (isFries ? "Dips" : "Sauces") + ' without a listed price are flagged in your review and confirmed by the shop at the counter.</p>';
 }
 function b3stepToppingsHTML(){
-  const kind = B.kind;
-  const oldHint = "Tap to add or remove. Everything you pick is placed in 3D and listed in your review.";
-  let html = b3stepHead("toppings", B3_KIND_TOPPINGS[kind] ? null : oldHint);
-  const biteTops = B3_KIND_TOPPINGS[kind];
-  if (biteTops){
-    return html + b3carHTML("toppings", kind === "fries" ? "Finishing touches" : "Fresh toppings", "tap",
-      biteTops.map(n => b3tileHTML("topping", n, B.toppings.includes(n), TOPPING_COLORS[n] || "#d9b382", "top-" + b3slug(n), shopPrice("topping", n))));
-  }
-  const cards = [], jumps = [];
-  TOPPING_GROUPS.forEach(g => {
-    const items = g.items.filter(extraOn);
-    if (!items.length) return;
-    jumps.push([cards.length, g.label]);
-    items.forEach(n => { const on = B.toppings.includes(n), tile = b3tileHTML("topping", n, on, TOPPING_COLORS[n] || "#d9b382", "top-" + b3slug(n), shopPrice("topping", n));
-      cards.push(b3hasQty(kind) ? '<div class="b3cell">' + tile + '<span class="b3qty" data-for="' + esc(n) + '"' + (on ? "" : " hidden") + '>' + b3qtyHTML(n) + '</span></div>' : tile); });
-  });
-  html += '<div class="b3opts b3jumps" role="group" aria-label="Topping groups">' + jumps.map(j => '<button type="button" data-jump="' + j[0] + '">' + esc(j[1]) + '</button>').join("") + '</div>';
-  html += b3carHTML("toppings", "Toppings", "tap", cards);
-  return html;
+  const kind = B.kind, own = B3_KIND_TOPPINGS[kind], card = n => b3card({ attr:"topping", val:n, name:n, price:shopPrice("topping", n), file:"top-" + b3slug(n), tint:TOPPING_COLORS[n] });
+  if (own) return b3stepHead("toppings") + b3ringHTML("toppings", kind === "fries" ? "Finishing touches" : "Fresh toppings", "tap", own.map(card));
+  const groups = TOPPING_GROUPS.map(g => [g.short, g.label, g.items.filter(extraOn)]).filter(g => g[2].length);
+  return b3stepHead("toppings", (b3hasQty(kind) ? "Tap to add, then set how much on the card." : "Tap to add, tap again to remove.") + " Everything you pick is placed in 3D and listed in your review.") +
+    b3tabsHTML(groups.map((g, i) => ["top" + i, g[0]])) + groups.map((g, i) => b3ringHTML("top" + i, g[1], "tap", g[2].map(card))).join("");
 }
 
 function b3stepReviewHTML(){
   const d = buildBreakdown(), kind = B.kind, isFries = kind === "fries";
   /* price: number, null = the shop has not set it, text = shown as is */
   const line = (file, label, name, price) => '<div class="b3rline">' + (file ? b3th(file) : '<span class="b3th"></span>') + '<span class="rl"><small>' + label + '</small>' + esc(name) + '</span>' +
-    (price === null ? '<span class="rp pending">Shop sets price</span>' : '<span class="rp">' + (typeof price === "string" ? price : money0(price)) + '</span>') + '</div>';
+    (price === null ? '<span class="rp pending">' + B3_ASK + '</span>' : '<span class="rp">' + (typeof price === "string" ? price : money0(price)) + '</span>') + '</div>';
   const times = n => n > 1 ? " \u00d7 " + n : "";
   let html = '<div class="b3review">';
   html += line(b3baseThumb(kind, B.base), "Base", d.base.name, kind === "scoop" ? "Included" : d.base.price);
@@ -934,7 +770,7 @@ function b3stepReviewHTML(){
   if (d.prefs.length) html += line("", "Kitchen notes", d.prefs.join(" \u00b7 "), "Free");
   /* the same bill the cart and the counter work out; the total itself stands beside Add to Cart */
   const b = bill([{ price:d.total, qty:1 }]), sum = (n, v) => '<div class="b3bill"><span>' + n + '</span><span>' + v + '</span></div>';
-  html += '<div class="b3bills">' + sum("Subtotal", money(b.sub)) + sum("CGST 2.5%", money(b.cgst)) + sum("SGST 2.5%", money(b.sgst)) + (b.roundoff ? sum("Round off", (b.roundoff > 0 ? "+" : "\u2212") + money(Math.abs(b.roundoff))) : "") + '</div>';
+  html += '<details class="b3bills"><summary>Price details</summary>' + sum("Subtotal", money(b.sub)) + sum("CGST 2.5%", money(b.cgst)) + sum("SGST 2.5%", money(b.sgst)) + (b.roundoff ? sum("Round off", (b.roundoff > 0 ? "+" : "\u2212") + money(Math.abs(b.roundoff))) : "") + '</details>';
   if (d.pending.length)
     html += '<div class="b3pending">' + esc(d.pending.join(", ")) + (d.pending.length > 1 ? " need" : " needs") + ' a shop price. Unpriced items are not in the total yet and will be confirmed at the counter.</div>';
   html += '</div>';
@@ -955,128 +791,112 @@ function b3paintStepBody(){
   else if (B.step === "toppings") box.innerHTML = b3stepToppingsHTML();
   else if (B.step === "review") box.innerHTML = b3stepReviewHTML();
   else { B.step = "base"; box.innerHTML = b3stepBaseHTML(); }
-  b3carSetup();
+  const opts = box.querySelector(".b3opts"); $("b3opts").replaceChildren(...(opts ? [opts] : []));   /* tabs and pouring styles share the line of the heading */
+  b3tabShow(b3tabLeft[B.kind + "/" + B.step]);
+  b3paintHeld();
+}
+/* a choice changed: light the right cards where they stand, so nothing flickers and the finger keeps its button */
+function b3syncCards(){
+  const box = $("b3stepbody"); if (!box || B.step === "review") return false;
+  for (const k in B3_ON) box.closest(".b3panel").querySelectorAll("[data-" + k + "]").forEach(btn => {
+    const on = B3_ON[k](btn.dataset[k]), amt = btn.nextElementSibling;
+    btn.classList.toggle("on", on); btn.setAttribute("aria-pressed", String(on));
+    if (!amt || !amt.classList.contains("b3amt")) return;
+    if (!on){ if (amt.contains(document.activeElement)) btn.focus({ preventScroll:true }); return; }   /* "less" went away under the finger */
+    const n = btn.dataset[k], c = B3_AMOUNT[k].count(n), num = amt.children[1];
+    if (num.textContent !== String(c)) num.textContent = c;
+    amt.firstChild.setAttribute("aria-label", (c > 1 ? "Less " : "Remove ") + n); amt.lastChild.setAttribute("aria-disabled", String(B3_AMOUNT[k].full(n)));
+  });
+  if (B.step === "base"){
+    if (B.kind !== "shake") box.querySelectorAll('[data-size] .b3th,[data-serve="Stick"] .b3th').forEach(img => {
+      const src = "thumbs/" + b3baseThumb(B.kind, B.base) + ".webp"; if (img.getAttribute("src") !== src) img.src = src;
+    });
+    const half = box.querySelector("[data-b3halfnote]"); if (half) half.hidden = !(B.size === "Half" && shopPrice("size", "Half") === null);
+  }
+  const pours = $("b3opts").querySelector(".b3pours");
+  if (pours){ pours.hidden = !B.sauce; const sw = pours.querySelector("[data-drips]"); if (sw) sw.setAttribute("aria-checked", String(B.drips !== false)); }
+  return true;
 }
 
 /* ============================================================
-   The ingredient carousel
-   Cards stand on a drum that is turned by swiping, dragging, the arrow keys or a tap on a side card.
-   It has a beginning and an end: every card is there once, from 0 to n - 1, and the drum stops at both.
-   mode "pick": one choice, and the card in front is it. It is chosen when the drum comes to rest, through
-                the same button a tap uses, so 3D, price, undo and cart follow as they always did.
-   mode "tap":  any number of choices. Turning only looks; a tap on the front card adds or removes.
+   The ring
+   The dishes at the top and the choices at the bottom stand on the same upright ring and are turned by
+   swiping, dragging, the wheel, the arrow keys, or a tap on a card further round.
+   It is cut open at the back, opposite the first item (b3ringOrder): there is something on either side of
+   the start, one turn passes every item once, and the ring stops at both ends.
+   mode "pick": one choice, and what stands in front is it. It is chosen when the ring comes to rest,
+                through the same button a tap uses, so 3D, price, undo and cart follow as always.
+   mode "tap":  any number of choices. Turning only looks; a tap chooses.
    ============================================================ */
-const b3carLeft = {}, b3tabLeft = {};   /* where each drum and tab was left, by dish */
-const B3_CAR = { side:.96, pull:190, damp:23, flick:.17, reach:5 };   /* first neighbour's distance in card widths, spring, throw of a flick, most cards per flick */
-const b3carRO = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(L => L.forEach(e => { if (e.target._c) b3carMeasure(e.target._c); }));
-const b3carClamp = (c, i) => Math.max(0, Math.min(i, c.n - 1));
-
-function b3carHTML(group, label, mode, cards){
-  const turn = (d, name, path) => '<button type="button" class="b3turn" data-turn="' + d + '" aria-label="' + name + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + path + '"/></svg></button>';
-  return '<div class="b3carwrap" data-group="' + group + '"><div class="b3car" data-mode="' + mode + '" role="group" aria-roledescription="carousel" aria-label="' + esc(label) + '">' +
-    cards.map(c => '<div class="b3c">' + c + '</div>').join("") + '</div>' +
-    '<div class="b3cdots">' + turn(-1, "Previous", "M15 5l-7 7 7 7") + cards.map(() => '<i></i>').join("") + turn(1, "Next", "M9 5l7 7-7 7") + '</div></div>';
+const B3_RING = { gap:1.02, pull:170, damp:23, flick:.17, reach:5, edge:1.42 };   /* distance between cards in card widths, spring, throw of a flick, most cards per flick, angle at which a card has gone round the side */
+const b3ringLeft = {}, b3tabLeft = {};   /* where each ring and tab was left, by dish */
+const b3ringRO = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(L => L.forEach(e => { if (e.target._c) b3ringMeasure(e.target._c); }));
+const b3ringClamp = (c, i) => Math.max(0, Math.min(i, c.n - 1));
+const b3ringStart = n => Math.floor((n - 1) / 2);
+function b3ringOrder(L){ const k = L.length - b3ringStart(L.length); return L.slice(k).concat(L.slice(0, k)); }
+/* straight: a count or a size, which keeps its order from first to last */
+function b3ringHTML(group, label, mode, cards, cls, straight){
+  return '<div class="b3ring ' + (cls || "b3row") + '" data-group="' + group + '" data-mode="' + mode + '" data-start="' + (straight ? 0 : b3ringStart(cards.length)) + '" role="group" aria-roledescription="carousel" aria-label="' + esc(label) + '">' +
+    (straight ? cards : b3ringOrder(cards)).map(c => '<div class="b3c">' + c + '</div>').join("") + '</div>';
 }
-/* a step with more than one kind of choice shows one drum at a time */
-function b3tabsHTML(tabs){
-  return tabs.length < 2 ? "" : '<div class="b3opts b3tabs" role="group" aria-label="What to choose">' + tabs.map(t => '<button type="button" data-tab="' + t[0] + '">' + esc(t[1]) + '</button>').join("") + '</div>';
+const b3ringChosen = c => c.cards.findIndex(x => x.querySelector(".on"));
+function b3ringSetup(el){
+  const cards = Array.from(el.children), n = cards.length, group = el.dataset.group, key = group === "kind" ? group : B.kind + "/" + group;
+  const c = el._c = { el, cards, n, key, pick:el.dataset.mode === "pick", hold:group === "kind" ? 260 : 0, shrink:group === "kind" ? .2 : .1, wide:group === "kind" ? [.75, 5] : [.6, 3.4], pos:0, to:0, v:0, raf:0, timer:0, mid:-1, w:0, drag:null, ended:-1e4, wait:false };
+  const on = b3ringChosen(c), left = b3ringLeft[key];
+  c.pos = c.to = c.pick && on >= 0 ? on : left < n ? left : +el.dataset.start;
+  b3ringWire(c); b3ringMeasure(c); if (b3ringRO) b3ringRO.observe(el);
 }
-function b3tabShow(group){
-  const box = $("b3stepbody"), key = B.kind + "/" + B.step, tabs = Array.from(box.querySelectorAll("[data-tab]"));
-  if (!tabs.length) return;
-  if (!tabs.some(t => t.dataset.tab === group)) group = tabs[0].dataset.tab;
-  b3tabLeft[key] = group;
-  tabs.forEach(t => { const on = t.dataset.tab === group; t.classList.toggle("on", on); t.setAttribute("aria-pressed", String(on)); });
-  box.querySelectorAll(".b3carwrap").forEach(w => { w.hidden = w.dataset.group !== group; if (!w.hidden) b3carMeasure(w.firstChild._c); });
-}
-
-const b3carChosen = c => c.cards.findIndex(x => x.querySelector(".on,.has"));
-function b3carSetup(){
-  const box = $("b3stepbody");
-  box.querySelectorAll(".b3car").forEach(el => {
-    const cards = Array.from(el.children), n = cards.length, key = B.kind + "/" + el.parentNode.dataset.group;
-    const c = el._c = { el, cards, n, key, pick:el.dataset.mode === "pick", dots:el.nextSibling.querySelectorAll("i"), turns:el.nextSibling.querySelectorAll(".b3turn"), pos:0, to:0, v:0, raf:0, mid:-1, w:0, drag:null, ended:-1e4, wait:false };
-    const on = b3carChosen(c), left = b3carLeft[key];
-    c.pos = c.to = !c.pick && left < n ? left : Math.max(0, on);
-    b3carWire(c); b3carMeasure(c);
-    if (b3carRO) b3carRO.observe(el);
-  });
-  b3tabShow(b3tabLeft[B.kind + "/" + B.step]);
-}
-function b3carMeasure(c){
+/* a wide row gets a wider ring, so more of it is seen */
+function b3ringMeasure(c){
   c.w = c.cards[0].offsetWidth; if (!c.w) return;
-  /* wide panels spread the far cards out, narrow ones tuck them behind */
-  c.far = Math.max(.5, Math.min(.8, (c.el.clientWidth / 2 - c.w * 1.15) / (c.w * 1.4)));
-  b3carPaint(c);
+  c.r = Math.max(1.7 * c.w, Math.min(c.wide[1] * c.w, c.el.clientWidth * c.wide[0])); c.step = B3_RING.gap * c.w / c.r;
+  b3ringPaint(c);
 }
-function b3carPaint(c){
-  const W = c.w;
+function b3ringPaint(c){
+  if (!c.w) return;
   c.cards.forEach((card, i) => {
-    const d = i - c.pos, a = Math.abs(d), near = Math.min(a, 1), out = Math.max(0, a - 1);
-    const show = Math.min(1, (3.6 - a) / .5);   /* the far ones fade out */
-    card.style.visibility = show > .02 ? "visible" : "hidden";
-    if (show <= .02) return;
-    const x = Math.sign(d) * W * (B3_CAR.side * near + c.far * out), z = -W * (.95 * near + .55 * out), r = Math.sign(d) * (30 * near + 9 * Math.min(out, 2));
-    card.style.transform = "translate(-50%,-50%) translate3d(" + x.toFixed(1) + "px,0," + z.toFixed(1) + "px) rotateY(" + r.toFixed(1) + "deg)";
-    card.style.zIndex = 100 - Math.round(a * 10);
-    card.style.opacity = show.toFixed(2);
-    card.style.setProperty("--back", Math.min(1, near * .6 + out * .4).toFixed(2));
+    const d = i - c.pos, a = Math.abs(d), t = d * c.step, far = Math.abs(t), st = card.style;
+    if (far > B3_RING.edge){ st.visibility = "hidden"; return; }
+    st.visibility = "visible";
+    st.transform = "translate(-50%,-50%) translate3d(" + (c.r * Math.sin(t)).toFixed(1) + "px,0," + (c.r * (Math.cos(t) - 1)).toFixed(1) + "px) rotateY(" + (t * 57.3).toFixed(1) + "deg) scale(" + (1 - c.shrink * Math.min(a, 1) - .05 * Math.max(0, a - 1)).toFixed(3) + ")";
+    const turned = far > .68; if (card._far !== turned){ card._far = turned; card.classList.toggle("far", turned); }   /* too narrow to read: only the picture */
+    st.zIndex = 100 - Math.round(a * 10);
+    st.opacity = Math.max(0, Math.min(1, 1.08 - .3 * far, (B3_RING.edge - far) / .3)).toFixed(2);
   });
-  const mid = b3carClamp(c, Math.round(c.pos));
-  if (mid === c.mid) return;
-  c.mid = mid;
-  c.cards.forEach((card, i) => { card.classList.toggle("mid", i === mid); card.querySelectorAll("button").forEach(b => { b.tabIndex = i === mid ? 0 : -1; }); });
-  c.dots.forEach((d, i) => d.classList.toggle("on", i === mid));
-  /* no way on at either end. aria-disabled, so the arrow keeps the keyboard's focus */
-  c.turns.forEach(b => b.setAttribute("aria-disabled", String(mid === (b.dataset.turn > 0 ? c.n - 1 : 0))));
-  const jumps = Array.from(c.el.closest("#b3stepbody").querySelectorAll("[data-jump]")), at = jumps.filter(j => +j.dataset.jump <= mid).pop();
-  jumps.forEach(j => j.classList.toggle("on", j === at));
+  const mid = b3ringClamp(c, Math.round(c.pos)); if (mid === c.mid) return;
+  c.mid = mid; c.cards.forEach((card, i) => { card.classList.toggle("mid", i === mid); card.firstChild.tabIndex = i === mid ? 0 : -1; });
 }
-/* turn to a place on the drum. choose: a "pick" drum takes the card it stops at */
-function b3carGo(c, to, choose){
-  c.to = b3carClamp(c, to);
-  c.wait = !!choose && c.pick;
+/* turn to a place on the ring. choose: a "pick" ring takes the card it stops at */
+function b3ringGo(c, to, choose){
+  c.to = b3ringClamp(c, to); c.wait = !!choose && c.pick; clearTimeout(c.timer);
   if (window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches){ c.pos = c.to; c.v = 0; }
-  if (!c.raf){ c.last = 0; c.raf = requestAnimationFrame(t => b3carStep(c, t)); }
+  if (!c.raf){ c.last = 0; c.raf = requestAnimationFrame(t => b3ringStep(c, t)); }
 }
-function b3carStep(c, t){
-  c.raf = 0;
-  if (!c.el.isConnected) return;
-  let dt = c.last ? Math.min(.05, (t - c.last) / 1000) : 1 / 60; c.last = t;
-  for (; dt > 0; dt -= 1 / 120){ const h = Math.min(dt, 1 / 120); c.v += ((c.to - c.pos) * B3_CAR.pull - c.v * B3_CAR.damp) * h; c.pos += c.v * h; }
-  const p = b3carClamp(c, c.pos); if (p !== c.pos){ c.pos = p; c.v = 0; }   /* a hard flick stops at the end card */
-  const rest = Math.abs(c.to - c.pos) < .003 && Math.abs(c.v) < .03;
-  if (rest){ c.pos = c.to; c.v = 0; b3carLeft[c.key] = c.pos; }
-  b3carPaint(c);
-  if (!rest) c.raf = requestAnimationFrame(q => b3carStep(c, q));
-  if (c.wait && Math.abs(c.to - c.pos) < .03 && Math.abs(c.v) < .5) b3carTake(c);
+function b3ringStep(c, t){
+  c.raf = 0; if (!c.el.isConnected) return;
+  let dt = c.last ? Math.min(.25, (t - c.last) / 1000) : 1 / 60; c.last = t;
+  for (; dt > 0; dt -= 1 / 120){ const h = Math.min(dt, 1 / 120); c.v += ((c.to - c.pos) * B3_RING.pull - c.v * B3_RING.damp) * h; c.pos += c.v * h; }
+  const p = b3ringClamp(c, c.pos); if (p !== c.pos){ c.pos = p; c.v = 0; }   /* a hard flick stops at the end card */
+  const rest = Math.abs(c.to - c.pos) < .003 && Math.abs(c.v) < .03; if (rest){ c.pos = c.to; c.v = 0; b3ringLeft[c.key] = c.to; }
+  b3ringPaint(c);
+  if (!rest) c.raf = requestAnimationFrame(q => b3ringStep(c, q));
+  /* a new dish clears the table, so the ring has to stand still for a moment first */
+  if (c.wait && (c.hold ? rest : Math.abs(c.to - c.pos) < .03 && Math.abs(c.v) < .5)){ if (c.hold) c.timer = setTimeout(() => b3ringTake(c), c.hold); else b3ringTake(c); }
 }
 /* choose the card in front, through its own button */
-function b3carTake(c){
-  c.wait = false;
-  const btn = c.cards[c.to].querySelector("button");
-  if (!btn.classList.contains("on")) btn.click();
+function b3ringTake(c){
+  if (!c.wait || c.drag && c.drag.on) return;
+  c.wait = false; clearTimeout(c.timer); const btn = c.cards[c.to].firstChild; if (!btn.classList.contains("on")) btn.click();
 }
-/* another button was pressed while a drum was still turning: its choice counts first */
-function b3carFlush(){ document.querySelectorAll("#b3stepbody .b3car").forEach(el => { if (el._c && el._c.wait) b3carTake(el._c); }); }
-/* undo, popular builds and saved builds change the choice from outside: turn to it */
-function b3carSync(){
-  $("b3stepbody").querySelectorAll(".b3car").forEach(el => {
-    const c = el._c; if (!c || !c.pick || c.drag) return;
-    const on = b3carChosen(c);
-    if (on >= 0 && on !== c.to) b3carGo(c, on);
-  });
-}
-function b3carTo(group, i){
-  const w = document.querySelector('#b3stepbody [data-group="' + group + '"]'), c = w && w.firstChild._c;
-  if (c && i >= 0) b3carGo(c, i, true);
-}
-/* the arrows under the drum, and the topping groups on wide screens */
-function b3carButton(btn){
-  if (btn.dataset.jump !== undefined){ b3carTo("toppings", +btn.dataset.jump); return; }
-  const c = btn.closest(".b3carwrap").firstChild._c; b3carGo(c, c.to + +btn.dataset.turn, true);
-}
-function b3carWire(c){
+const b3rings = () => Array.from(document.querySelectorAll("#v-build .b3ring")).map(el => el._c).filter(Boolean);
+/* another button was pressed while a ring was still turning: its choice counts first */
+function b3ringFlush(){ b3rings().forEach(b3ringTake); }
+/* undo, popular builds and saved builds change a choice from outside: turn to it */
+function b3ringSync(){ b3rings().forEach(c => { if (!c.pick || c.drag && c.drag.on || c.wait) return; const on = b3ringChosen(c); if (on >= 0 && on !== c.to) b3ringGo(c, on); }); }
+/* turn to one card, from outside the ring */
+function b3ringTo(attr, name){ const el = $("b3stepbody").querySelector(b3sel("data-" + attr, name)), c = el && el.closest(".b3ring") && el.closest(".b3ring")._c; if (c) b3ringGo(c, c.cards.indexOf(el.parentNode)); }
+function b3ringWire(c){
   const el = c.el, stop = e => { e.stopPropagation(); e.preventDefault(); };
   el.addEventListener("pointerdown", e => { if (e.isPrimary && e.button === 0) c.drag = { id:e.pointerId, x:e.clientX, y:e.clientY, t:e.timeStamp, on:false }; });
   el.addEventListener("pointermove", e => {
@@ -1084,76 +904,112 @@ function b3carWire(c){
     if (!g.on){
       if (Math.abs(e.clientX - g.x) < 7 || Math.abs(e.clientX - g.x) < Math.abs(e.clientY - g.y)) return;
       g.on = true; g.x += Math.sign(e.clientX - g.x) * 7; g.from = g.start = c.pos; g.log = [[g.t, c.pos]]; c.wait = false; c.v = 0;
-      cancelAnimationFrame(c.raf); c.raf = 0; el.classList.add("drag");
+      clearTimeout(c.timer); cancelAnimationFrame(c.raf); c.raf = 0; el.classList.add("drag");
       try{ el.setPointerCapture(e.pointerId); }catch(err){}
     }
-    const want = g.from - (e.clientX - g.x) / (c.w * B3_CAR.side), p = b3carClamp(c, want);
+    const want = g.from - (e.clientX - g.x) / (c.w * B3_RING.gap), p = b3ringClamp(c, want);
     if (p !== want){ g.from = p; g.x = e.clientX; }   /* pulled against the end: turning back answers at once */
     c.pos = p; g.log.push([e.timeStamp, p]); if (g.log.length > 12) g.log.shift();
-    b3carPaint(c);
+    if (!c.raf) c.raf = requestAnimationFrame(() => { c.raf = 0; b3ringPaint(c); });   /* once per frame, however fast the screen reports */
   });
   const up = e => {
     const g = c.drag; if (!g || e.pointerId !== g.id) return;
     c.drag = null; if (!g.on) return;
-    el.classList.remove("drag"); c.ended = e.timeStamp;
-    /* speed over the last 90ms, or over the last two samples when the phone drops frames; none if he stopped first */
+    el.classList.remove("drag"); c.ended = e.timeStamp; cancelAnimationFrame(c.raf); c.raf = 0;
+    /* speed over the last 90ms, or over the last two samples when the phone drops frames; none if the finger stopped first */
     const n = g.log.length, b = g.log[n - 1], a = g.log.find((s, i) => i === n - 2 || b[0] - s[0] < 90);
     c.v = e.timeStamp - b[0] < 90 && b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) * 1000 : 0;
-    const start = Math.round(g.start), to = Math.round(c.pos + c.v * B3_CAR.flick);
-    c.v = Math.max(-14, Math.min(14, c.v));
-    b3carGo(c, Math.max(start - B3_CAR.reach, Math.min(start + B3_CAR.reach, to)), true);
+    c.v = Math.max(-14, Math.min(14, c.v));   /* a busy phone hands over touches in bursts, which look faster than they were */
+    const start = Math.round(g.start), to = Math.round(c.pos + c.v * B3_RING.flick);
+    b3ringGo(c, Math.max(start - B3_RING.reach, Math.min(start + B3_RING.reach, to)), true);
   };
   el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+  /* the button under the finger loses it to the ring as a drag begins: only the ring's own loss is an end */
+  el.addEventListener("lostpointercapture", e => { if (e.target === el) up(e); });
   /* without this the browser sees a flick as a scroll of its own, and spends the next tap on stopping it */
   el.addEventListener("touchmove", e => { if (c.drag && c.drag.on && e.cancelable) e.preventDefault(); }, { passive:false });
   el.addEventListener("dragstart", e => e.preventDefault());
   el.addEventListener("click", e => {
     if (e.detail && e.timeStamp - c.ended < 150){ stop(e); return; }   /* the click that ends a drag */
-    const i = c.cards.findIndex(x => x.contains(e.target)); if (i < 0) return;
-    const btn = e.target.closest("button");
-    if (i !== c.to){ stop(e); b3carGo(c, i, true); }
-    else if (c.pick && btn && btn.classList.contains("on") && !(btn.dataset.base !== undefined && b3 && !b3.fillOn)) stop(e);   /* already chosen; "No sauce" is a card of its own */
+    const i = c.cards.findIndex(x => x.contains(e.target)); if (i >= 0 && i !== c.to) b3ringGo(c, i);   /* the tap itself goes on to b3onClick */
   }, true);
   el.addEventListener("keydown", e => {
     const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (!d) return;
-    stop(e); b3carGo(c, c.to + d, true);
-    const b = c.cards[c.to].querySelector("button:not([disabled])"); if (b) b.focus({ preventScroll:true });
+    stop(e); b3ringGo(c, c.to + d, true); const to = c.cards[c.to]; to.style.visibility = "visible"; to.firstChild.focus({ preventScroll:true });
   });
-  /* a trackpad swiped sideways */
   let sum = 0, quiet = 0;
   el.addEventListener("wheel", e => {
-    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
-    e.preventDefault(); if (e.timeStamp - quiet < 170) return;
-    sum += e.deltaX; if (Math.abs(sum) < 40) return;
-    quiet = e.timeStamp; b3carGo(c, c.to + Math.sign(sum), true); sum = 0;
+    const side = Math.abs(e.deltaX) > Math.abs(e.deltaY), sc = el.closest(".b3stepscroll");
+    if (!side && sc && sc.scrollHeight > sc.clientHeight + 1) return;   /* the panel itself has somewhere to go */
+    e.preventDefault(); if (e.timeStamp - quiet < 150) return;
+    sum += side ? e.deltaX : e.deltaY; if (Math.abs(sum) < 40) return;
+    quiet = e.timeStamp; b3ringGo(c, c.to + Math.sign(sum), true); sum = 0;
   }, { passive:false });
 }
+/* a step with more than one kind of choice shows one at a time */
+function b3tabShow(group){
+  const box = $("b3stepbody"), rows = Array.from(box.querySelectorAll(".b3row")); if (!rows.length) return;
+  if (!rows.some(r => r.dataset.group === group)) group = rows[0].dataset.group;
+  b3tabLeft[B.kind + "/" + B.step] = group;
+  $("b3opts").querySelectorAll("[data-tab]").forEach(t => { const on = t.dataset.tab === group; t.classList.toggle("on", on); t.setAttribute("aria-pressed", String(on)); if (on) b3reveal(t); });
+  rows.forEach(r => { r.hidden = r.dataset.group !== group; if (!r.hidden && r.classList.contains("b3ring")){ if (r._c) b3ringMeasure(r._c); else b3ringSetup(r); } });
+}
+/* bring a tab fully into view, with a little of the next one */
+function b3reveal(el){
+  const row = el.parentNode; if (row.scrollWidth <= row.clientWidth + 1) return;
+  const lo = el.offsetLeft - 30, hi = el.offsetLeft + el.offsetWidth + 30 - row.clientWidth, to = row.scrollLeft > lo ? lo : row.scrollLeft < hi ? hi : null;
+  if (to !== null) row.scrollTo({ left:to, behavior:window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
+}
 
+/* ---------- a piece picked up in 3D ----------
+   Its card comes to the front and carries what only a piece on the dish can do: change the flavour of
+   that one scoop, or go back to where it was. Amount and removing are on the card as always. */
+function b3cardOf(s){ return $("b3stepbody").querySelector(b3sel("data-" + (s.type === "scoop" ? "scoop" : "topping"), s.name)); }
+function b3paintHeld(){
+  const old = document.querySelector("#b3stepbody .b3held"); if (old) old.remove();
+  const s = b3 && b3.sel, card = s && b3cardOf(s); if (!card) return;
+  const moved = B.place && (s.type === "scoop" ? B.kind === "waffle" && B.place.s && B.place.s[s.i] : B.place.t && B.place.t[s.name]), box = document.createElement("div");
+  box.className = "b3held";
+  box.innerHTML = (s.type === "scoop" ? '<button type="button" data-b3action="sel-swap" aria-label="Change the flavour of this scoop">Swap</button>' : "") + (moved ? '<button type="button" data-b3action="sel-home" aria-label="Put ' + esc(s.name) + ' back in its place">Put back</button>' : "");
+  if (box.firstChild) card.parentNode.appendChild(box);
+}
+function b3showHeld(){
+  const s = b3 && b3.sel; if (!s || $("v-build").classList.contains("b3-full")) return;
+  b3setStep(s.type === "scoop" ? "scoops" : "toppings");
+  const card = b3cardOf(s), row = card && card.closest(".b3row"); if (!row) return;
+  if (row.hidden) b3tabShow(row.dataset.group);
+  b3ringTo(s.type === "scoop" ? "scoop" : "topping", s.name);
+}
+
+/* the camera dots stay a moment after the 3D View button, or one of them, was pressed */
+let b3dotsT = 0;
+function b3showDots(){ const h = $("b3stagehost"); h.classList.add("views"); clearTimeout(b3dotsT); b3dotsT = setTimeout(() => h.classList.remove("views"), 4000); }
+
+const B3_STEP_ICON = {
+  base:'<path d="M4 15.500h16a8 8 0 0 0-16 0zM2.800 19h18.400M12 7.500V5.500"/>',
+  layers:'<path d="M12 3.500l8.500 4.300L12 12 3.500 7.800zM3.500 12.200l8.500 4.200 8.500-4.200M3.500 16.400l8.500 4.200 8.500-4.200"/>',
+  scoops:'<path d="M7 11.500a5 5 0 1 1 10 0M5.800 11.500h12.400L12 21.200z"/>',
+  build:'<circle cx="12" cy="12" r="8.300"/><path d="M12 8.300v7.400M8.300 12h7.400"/>',
+  sauce:'<path d="M12 3.200s6.200 6.500 6.200 11a6.200 6.200 0 0 1-12.400 0c0-4.500 6.200-11 6.200-11z"/>',
+  toppings:'<circle cx="7.600" cy="16.800" r="3.500"/><circle cx="16.500" cy="15.600" r="3.500"/><path d="M8.200 13.300C8.900 8.900 12 5.500 17.500 3.500c-1.500 2.700-1.900 5.700-1.400 8.600"/>',
+  review:'<path d="M5.800 3.500h12.400v17l-3.100-2-3.100 2-3.100-2-3.100 2zM9.200 8.700h5.600M9.200 12.600h3.800"/>'
+};
 function b3paintSteps(){
   const box = $("b3steps"); if (!box) return;
-  const steps = b3stepsFor(B.kind);
-  /* a tick means the step is done: only steps before the current one qualify */
-  const cur = steps.findIndex(s => s.id === B.step);
-  const has = {};
-  steps.forEach((s, i) => { has[s.id] = i < cur; });
-  const sig = B.kind + "|" + steps.map(s => s.id + ":" + s.label).join("|");
-  let btns = box.querySelectorAll("[data-step]");
-  if (btns.length !== steps.length || box._b3sig !== sig){
+  const steps = b3stepsFor(B.kind), cur = b3stepIndex(B.step), sig = B.kind;
+  if (box._b3sig !== sig){
     box._b3sig = sig;
-    box.innerHTML = steps.map(s => '<button type="button" role="tab" data-step="' + s.id + '" aria-selected="' + (s.id === B.step) + '"' +
-      ' class="' + (s.id === B.step ? "on " : "") + (has[s.id] ? "has" : "") + '"><span class="n">' + s.n + '</span><span class="l">' + esc(s.label) + '</span></button>').join("");
-    btns = box.querySelectorAll("[data-step]");
+    box.innerHTML = steps.map(s => '<button type="button" role="tab" data-step="' + s.id + '"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + B3_STEP_ICON[s.id] + '</svg></span><span class="l">' + esc(s.label) + '</span></button>').join("");
   }
-  btns.forEach(btn => {
-    const id = btn.dataset.step;
-    const on = id === B.step;
-    btn.classList.toggle("on", on);
-    btn.classList.toggle("has", !!has[id]);
-    btn.classList.toggle("nx", steps[cur + 1] !== undefined && id === steps[cur + 1].id);   /* points at the way on */
-    btn.setAttribute("aria-selected", String(on));
-    const l = btn.querySelector(".l");
-    if (id === "scoops" && B.scoops.length) l.dataset.c = B.scoops.length + "/3"; else delete l.dataset.c;
+  /* a number: so many picked there. A tick: the one choice made there. A step that was skipped has neither */
+  const count = { scoops:B.scoops.length, toppings:B.toppings.reduce((n, t) => n + b3qty(t), 0), build:B.extras.length + B.prefs.length };
+  box.querySelectorAll("[data-step]").forEach((btn, i) => {
+    const on = i === cur, n = count[btn.dataset.step], id = btn.dataset.step, mark = n ? String(n) : id === "sauce" && B.sauce || (id === "base" || id === "layers") && i < cur ? "\u2713" : "";
+    btn.classList.toggle("on", on); btn.setAttribute("aria-selected", String(on));
+    const ic = btn.querySelector(".i"); if (mark) ic.dataset.c = mark; else delete ic.dataset.c;
   });
+  const nx = steps[cur + 1], next = $("b3next");
+  next.hidden = !nx; if (nx){ next.dataset.next = nx.id; next.firstChild.textContent = nx.id === "review" ? "Review" : "Next"; next.setAttribute("aria-label", nx.id === "review" ? "Review your order" : "Next: " + nx.label); }
 }
 
 function b3paintTop(){
@@ -1163,11 +1019,8 @@ function b3paintTop(){
     const on = b.dataset.kind === B.kind;
     b.classList.toggle("on", on);
     b.setAttribute("aria-pressed", String(on));
-    const row = b.parentNode;
-    if (on && row._b3kind !== B.kind){ row._b3kind = B.kind; row.scrollTo({ left:b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2, behavior:"smooth" }); }
   });
-  const tops = B.toppings.reduce((n, t) => n + b3qty(t), 0);
-  $("b3count").textContent = step.id === "scoops" ? B.scoops.length + " of 3" : step.id === "toppings" && tops ? tops + " added" : "";
+  b3ringSync();
   const hint = $("b3hint");
   if (hint && hint.dataset.k !== B.kind){ hint.dataset.k = B.kind; hint.innerHTML = "<span><b>Drag</b> to rotate</span><i> \u00b7 </i><span><b>Pinch</b> to zoom</span>" + (b3hasScoops(B.kind) ? "<span class='mv'><i> \u00b7 </i><b>Tap</b> a piece to move it</span>" : B.kind === "burger" ? "<span class='mv'><i> \u00b7 </i><b>Tap</b> to see the layers</span>" : ""); }
   if (b3history.length) $("b3stagehost").classList.add("touched");   /* the gesture tip has done its job */
@@ -1183,10 +1036,6 @@ function b3paintTop(){
   const redoBtn = document.querySelector('#v-build [data-b3action="redo"]');
   if (undoBtn) undoBtn.disabled = !b3history.length;
   if (redoBtn) redoBtn.disabled = !b3future.length;
-  const note = $("b3note");
-  if (note) note.textContent = (B.kind === "waffle" || B.kind === "sundae")
-    ? "Scoop prices are the shop's own per-scoop prices. Items marked “shop sets price” are confirmed at the counter. Tax is added on the bill the same way as everything else."
-    : "Base prices come from the menu board. Items marked “shop sets price” are confirmed at the counter. Tax is added on the bill the same way as everything else.";
 }
 
 function b3paintNav(){
@@ -1218,18 +1067,9 @@ function b3refresh(opts){
   const o = opts || {};
   b3saveDraft();
   const sc = $("b3stepscroll");
-  const sameStep = !o.full && sc && sc._b3step === B.step && $("b3stepbody");
-  let partial = false;
-  if (sameStep){
-    if (B.step === "base") partial = b3syncBaseInPlace();
-    else if (B.step === "build") partial = b3syncBuildInPlace();
-    else if (B.step === "layers") partial = b3syncLayersInPlace();
-    else if (B.step === "scoops") partial = b3syncScoopsInPlace();
-    else if (B.step === "toppings") partial = b3syncToppingsInPlace();
-    else if (B.step === "sauce") partial = b3syncSauceInPlace();
-  }
-  if (partial){
-    b3paintTop(); b3paintSteps(); b3paintNav(); b3carSync();
+  /* the same step of the same dish: only the lights change */
+  if (!o.full && sc && sc._b3step === B.step && sc._b3kind === B.kind && b3syncCards()){
+    b3paintTop(); b3paintSteps(); b3paintNav();
   } else {
     paintBuild();
   }

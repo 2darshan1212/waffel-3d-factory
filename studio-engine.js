@@ -1072,7 +1072,7 @@ function b3select(s){
   if (s){ b3.autoSpin = false; b3.vel = 0; b3.ry = b3.group.rotation.y; }
   b3syncSel(); b3syncTools();
 }
-/* a thin warm outline around the chosen piece, the camera easing towards it, and its little menu */
+/* a thin warm outline around the chosen piece, the camera easing towards it, and what its card can do for it */
 function b3syncSel(){
   if (!b3 || !window.THREE) return;
   const THREE = window.THREE;
@@ -1091,16 +1091,8 @@ function b3syncSel(){
     const p = obj.userData.scoop ? obj.position : new THREE.Vector3(obj.userData.c[0], obj.userData.y, obj.userData.c[1]), up = b3.lift ? b3.lift.to : 0;
     b3.target.copy(b3.home).lerp(p.clone().setY(p.y + up).multiplyScalar(b3.root.scale.x).applyAxisAngle(new THREE.Vector3(0, 1, 0), b3.ry), 0.30);
   } else b3.target.copy(b3.home);
-  const box = $("b3sel"), hint = $("b3hint");
-  if (box){
-    box.hidden = !obj; if (hint) hint.hidden = !!obj;
-    if (obj){
-      const s = b3.sel, moved = B.place && (s.type === "scoop" ? B.kind === "waffle" && B.place.s && B.place.s[s.i] : B.place.t && B.place.t[s.name]);
-      box.innerHTML = '<span><b>' + esc(s.name) + '</b><small>' + (!b3canMove(s) ? "Selected" : s.type === "scoop" && B.kind !== "waffle" ? "Drag onto another scoop to swap" : "Drag it to move") + '</small></span>' +
-        (moved ? '<button type="button" data-b3action="sel-home">Put back</button>' : "") +
-        (s.type === "scoop" ? '<button type="button" data-b3action="sel-swap">Flavour</button>' : b3hasQty(B.kind) ? '<span class="b3qty">' + b3qtyHTML(s.name) + '</span>' : "") + '<button type="button" class="rem" data-b3action="sel-remove">Remove</button><button type="button" class="x" data-b3action="sel-done" aria-label="Done">\u00d7</button>';
-    }
-  }
+  const hint = $("b3hint"); if (hint) hint.hidden = !!obj;
+  b3paintHeld();
   b3touch(3);
 }
 function b3removeSel(){
@@ -1117,6 +1109,7 @@ function b3homeSel(){
 function b3tap(e){
   if (!b3) return;
   const h = b3hit(e), had = !!b3.sel; b3select(h && !b3sameSel(h, b3.sel) ? h : null);
+  if (b3.sel){ b3showHeld(); if (b3canMove(b3.sel)) toast(b3.sel.type === "scoop" && B.kind !== "waffle" ? "Drag it onto another scoop to swap" : "Drag it to move"); }
   if (!h && !had) b3stkExplode("look");   /* a tap on the burger itself opens it up */
 }
 /* dragging the chosen piece: it follows the finger on a level plane through itself */
@@ -1724,6 +1717,7 @@ function renderBuild(){
   if (!el.querySelector("#b3stagehost")){
     el.innerHTML = buildSkeleton();
     el.addEventListener("click", b3onClick);
+    b3ringSetup(el.querySelector(".b3switch"));
   }
   paintBuild();
   b3saveDraft();
@@ -1754,13 +1748,14 @@ function b3onClick(e){
   const el = e.target && e.target.closest ? e.target.closest("button") : null;
   if (!el || !$("v-build").contains(el)) return;
   const d = el.dataset;
-  if (!el.closest(".b3car")) b3carFlush();
+
+  if (!el.closest(".b3ring")) b3ringFlush();
 
   if (d.step){ b3setStep(d.step); return; }
   if (d.tab){ b3tabShow(d.tab); return; }
-  if (d.jump !== undefined || d.turn){ b3carButton(el); return; }
+  if (d.next){ b3setStep(d.next); return; }
   if (el.id === "b3add"){ addCustomToCart(); return; }
-  if (d.view !== undefined){ const v = b3cycleView(+d.view); if (v) toast(v.label); return; }
+  if (d.view !== undefined){ b3showDots(); const v = b3cycleView(+d.view); if (v) toast(v.label); return; }
   if (d.b3action){ b3handleAction(d.b3action); return; }
 
   if (d.kind !== undefined){
@@ -1801,11 +1796,15 @@ function b3onClick(e){
     b3mutate(() => { Object.assign(B, st); }, { toastMsg: c.name + " \u2014 make it yours", focusSel: b3sel("data-combo", d.combo) });
     return;
   }
-  if (d.topMore !== undefined || d.topLess !== undefined){
-    const more = d.topMore !== undefined, n = more ? d.topMore : d.topLess, c = b3qty(n); if (!B.toppings.includes(n)) return;
-    if (more && c >= B3_MAX_QTY){ toast(B3_MAX_QTY + " portions is the most that fits"); return; }
-    b3mutate(() => { if (!more && c === 1) B.toppings.splice(B.toppings.indexOf(n), 1); else B.qty[n] = c + (more ? 1 : -1); },
-      { toastMsg: !more && c === 1 ? n + " removed" : n + " \u00d7 " + (c + (more ? 1 : -1)) });
+  if (d.less !== undefined || d.more !== undefined){   /* on the card of something that is on the dish */
+    const more = d.more !== undefined, n = more ? d.more : d.less, of = d.of, a = B3_AMOUNT[of], c = a ? a.count(n) : 0; if (!c) return;
+    if (more && a.full(n)){ toast(a.why(n)); return; }
+    b3swapEnd();
+    b3mutate(() => {
+      if (of === "scoop"){ if (more) B.scoops.push(n); else b3cutScoop(B.scoops.lastIndexOf(n)); }
+      else if (!more && c === 1) B.toppings.splice(B.toppings.indexOf(n), 1);
+      else B.qty[n] = c + (more ? 1 : -1);
+    }, { toastMsg: !more && c === 1 ? n + " removed" : n + " \u00d7 " + (c + (more ? 1 : -1)) });
     return;
   }
   if (d.size !== undefined){
@@ -1820,11 +1819,8 @@ function b3onClick(e){
   }
   if (d.extra !== undefined){
     const n = d.extra; if (!(B3_EXTRAS[B.kind] || []).includes(n)) return;
-    const adding = !B.extras.includes(n);
-    b3mutate(() => {
-      const j = B.extras.indexOf(n);
-      if (j >= 0) B.extras.splice(j, 1); else B.extras.push(n);
-    }, { toastMsg: adding ? n + " added" : n + " removed", focusSel: b3sel("data-extra", n) });
+    const j = B.extras.indexOf(n);
+    b3mutate(() => { if (j < 0) B.extras.push(n); else B.extras.splice(j, 1); }, { toastMsg: n + (j < 0 ? " added" : " removed"), focusSel: b3sel("data-extra", n) });
     return;
   }
   if (d.pref !== undefined){
@@ -1836,28 +1832,17 @@ function b3onClick(e){
     }, { toastMsg: adding ? n + " noted" : n + " removed", focusSel: b3sel("data-pref", n) });
     return;
   }
-  if (d.scoopAdd !== undefined){
-    const n = d.scoopAdd; if (!b3hasScoops(B.kind) || !b3scoopOk(B.kind, n)) return;
+  /* a card with less and more: a tap when it is already chosen only brings it to the front, so a tap beside the buttons cannot clear it */
+  if (d.scoop !== undefined){
+    const n = d.scoop; if (!b3hasScoops(B.kind) || !b3scoopOk(B.kind, n)) return;
     if (b3swapAt >= 0 && B.scoops[b3swapAt]){   /* the scoop chosen in 3D takes the new flavour, in place */
       const i = b3swapAt, was = B.scoops[i]; b3swapEnd(); if (was === n) return;
       if (b3 && b3.sel) b3.sel = null;
       b3mutate(() => { B.scoops[i] = n; }, { toastMsg: was + " is now " + n }); return;
     }
-    if (B.scoops.length >= 3){ toast("Three scoops is the most that fits"); return; }
+    if (B.scoops.includes(n)) return;
+    if (B3_AMOUNT.scoop.full()){ toast(B3_AMOUNT.scoop.why()); return; }
     b3mutate(() => { B.scoops.push(n); }, { toastMsg: n + " scoop added" });
-    return;
-  }
-  if (d.scoopRemove !== undefined){
-    const n = d.scoopRemove, idx = B.scoops.lastIndexOf(n);
-    if (idx < 0) return;
-    b3mutate(() => { const j = B.scoops.lastIndexOf(n); if (j >= 0) b3cutScoop(j); }, { toastMsg: n + " scoop removed" });
-    return;
-  }
-  if (d.scoopSlot !== undefined){
-    const idx = parseInt(d.scoopSlot, 10);
-    if (!(idx >= 0 && idx < B.scoops.length)) return;
-    const n = B.scoops[idx];
-    b3mutate(() => { b3cutScoop(idx); }, { toastMsg: n + " scoop removed" });
     return;
   }
   if (d.sauce !== undefined){
@@ -1881,24 +1866,21 @@ function b3onClick(e){
   }
   if (d.topping !== undefined){
     const n = d.topping; if (!b3toppingsFor(B.kind).includes(n)) return;
-    const i = B.toppings.indexOf(n);
-    const adding = i < 0;
-    b3mutate(() => {
-      const j = B.toppings.indexOf(n);
-      if (j >= 0) B.toppings.splice(j, 1); else B.toppings.push(n);
-    }, { toastMsg: adding ? n + " added" : n + " removed", focusSel: b3sel("data-topping", n) });
+    const j = B.toppings.indexOf(n); if (j >= 0 && b3hasAmount("topping")) return;
+    b3mutate(() => { if (j < 0) B.toppings.push(n); else B.toppings.splice(j, 1); }, { toastMsg: n + (j < 0 ? " added" : " removed"), focusSel: b3sel("data-topping", n) });
     return;
   }
 }
 
 /* changing the flavour of a scoop that is already on the plate */
 let b3swapAt = -1;
-function b3swapStart(){ const s = b3 && b3.sel; if (!s || s.type !== "scoop") return; b3setStep("scoops"); b3swapAt = s.i; $("v-build").classList.add("b3-swap"); b3carTo("scoops", b3scoopFlavors(B.kind).findIndex(x => x[0] === B.scoops[s.i])); toast("Pick the new flavour for this scoop"); }
+function b3swapStart(){ const s = b3 && b3.sel; if (!s || s.type !== "scoop") return; b3setStep("scoops"); b3swapAt = s.i; $("v-build").classList.add("b3-swap"); b3ringTo("scoop", B.scoops[s.i]); toast("Pick the new flavour for this scoop"); }
 function b3swapEnd(){ b3swapAt = -1; const v = $("v-build"); if (v) v.classList.remove("b3-swap"); }
 /* the dish over the whole screen, and back */
 function b3expand(on){
   const v = $("v-build"); if (!v) return; const full = v.classList.toggle("b3-full", on), btn = v.querySelector('[data-b3action="expand"]');
   if (btn){ btn.innerHTML = full ? B3_ICON.shrink : B3_ICON.expand; btn.title = full ? "Back to the choices" : "Full view"; btn.setAttribute("aria-label", btn.title); btn.setAttribute("aria-pressed", String(full)); }
+  if (!full) b3showHeld();   /* a piece picked up meanwhile: its card */
 }
 function b3handleAction(kind){
   if (kind === "sel-swap"){ b3swapStart(); return; }
@@ -1913,12 +1895,10 @@ function b3handleAction(kind){
   }
   if (kind === "expand"){ b3expand(); return; }
   if (kind === "serve"){ b3serve(); return; }
-  if (kind === "view"){ const v = b3cycleView(); if (v) toast("Camera angle " + ((b3.viewIdx || 0) + 1) + " of 3 \u00b7 " + v.label); return; }
+  if (kind === "view"){ b3showDots(); const v = b3cycleView(); if (v) toast("Camera angle " + ((b3.viewIdx || 0) + 1) + " of 3 \u00b7 " + v.label); return; }
   if (kind === "reset"){ b3resetAsk(); return; }
   if (kind === "photo"){ b3photo(); return; }
-  if (kind === "sel-remove"){ b3removeSel(); return; }
   if (kind === "sel-home"){ b3homeSel(); return; }
-  if (kind === "sel-done"){ b3select(null); return; }
   if (kind === "surprise"){ b3surprise(); return; }
   if (kind === "save"){ b3saveCurrent(); return; }
   if (kind === "share"){ b3shareCurrent(); return; }

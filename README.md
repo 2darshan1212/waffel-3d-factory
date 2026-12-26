@@ -35,6 +35,48 @@ This section replaces the older layout notes below where they differ (navy phone
 - `fonts/` is new and must be uploaded with the other files: Anek Latin and Aleo, both under the SIL Open Font License.
 - Pictures in `thumbs/` are now cropped to the food, and the waffles, burgers and sandwiches are shown without a plate.
 
+## Everything on the card (26 Dec 2026)
+
+This section replaces the older notes below where they differ: the row of picked badges and the white panel over the 3D stage are gone.
+
+- An ingredient is managed on its own card and nowhere else: picture, name, price and gold tick.
+- What can be added more than once (scoops, toppings on a waffle) also gets less / how many / more once it is chosen (`b3amtHTML` in `studio.js`). Less at one takes it off. Everything else is there or not: a tap adds it, a second tap takes it off, and there is no amount on the card (`b3hasAmount`).
+- On a card with an amount, a tap when it is already chosen only brings it to the front, so a tap beside the buttons cannot clear it.
+- `B3_AMOUNT` says how many there can be, and only allows what the 3D dish can show: three scoops in all, three portions of a topping on a waffle. At the most, + is dimmed.
+- Dish, shape, flavour, sauce and the like are one choice, so their cards have the tick without an amount.
+- Tapping a scoop or topping in 3D picks it up, to drag it, and brings its card to the front. The card then also has "Swap" (another flavour for that scoop) and "Put back" (after it was moved): `b3paintHeld`.
+- Tabs and pouring styles share the line of the heading (`#b3opts`), which leaves the cards more room.
+- Cards are dark chocolate with a warm light behind the food; gold marks what is chosen. All of it is under "the choices" in `studio.css`.
+
+## The two rings (26 Dec 2026)
+
+This section replaces the older notes below where they differ: the dish picker and the choices no longer stand in flat rows or a grid.
+
+- The dishes at the top and the choices at the bottom stand on the same 3D ring: `b3ringHTML` and the `b3ring...` functions in `studio.js`, "the ring" in `studio.css`. No library is used. The cards are the same `b3card` buttons as before, made from the same data.
+- The ring does not loop. It is cut open at the back, opposite the first item (`b3ringOrder`), so there is something on both sides of the start and one turn passes every item once. Layers, portions and glass sizes keep their order from first to last.
+- A tap chooses a card and brings it to the front. On "pick" rings (dish, shape, flavour, bread, sauce and the like) swiping chooses too: what comes to rest in front is it. On "tap" rings (scoops, toppings, add-ons, popular builds) swiping only looks.
+- Changing the dish clears the table, so that ring waits a moment after it stops (`hold`). Undo brings the last build back.
+- Swipe, drag, mouse wheel and the arrow keys all turn it. Spacing, spring and flick are in `B3_RING`.
+- Kitchen notes stay as plain buttons: they have no pictures.
+
+## A calmer studio (26 Dec 2026)
+
+This section replaces the older notes below where they differ: the 3D carousel, the mango ring on the next step, the "Live 3D" label and the total at the top of Review are gone. Every dish, step, choice and price is as it was.
+
+- **One card for everything.** Every choice is made by `b3card` in `studio.js`. `B3_ON` says whether a choice is in the build. A new item in the data still appears by itself.
+- **Next** beside the heading leads to the next step; the steps can still be tapped directly. A step carries the number of things picked there, or a tick for a single choice.
+- Dessert toppings are in three tabs, from `TOPPING_GROUPS`; `short` is the name on the tab.
+- **Controls appear when they can do something:** undo and redo after the first change, pouring styles once there is a sauce, the three camera dots after 3D View.
+- **Review:** the list scrolls, the total and Add to Cart stay at the bottom. Subtotal and GST are under "Price details".
+- Anything without a shop price says "Price at counter" (`B3_ASK`). A star on a card means Popular.
+
+## One room behind the whole studio (26 Dec 2026)
+
+This section replaces the older notes below where they differ.
+
+- The dark table under the dish now runs on behind the dish picker, the steps and the ingredient cards. The backdrop belongs to `#v-build` in `studio.css`, not to the 3D stage. The stage has no background: the edges of its canvas fade out (`--melt`) into the backdrop. `--table` is the colour of the 3D table where the canvas ends; change it if the floor in `b3floorMesh` or its lights change.
+- The header has one set of rules, in `index.html` and the dark theme part of `studio.css`. The studio does not style it, so it matches the menu in the light and the dark theme. The rest of the studio looks the same in both.
+
 ## Fruit, sandwich order, Reset and Popular (26 Dec 2026)
 
 - New files, both in `index.html`: `studio-fruit.js` and `studio-popular.js`. Upload them with every other `studio*.js` file, `studio.css`, `index.html` and the changed pictures in `thumbs/`.

@@ -69,4 +69,4 @@ const B3_POPULAR = {
   kulfi:   { serve:["Stick"], base:["Malai Kulfi","Pista Kulfi"], extra:["Rabri drizzle"], topping:["Crushed nuts"] },
   scoop:   { base:["Cone"], scoop:["Vanilla","Chocolate","Mango"], sauce:["Chocolate"], topping:["Wafer roll"] }
 };
-function b3popBadge(attr, name){ const L = (B3_POPULAR[B.kind] || {})[attr]; return L && L.includes(name) ? '<span class="b3pop">\u2605 Popular</span>' : ""; }
+function b3popBadge(attr, name){ const L = (B3_POPULAR[B.kind] || {})[attr]; return L && L.includes(name) ? '<span class="b3pop" role="img" aria-label="Popular">\u2605</span>' : ""; }
