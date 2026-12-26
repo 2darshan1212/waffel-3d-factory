@@ -7,7 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="logo/mango.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="logo/favicon-32.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="26 Dec 2026 · build 24">
+<meta name="build" content="26 Dec 2026 · build 25">
 <link rel="apple-touch-icon" sizes="180x180" href="logo/icon-180.png">
 <meta name="apple-mobile-web-app-title" content="MANGO'S">
 <title>MANGO'S — QR order (demo)</title>
@@ -1611,7 +1611,7 @@ function openQR(){
 /* ================= boot ================= */
 /* what a customer sees first: "build" is the 3D studio, "scan" the QR welcome page, "menu" the full menu */
 const START_VIEW = "build";
-/* The 3D build-your-own studio lives in studio.js (state and screens), studio-waffle.js, studio-sundae.js, studio-food.js,
+/* The 3D build-your-own studio lives in studio.js (state and screens), studio-waffle.js, studio-sundae.js, studio-food.js, studio-fruit.js (berries), studio-popular.js (popular builds),
    studio-models.js and studio-burger.js (the dishes), studio-prep.js (the prep table), studio-engine.js (the scene) and studio-textures.js.
    studio-sandwich.js, studio-fries.js, studio-shake.js and studio-kulfi.js are fetched by studio-prep.js when their dish is opened. */
 
@@ -1658,7 +1658,9 @@ document.addEventListener("DOMContentLoaded", boot);
 <script src="studio-textures.js"></script>
 <script src="studio.js"></script>
 <script src="studio-food.js"></script>
+<script src="studio-fruit.js"></script>
 <script src="studio-waffle.js"></script>
+<script src="studio-popular.js"></script>
 <script src="studio-models.js"></script>
 <script src="studio-burger.js"></script>
 <script src="studio-sundae.js"></script>

@@ -15,7 +15,7 @@ Then open http://localhost:8000/mangos-qr-order-main/ (or serve from this direct
 1. Extract this project.
 2. Copy the contents of `mangos-qr-order-main/` into the root of your GitHub repository.
 3. Commit and push to the branch configured for GitHub Pages.
-4. Keep `index.html`, `studio.css`, `studio.js`, `studio-food.js`, `studio-waffle.js`, `studio-models.js`, `studio-burger.js`, `studio-sundae.js`, `studio-prep.js`, `studio-sandwich.js`, `studio-fries.js`, `studio-shake.js`, `studio-kulfi.js`, `studio-textures.js`, `studio-engine.js`, `thumbs/`, `photos/`, `fonts/`, `logo/` and `manifest.webmanifest` together.
+4. Keep `index.html`, `studio.css`, `studio.js`, `studio-food.js`, `studio-fruit.js`, `studio-waffle.js`, `studio-popular.js`, `studio-models.js`, `studio-burger.js`, `studio-sundae.js`, `studio-prep.js`, `studio-sandwich.js`, `studio-fries.js`, `studio-shake.js`, `studio-kulfi.js`, `studio-textures.js`, `studio-engine.js`, `thumbs/`, `photos/`, `fonts/`, `logo/` and `manifest.webmanifest` together.
 
 ## Warm studio redesign (25 Dec 2026)
 
@@ -34,6 +34,14 @@ This section replaces the older layout notes below where they differ (navy phone
 - `b3fitStage` in `studio-engine.js` frames the dish and `b3homeRx` sets each dish's camera angle. The table is `b3floorMesh`, the plate `b3plateMat` in `studio-waffle.js`.
 - `fonts/` is new and must be uploaded with the other files: Anek Latin and Aleo, both under the SIL Open Font License.
 - Pictures in `thumbs/` are now cropped to the food, and the waffles, burgers and sandwiches are shown without a plate.
+
+## Fruit, sandwich order, Reset and Popular (26 Dec 2026)
+
+- New files, both in `index.html`: `studio-fruit.js` and `studio-popular.js`. Upload them with every other `studio*.js` file, `studio.css`, `index.html` and the changed pictures in `thumbs/`.
+- Strawberries and blueberries are modelled in `studio-fruit.js`: seeds, leafy crown, cut faces and slices; blueberries with a crown dent and bloom. The same fruit is used on the waffle, between its layers, on the other desserts and in the pictures on the cards.
+- A sandwich is built in this order: bottom slice, sauce spread with a knife, vegetables one by one, cheese, paneer and other fillings, sauce over the filling, top slice. When something is added or removed low down, everything above it is lifted as one pile and put back. The order is in `b3swPlan` and the thickness of each filling in `B3_SW_H`, both in `studio-sandwich.js`.
+- **Reset** (3D preview) takes the dish back to its start: the chosen flavour stays, with a waffle's shape, a sundae's cup and a sandwich's bread; everything added goes, and glasses, cups and baskets are empty again. It asks first on the Review step, or when three or more things have been chosen. Undo brings the build back. The R key only straightens the camera.
+- **Popular** is a tab on the first step of every dish. The ready-made builds are `B3_COMBOS` in `studio-popular.js`, and the badges on single choices are `B3_POPULAR` in the same file. Both only name things the studio already offers, and prices come from the same place as every other build. A new build needs a picture named `thumbs/combo-<name>.webp`.
 
 ## Sandwich, fries, shake and kulfi made in front of the customer (26 Dec 2026)
 
@@ -82,7 +90,7 @@ This section replaces the older notes below where they differ.
 ## Advanced 3D Dessert Studio update
 - Ingredient-specific garnish geometry for fruit, cookie/brownie chunks, nuts and colourful sprinkles.
 - Glossy poured-sauce ribbons and a small edge drip on waffle builds.
-- In-stage 360-degree auto-rotation toggle, animated "Serve it" presentation, and camera reset.
+- In-stage 360-degree auto-rotation toggle, animated "Serve it" presentation, and a reset button.
 - Mouse-wheel zoom and two-finger pinch zoom on touch devices.
 - Drag to rotate.
 - Improved scoop material response for a softer, creamier finish.
@@ -141,7 +149,7 @@ The scene combines the project's existing 3D assets with procedural Three.js geo
 - A waffle is put together from separate parts: shape (`B3_SHAPES`), 1 to 3 layers, filling, scoops, sauce and toppings. There is no model per recipe. `B3_W` describes the waffle on the plate, and everything that lies on it reads its height and outline from there.
 - To add a shape, add one entry to `B3_SHAPES`: the outline (`D`), size, pocket pitch and thickness.
 - All choices live in the one build state `B` in `studio.js`. The new fields are `shape`, `layers` and `qty` (portions of a topping, 1 to 3). Undo, saved builds, share links, the cart and the kitchen ticket all carry them. Older links and saved builds open as one classic waffle.
-- Popular combinations are the list `B3_COMBOS` at the end of `studio-waffle.js`. They are ordinary builds, so customers can change anything after picking one. Their price is worked out from the same prices as every other build.
+- Popular combinations are the lists `B3_COMBOS` in `studio-popular.js`, one for each dish. They are ordinary builds, so customers can change anything after picking one. Their price is worked out from the same prices as every other build.
 - Shapes other than Classic, extra layers, sauces and toppings are not on the printed boards, so they show "Shop sets price" until you set one.
 - Prices typed into the owner screen stay on that device. To give every customer the same price, fill in `SHOP_PRICE_LIST` in `studio.js`, for example `layer:{ "2 layers":40, "3 layers":70 }` with your own amounts.
 - Strawberries, mango cubes, blueberries, Oreo pieces and chocolate chunks are offered by default. The switch in the owner screen also works per device; to stop offering one everywhere, take it out of `EXTRA_OFFERED` in `studio.js`.

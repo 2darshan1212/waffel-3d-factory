@@ -220,11 +220,6 @@ function b3foodGeo(THREE, name){
         const k = +name.slice(-1), s = 0.150 + k * 0.022; g = new THREE.BoxGeometry(s, s * 0.72, s * 0.88, 7, 5, 6); b3rough(g, 0.030, 9 + k, 17 + k); b3rough(g, 0.012, 32, 19); g.translate(0, s * 0.34, 0);
         return b3tint(THREE, g, (x, y, z, c) => c.set(y > s * 0.62 ? 0x7a4a30 : 0x3f2013).multiplyScalar(0.82 + 0.4 * Math.abs(b3vnoise(x * 34, y * 34, z * 34, 21)))); }
       case "mangocube": g = new THREE.BoxGeometry(0.105, 0.088, 0.098, 5, 4, 5); { const p = g.attributes.position; for (let i = 0; i < p.count; i++){ const v = V(p.getX(i), p.getY(i), p.getZ(i)), l = v.length(); v.multiplyScalar(1 - 0.17 * b3smooth01(0.058, 0.088, l)); p.setXYZ(i, v.x, v.y, v.z); } } b3rough(g, 0.010, 14, 23); g.translate(0, 0.040, 0); return g;
-      case "blueberry": {   /* bloom-dusted skin and a five-point crown pressed into the top */
-        const cr = 0.022; g = new THREE.SphereGeometry(0.058, 30, 20); const p = g.attributes.position;
-        for (let i = 0; i < p.count; i++){ let x = p.getX(i), y = p.getY(i) * 0.88, z = p.getZ(i); const r = Math.hypot(x, z), a = Math.atan2(z, x); if (y > 0.03 && r < 0.034){ const st = cr * (1 + 0.32 * Math.cos(a * 5)); y += 0.011 * Math.exp(-Math.pow((r - st) / 0.006, 2)) - 0.012 * (1 - b3smooth01(st * 0.4, st, r)); } p.setXYZ(i, x, y + 0.048, z); }
-        g.computeVertexNormals();
-        return b3tint(THREE, g, (x, y, z, c) => { const r = Math.hypot(x, z), up = y > 0.085 && r < 0.030; c.set(0x2a3566).lerp(C(0x8c9ac4), up ? 0 : Math.max(0, 0.28 + 0.5 * b3vnoise(x * 26, y * 26, z * 26, 27))); if (up && r < 0.017) c.set(0x141a38); }); }
       case "marsh": return new THREE.LatheGeometry([[0, 0], [0.050, 0.001], [0.060, 0.008], [0.0625, 0.020], [0.0615, 0.052], [0.056, 0.063], [0.046, 0.067], [0, 0.066]].map(q => new THREE.Vector2(q[0], q[1])), 22);
       case "pearl": g = new THREE.SphereGeometry(0.040, 18, 14); g.translate(0, 0.034, 0); return g;
       case "pecan": { g = new THREE.SphereGeometry(0.060, 28, 18); const p = g.attributes.position;
@@ -249,38 +244,6 @@ function b3foodGeo(THREE, name){
     }
   });
 }
-/* strawberry: seeded skin, or a cut half showing the pale heart */
-function b3berryGeo(THREE, cut){
-  return b3sharedGeo("food-strawberry" + (cut ? "-cut" : ""), () => {
-    const C = h => new THREE.Color(h), prof = u => 0.128 * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.62) * 0.985 + 0.02), 0.72) * (0.42 + 0.72 * u), H = 0.31, NU = 26, NA = cut ? 26 : 48, pos = [], col = [], idx = [];
-    const red = C(0xb80f24), pale = C(0xdc3a45), white = C(0xf3a79c), c = new THREE.Color(), span = cut ? Math.PI : Math.PI * 2;
-    for (let i = 0; i <= NU; i++) for (let j = 0; j <= NA; j++){
-      const u = i / NU, a = j / NA * span, row = u * 11, sa = (a / (Math.PI * 2) * 13 + (Math.floor(row) % 2) * 0.5) % 1 - 0.5, sr = row % 1 - 0.5, seed = Math.exp(-(sa * sa * 34 + sr * sr * 20)) * b3smooth01(0.06, 0.16, u) * (1 - b3smooth01(0.90, 0.97, u));
-      const r = prof(u) * (1 + 0.03 * Math.sin(a * 3)) * (1 - 0.055 * seed); pos.push(Math.cos(a) * r, u * H, Math.sin(a) * r);
-      c.copy(red).lerp(pale, b3smooth01(0.80, 1, u) * 0.8); if (seed > 0.55) c.set(0xe9c46a); col.push(c.r, c.g, c.b);
-      if (i < NU && j < NA){ const p = i * (NA + 1) + j, q = p + NA + 1; idx.push(p, q, p + 1, p + 1, q, q + 1); }
-    }
-    if (cut){ const b = pos.length / 3, M = 14;
-      for (let i = 0; i <= NU; i++) for (let j = 0; j <= M; j++){ const u = i / NU, v = j / M * 2 - 1, r = prof(u) * (v > 0 ? 1 : 1), k = Math.max(Math.abs(v), Math.abs(u - 0.55) * 1.9); pos.push(v * r, u * H, -0.001); c.copy(white).lerp(pale, b3smooth01(0.18, 0.62, k)).lerp(red, b3smooth01(0.74, 0.98, k)); if (k < 0.24 && Math.abs(v) < 0.12) c.lerp(pale, 0.5); col.push(c.r, c.g, c.b);
-        if (i < NU && j < M){ const p = b + i * (M + 1) + j, q = p + M + 1; idx.push(p, q, p + 1, p + 1, q, q + 1); } } }
-    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
-    if (cut){ g.rotateX(Math.PI / 2); g.translate(0, 0.098, -H / 2); }   /* lies on its round side, cut face up */
-    return g;
-  });
-}
-function b3berryMat(THREE){ return new THREE.MeshPhysicalMaterial({ vertexColors:true, side:THREE.DoubleSide, roughness:0.30, clearcoat:0.6, clearcoatRoughness:0.18, envMapIntensity:0.7 }); }
-function b3strawberry(THREE, scale, cut){
-  const g = new THREE.Group(), body = new THREE.Mesh(b3berryGeo(THREE, cut), b3berryMat(THREE));
-  body.castShadow = body.receiveShadow = true; g.add(body);
-  const leaf = b3sharedGeo("food-berryleaf", () => { const pos = [], idx = []; for (let i = 0; i <= 6; i++){ const u = i / 6, w = 0.024 * Math.sin(Math.PI * Math.pow(u, 0.6)); for (const v of [-1, 0, 1]) pos.push(u * 0.115, 0.030 * Math.sin(u * 2.6) - (v ? 0 : 0.006), v * w); if (i < 6){ const p = i * 3; idx.push(p, p + 1, p + 3, p + 1, p + 4, p + 3, p + 1, p + 2, p + 4, p + 2, p + 5, p + 4); } }
-    const q = new THREE.BufferGeometry(); q.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); q.setIndex(idx); q.computeVertexNormals(); return q; });
-  const lm = new THREE.MeshStandardMaterial({ color:0x4c8a30, roughness:0.6, side:THREE.DoubleSide }), cap = new THREE.Group();
-  for (let i = 0; i < 7; i++){ if (cut && (i / 7 > 0.55)) continue; const l = new THREE.Mesh(leaf, lm); l.rotation.y = i / 7 * Math.PI * 2; l.castShadow = true; cap.add(l); }
-  const st = new THREE.Mesh(b3sharedGeo("food-berrystalk", () => { const q = new THREE.CylinderGeometry(0.008, 0.011, 0.06, 7); q.translate(0, 0.03, 0); return q; }), lm); cap.add(st);
-  if (cut){ cap.position.set(0, 0.100, 0.150); cap.rotation.x = Math.PI / 2; cap.scale.setScalar(0.85); } else cap.position.y = 0.306;
-  g.add(cap); g.scale.setScalar(scale || 1); return g;
-}
-
 /* ---------- where things land ----------
    One description of the finished dessert surface for every garnish and sauce. */
 function b3scoopR(t){ return B3_SR * (t.s || 0.85); }
@@ -381,7 +344,7 @@ function b3addTopping(THREE, root, name, ti, cfg){
       if (!cream) b3spots(THREE, cfg, ti, kind === "waffle" ? 1 + qty : 1, 0.17, 0.75).forEach((h, i) => { const b = new THREE.Mesh(G("biscuit"), m); b.castShadow = b.receiveShadow = true; b.scale.setScalar(kind === "waffle" ? 1.05 : 0.82); seat(b, h, i * 1.9 + 0.7, 0.16, 0.004); });
       rain("crumb", new THREE.MeshStandardMaterial({ roughness:0.9 }), 90, 0.026, { loose:true, tilt:0.8, s0:0.45, s1:0.85, cols:[0xb8692c, 0x9a5220, 0xcf8644] }); break; }
     case "Mango cubes": rain("mangocube", phys(0.24, { clearcoat:0.6, clearcoatRoughness:0.2, emissive:0x5a2a00, emissiveIntensity:0.25 }), 17, 0.066, { tilt:0.35, s0:0.85, s1:0.3, embed:0.008, cols:[0xf9a51a, 0xffb52e, 0xf08f0c] }); break;
-    case "Blueberry": rain("blueberry", phys(0.42, { vertexColors:true, clearcoat:0.3, clearcoatRoughness:0.35 }), 19, 0.060, { tilt:0.8, s0:0.88, s1:0.3, embed:0.008 }); break;
+    case "Blueberry": b3layBlueberries(THREE, root, cfg, ti, qty, more); break;
     case "Mini marshmallows": rain("marsh", phys(0.72, { sheen:0.4, emissive:0x3a2a24, emissiveIntensity:0.25 }), 15, 0.066, { tilt:1.2, s0:0.85, s1:0.25, embed:0.004, cols:[0xfff6ec, 0xffc9d6, 0xfff6ec, 0xffe7b4] }); break;
     case "Caramel pearls": rain("pearl", phys(0.12, { clearcoat:1, clearcoatRoughness:0.06, envMapIntensity:0.9, emissive:0x4a1c00, emissiveIntensity:0.3 }), 26, 0.042, { s0:0.75, s1:0.3, embed:0.004, cols:[0xc06c18, 0xa9560f, 0xd4822a] }); break;
     case "Pecan praline": rain("pecan", phys(0.34, { vertexColors:true, clearcoat:0.55, clearcoatRoughness:0.25 }), 15, 0.078, { tilt:0.35, s0:0.92, s1:0.3, embed:0.008 }); break;
@@ -407,14 +370,7 @@ function b3addTopping(THREE, root, name, ti, cfg){
       rain("oreo4", m, 5, 0.092, { tilt:0.9, s0:0.80, s1:0.25, embed:0.004 });
       rain("crumb", new THREE.MeshStandardMaterial({ roughness:0.9 }), 46, 0.026, { k:4.4, loose:true, tilt:0.8, s0:0.45, s1:0.85, cols:[0x2f241f, 0x3c2d26, 0x231b17, 0xefe4d0] }); break; }
     case "Chocolate chunks": [0, 1].forEach(k => rain("chunk" + k, phys(0.36, { vertexColors:true, clearcoat:0.30, clearcoatRoughness:0.30 }), 6, 0.090, { k:k * 3.1, tilt:0.45, s0:0.85, s1:0.35, embed:0.010 })); break;
-    case "Fresh strawberry":
-      /* on a waffle with one big swirl of cream and nothing else up there, the best berry goes on top */
-      if (kind === "waffle" && !tops.length && !cfg.anchor && qty < 3 && b3.whips && b3.whips.length === 1 && !B.toppings.includes("Cherry")){
-        const h = b3.whips[0], s = b3strawberry(THREE, 1.62, false); s.position.copy(h.p).y -= 0.13; s.rotation.set(0.30, 0.6, -0.26); root.add(s); b3claim(h.p, 0.22);
-      }
-      b3spots(THREE, cfg, ti, cream ? 2 : kind === "waffle" ? 2 + 3 * qty : 3, kind === "waffle" ? 0.185 : 0.145, 0.72).forEach((h, i) => { const big = kind === "waffle" ? 1.34 : 1, cut = i % 3 !== 0 || cream, s = b3strawberry(THREE, (cut ? 0.95 : 0.88) * big, cut);
-        if (!cut){ const lie = new THREE.Group(); s.rotation.z = 1.25; s.position.set(0.13 * big, 0.115 * big, 0); lie.add(s); seat(lie, h, i * 2.3 + ti, 0, 0.01); } else seat(s, h, i * 2.1 + ti + 0.4, 0.16, 0.012); });
-      break;
+    case "Fresh strawberry": b3layStrawberries(THREE, root, cfg, ti, qty); break;
     case "Wafer roll": case "Choco sticks": {
       const roll = name === "Wafer roll", num = roll ? 1 + qty : 1 + 2 * qty, r = roll ? 0.072 : 0.036;
       if (kind === "waffle" && !tops.length){   /* laid across the ridges */

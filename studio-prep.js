@@ -162,7 +162,7 @@ function b3prepRest(){
 function b3prepBusy(){ return !!(b3 && b3.prep && b3.prep.busy && b3isPrep()); }
 /* what is still being made, seen from outside: seconds until the last piece has set out */
 function b3prepStep(dt){
-  const P = b3 && b3.prep, D = b3dish(); if (!P || !P.busy || !D) return; if (dt) b3touch(); let still = true;
+  const P = b3 && b3.prep, D = b3dish(); if (!P || !P.busy || !D) return; if (dt) b3touch(); let still = true; dt *= P.rate || 1;
   for (let k = P.list.length - 1; k >= 0; k--){
     const p = P.list[k];
     if (p.leave){ still = false; p.t += dt; const u = Math.min(1, p.t / (p.w.outDur || 0.32)); if (u >= 1){ b3prepDrop(p); P.list.splice(k, 1); continue; } if (p.w.out) p.w.out(p.i, u); else { const s = 1 - u * u * u; p.g.scale.setScalar(Math.max(0.01, s)); p.g.position.y = p.at + 0.5 * u * u + (p.g.userData.h || 0) * (1 - s); } continue; }

@@ -238,6 +238,8 @@
 .b3c.mid .b3th{transform:scale(1.05) translateY(-1px)}
 #v-build [data-size="Half"] .b3th{padding:9px 0 2px}
 #v-build .b3th ~ .sw,.b3topping .tick{display:none}
+/* recommended by the shop */
+.b3pop{position:absolute;z-index:1;left:9px;top:-8px;padding:3px 7px;border-radius:9px;background:var(--mango);color:var(--choc);font-size:10.5px;font-weight:700;line-height:1.15;white-space:nowrap;box-shadow:0 2px 5px rgba(94,52,24,.18);pointer-events:none}
 /* no picture: the colour itself */
 #v-build :is(.b3flavor,.b3sauce,.b3topping) > .sw:first-child{flex:0 1 54px;width:54px;height:54px;margin:auto;border-radius:50%;background:var(--sc,var(--tc,var(--fa,#ddd)));box-shadow:inset 0 -6px 10px rgba(61,33,24,.2)}
 #v-build .b3sauce > .sw.none{position:relative;flex-basis:48px;width:48px;height:48px;border:2.5px solid #d3b394;background:none;box-shadow:none}

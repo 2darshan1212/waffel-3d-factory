@@ -851,8 +851,9 @@ function b3build(){
   b3setShape();
   /* A waffle arrives bare; a cup, a glass and a basket arrive empty. The base goes in with the first choice, and then stays. */
   if (!b3.state || b3.state.kind !== B.kind) b3.fillOn = false;
-  if (b3.tasted || B.base !== (BUILD_BASES[B.kind] || [])[0] || B.scoops.length || B.sauce || B.toppings.length || B.layers > 1 || B.extras.length && b3isPrep() || B.kind === "fries" && B.serve && B.serve !== "House" || b3isPrep() && B.step !== "base") b3.fillOn = true;
-  b3.tasted = false; b3.tick = 0;   /* the shadow is drawn afresh at once */
+  if (b3.bare && b3.bare !== B.kind + B.base) b3.bare = null;   /* after a reset the chosen flavour stays chosen, but is not on the dish yet */
+  if (b3.tasted || !b3.bare && B.base !== (BUILD_BASES[B.kind] || [])[0] || B.scoops.length || B.sauce || B.toppings.length || B.layers > 1 || B.extras.length && b3isPrep() || B.kind === "fries" && B.serve && B.serve !== "House" || b3isPrep() && B.step !== "base") b3.fillOn = true;
+  if (b3.fillOn) b3.bare = null; b3.tasted = false; b3.tick = 0;   /* the shadow is drawn afresh at once */
   const now = { fill:b3.fillOn, shape:B3_W.NAME, stack:[B3_W.NAME, B3_W.N, b3.root && B3_W.N > 1 ? JSON.stringify(b3fillWith()) : ""].join(), qty:JSON.stringify(B.qty || {}), kind:B.kind, base:B.base, size:B.size, scoops:B.scoops.slice(0, 3), sauce:B.sauce || "",
     toppings:B.toppings.slice(), extras:(B.extras || []).slice(), serve:B.serve || "", prefs:(B.prefs || []).slice(),
     pour:B.pour || "", drips:B.drips !== false, place:JSON.stringify(B.place || {}) };
@@ -1407,7 +1408,7 @@ function b3prepare(){
   /* and what a first sundae and the usual toppings need, so that no tap has to wait for it */
   const seat = [{ x:0, y:1.6, z:0, s:0.9 }], bits = [];
   if (B.kind !== "sundae") jobs.push(() => { const g = new THREE.Group(); b3buildSundaeCup(THREE, g); b3syncFill(THREE, true, g); bits.push(g); return true; });
-  ["Oreo pieces", "Crushed nuts", "Sprinkles", "Whipped cream", "Cherry", "Fresh strawberry", "Mango cubes", "Wafer roll"].forEach(n => jobs.push(() => { const g = new THREE.Group(), o = b3.occ, w = b3.whips; b3.occ = []; try{ b3addTopping(THREE, g, n, 1, { kind:"sundae", scoopTops:seat }); } finally { b3.occ = o; b3.whips = w; } bits.push(g); return true; }));
+  ["Oreo pieces", "Crushed nuts", "Sprinkles", "Whipped cream", "Cherry", "Fresh strawberry", "Blueberry", "Mango cubes", "Wafer roll"].forEach(n => jobs.push(() => { const g = new THREE.Group(), o = b3.occ, w = b3.whips; b3.occ = []; try{ b3addTopping(THREE, g, n, 1, { kind:"sundae", scoopTops:seat }); } finally { b3.occ = o; b3.whips = w; } bits.push(g); return true; }));
   jobs.push(() => { if (!b3.renderer.compileAsync) return true; const all = new THREE.Group(); bits.forEach(g => all.add(g)); if (b3lite()) b3lighten(all); b3.renderer.compileAsync(all, b3.cam, b3.scene).catch(() => {}).then(() => b3disposeObject(all)); return true; });
   /* then the dishes of the prep table: their files first, and the look of their usual pieces */
   Object.keys(B3_DISH_FILE).forEach(k => { let asked = false; jobs.push(() => { if (b3dishReady(k)) return true; if (!asked){ asked = true; b3dishLoad(k).catch(() => { asked = "no"; }); } return asked === "no"; });
@@ -1796,7 +1797,7 @@ function b3onClick(e){
     return;
   }
   if (d.combo !== undefined){
-    const c = B3_COMBOS[+d.combo]; if (!c) return; const st = b3comboState(c); if (b3isBuild(st)) return;
+    const c = b3combos()[+d.combo]; if (!c) return; const st = b3comboState(c); if (b3isBuild(st)) return;
     b3mutate(() => { Object.assign(B, st); }, { toastMsg: c.name + " \u2014 make it yours", focusSel: b3sel("data-combo", d.combo) });
     return;
   }
@@ -1913,7 +1914,7 @@ function b3handleAction(kind){
   if (kind === "expand"){ b3expand(); return; }
   if (kind === "serve"){ b3serve(); return; }
   if (kind === "view"){ const v = b3cycleView(); if (v) toast("Camera angle " + ((b3.viewIdx || 0) + 1) + " of 3 \u00b7 " + v.label); return; }
-  if (kind === "reset"){ b3resetView(); toast("Camera reset"); return; }
+  if (kind === "reset"){ b3resetAsk(); return; }
   if (kind === "photo"){ b3photo(); return; }
   if (kind === "sel-remove"){ b3removeSel(); return; }
   if (kind === "sel-home"){ b3homeSel(); return; }
@@ -1950,6 +1951,26 @@ function b3surprise(){
     B.base = base; B.scoops = scoops; B.sauce = sauce; B.toppings = toppings; B.size = size;
     B.extras = extras; B.serve = serve; B.prefs = prefs; B.shape = shape; B.layers = layers; B.qty = {}; B.place = { s:[], t:{} }; B.pour = B3_POURS[Math.floor(Math.random() * B3_POURS.length)];
   }, { step:"review", toastMsg:"Surprise! A fresh build just for you" });
+}
+
+/* Reset puts the dish back to how it started: the flavour that was chosen, on its waffle, bread or in its cup,
+   and nothing else. Glasses and baskets are empty again. The camera goes home too. */
+function b3resetState(){
+  const same = { kind:B.kind, base:B.base }; if (B.kind === "waffle") same.shape = B.shape; if (B.kind === "sundae" || B.kind === "sandwich") same.serve = B.serve; return b3normalise(same);
+}
+function b3choices(){ return B.scoops.length + B.toppings.length + B.extras.length + B.prefs.length + (B.sauce ? 1 : 0) + (B.layers > 1 ? 1 : 0) + (B.size !== "Full" ? 1 : 0); }
+function b3resetAsk(){
+  if (B.step !== "review" && b3choices() < 3){ b3resetDish(); return; }   /* little to lose, and Undo brings it back */
+  const n = B3_KINDS[B.kind].noun;
+  openSheet("Start this " + esc(n) + " again?", '<p style="margin:4px 2px 0">Everything you added to it will be cleared: <b>' + esc(buildShortLine()) + '</b>. Your cart is not touched.</p>',
+    '<button class="btn mango" id="b3resetYes">Reset the ' + esc(n) + '</button><button class="btn ghost" id="b3resetNo" style="margin-top:9px">Keep it</button>');
+  $("b3resetYes").onclick = () => { closeSheet(); b3resetDish(); }; $("b3resetNo").onclick = closeSheet; $("b3resetNo").focus({ preventScroll:true });
+}
+function b3resetDish(){
+  const to = b3resetState(), was = JSON.stringify(b3normalise(b3snapshot())); if (b3) b3resetView();
+  if (JSON.stringify(to) === was && !(b3 && b3.fillOn && b3plainStart(B.kind))){ if (B.step !== "base") b3setStep("base"); toast("Back at the start"); return; }
+  if (b3){ b3.bare = B.kind + B.base; b3.tasted = false; b3.fillOn = false; b3.state = Object.assign({}, b3.state, { kind:"" }); }   /* a clean one is put on the table */
+  b3mutate(() => { Object.assign(B, to); }, { step:"base", full:true, toastMsg:"Back to the start \u00b7 Undo brings it back" });
 }
 
 function b3clearAll(){

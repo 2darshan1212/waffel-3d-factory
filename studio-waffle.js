@@ -298,10 +298,10 @@ function b3buildFilling(THREE, g, k, spread){
   const row = (n, off, make) => { const L = []; for (let i = 0; i < n; i++){ const az = (i + off + 0.22 * (b3rand(i * 3.7 + k * 5 + off) - 0.5)) / n * Math.PI * 2, o = b3outlineAt(az); L.push(make(o, i)); } return L; };
   if (f.straw){
     const s = (B3_W.GAP + 0.045) / 0.31;
-    b3inst(THREE, g, b3berryGeo(THREE, true), b3berryMat(THREE), row(20, 0.2 + k * 0.5, (o, i) => { const z = s * (0.94 + 0.14 * b3rand(i * 5.3 + k)), q = 0.020 + 0.02 * b3rand(i * 2.1 + k) - 0.098 * z; return { p:new THREE.Vector3(o.x + o.nx * q, B3_W.BOT - B3_W.GAP / 2 - 0.004, o.z + o.nz * q), n:new THREE.Vector3(o.nx, 0.10 * (b3rand(i + 9) - 0.5), o.nz).normalize(), yaw:Math.atan2(o.nx, o.nz) + (b3rand(i * 1.9 + k) - 0.5) * 0.5, s:z }; }), { shadow:false });
+    b3inst(THREE, g, b3fruitGeo(THREE, "fill" + k % 3), b3berryMat(THREE), row(20, 0.2 + k * 0.5, (o, i) => { const z = s * (0.94 + 0.14 * b3rand(i * 5.3 + k)), q = 0.020 + 0.02 * b3rand(i * 2.1 + k) - b3fruitGeo(THREE, "fill" + k % 3).boundingBox.max.y * z; return { p:new THREE.Vector3(o.x + o.nx * q, B3_W.BOT - B3_W.GAP / 2 - 0.004, o.z + o.nz * q), n:new THREE.Vector3(o.nx, 0.10 * (b3rand(i + 9) - 0.5), o.nz).normalize(), yaw:Math.atan2(o.nx, o.nz) + (b3rand(i * 1.9 + k) - 0.5) * 0.5, s:z }; }), { shadow:false });
   }
-  if (f.blue) b3inst(THREE, g, b3foodGeo(THREE, "blueberry"), new THREE.MeshPhysicalMaterial({ roughness:0.42, vertexColors:true, clearcoat:0.3, clearcoatRoughness:0.35, envMapIntensity:0.6 }),
-    row(20, 0.7 + k * 0.5, (o, i) => ({ p:new THREE.Vector3(o.x + o.nx * 0.012, B3_W.BOT - B3_W.GAP + (f.straw ? 0.03 * b3rand(i) : -0.012), o.z + o.nz * 0.012), n:new THREE.Vector3(o.nx * 0.8, 1, o.nz * 0.8).normalize(), yaw:i * 2.4, tilt:0.4, s:1.05 + 0.2 * b3rand(i * 3.1) })), { shadow:false });
+  if (f.blue) b3inst(THREE, g, b3blueberryGeo(THREE, k % 3), b3blueberryMat(THREE),
+    row(20, 0.7 + k * 0.5, (o, i) => ({ p:new THREE.Vector3(o.x - o.nx * 0.018, B3_W.BOT - B3_W.GAP + (f.straw ? 0.03 * b3rand(i) : -0.012), o.z - o.nz * 0.018), n:new THREE.Vector3(o.nx * 0.8, 1, o.nz * 0.8).normalize(), yaw:i * 2.4, tilt:0.4, s:1.05 + 0.2 * b3rand(i * 3.1) })), { shadow:false });
 }
 /* the baked batter: a crisp, porous crust that catches the light on its ridges */
 function b3waffleMat(THREE, look){
@@ -437,17 +437,3 @@ function b3buildWaffleSauce(THREE, root){
   /* once it reaches the rim it lets go everywhere at about the same time, each run at its own pace */
   if (falls.length){ const drip = b3strand(THREE, falls, mat, Object.assign({ together:true }, size)); drip.userData.flow = { at:0.80, dur:1.30 }; root.add(drip); }
 }
-
-/* ---------- popular combinations ----------
-   Plain descriptions of a build. They go through the same state and the same engine as
-   anything a customer puts together, so every one of them can be changed afterwards. */
-const B3_COMBOS = [
-  { name:"Classic Choco Waffle", note:"Chocolate all the way", base:"Nutella Waffle", scoops:["Chocolate","Vanilla"], sauce:"Chocolate", toppings:["Chocolate chips","Wafer roll"] },
-  { name:"Double Layer Delight", note:"Two layers, caramel & cream", base:"Cream Waffle", layers:2, scoops:["Vanilla","Butterscotch"], sauce:"Caramel", toppings:["Whipped cream","Cherry","Crushed nuts"] },
-  { name:"Berry Blast Waffle", note:"Round, loaded with berries", base:"Cream Waffle", shape:"Round", scoops:["Strawberry","Black Currant"], sauce:"Strawberry", toppings:["Fresh strawberry","Blueberry"], qty:{ "Blueberry":2 } },
-  { name:"Oreo Chocolate Waffle", note:"Belgian with cookies", base:"Nutella Waffle", shape:"Belgian", scoops:["Vanilla","Chocolate"], sauce:"Chocolate", toppings:["Oreo pieces","Chocolate chunks"] },
-  { name:"Triple Berry Waffle", note:"Three layers, cream & fruit", base:"Cream Waffle", layers:3, scoops:["Vanilla","Strawberry"], sauce:"Strawberry", toppings:["Fresh strawberry","Blueberry","Whipped cream"] },
-  { name:"Mango Mania Waffle", note:"Mango twice over", base:"Cream Waffle", shape:"Heart", scoops:["Mango","Mango","Malai Kulfi"], sauce:"White chocolate", toppings:["Mango cubes","Crushed nuts"], qty:{ "Mango cubes":2 } }
-];
-/* a full build from a combination, without anything the shop has switched off */
-function b3comboState(c){ return b3normalise(Object.assign({}, c, { kind:"waffle", toppings:c.toppings.filter(extraOn) })); }
