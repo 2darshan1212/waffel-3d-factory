@@ -7,7 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="logo/mango.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="logo/favicon-32.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="25 Dec 2026 · build 21">
+<meta name="build" content="26 Dec 2026 · build 24">
 <link rel="apple-touch-icon" sizes="180x180" href="logo/icon-180.png">
 <meta name="apple-mobile-web-app-title" content="MANGO'S">
 <title>MANGO'S — QR order (demo)</title>
@@ -971,7 +971,8 @@ function b3CustomDetail(c){
     add("Serve: " + esc(c.base === "Cone" ? "Waffle cone" : "Paper cup"));
   } else {
     let serve = "";
-    if (kind === "kulfi") serve = c.serve === "Matka" ? "in a matka" : "on a stick";
+    if (c.serve) serve = b3serveText(kind, c.serve);
+    if (serve && b3servePrice(kind, c.serve) !== 0){ const v = b3servePrice(kind, c.serve); serve += v === null ? " (shop sets price)" : " " + money0(v); }
     add("Base: " + esc(c.base || "Base"), (c.basePrice != null ? money0(c.basePrice) : "") + (serve ? (c.basePrice != null ? " &middot; " : "") + serve : ""));
   }
   if (c.shape && c.shape !== "Classic") add("Shape: " + esc(c.shape), priced("shape", c.shape));
@@ -980,7 +981,7 @@ function b3CustomDetail(c){
   (c.extras || []).forEach(n => add("+ " + esc(n), priced("extra", n)));
   if (c.sauce) add(esc(b3sauceLabel(c.sauce) + b3pourNote(Object.assign({ kind:kind }, c))) + (kind === "fries" ? " (dip)" : ""), priced("sauce", c.sauce));
   (c.toppings || []).forEach(t2 => { const n = c.qty && c.qty[t2] > 1 ? c.qty[t2] : 1; add("+ " + esc(t2) + (n > 1 ? " &times; " + n : ""), priced("topping", t2, n)); });
-  if (c.size && c.size !== "Full") add(esc(c.size) + " size", priced("size", c.size));
+  if (c.size && c.size !== "Full") add(esc(b3sizeName(kind, c.size)), priced("size", c.size));
   if (c.prefs && c.prefs.length) add("Kitchen notes: " + esc(c.prefs.join(", ")));
   return rows.map(r => '<div class="idet">' + r + '</div>').join("");
 }
@@ -1250,8 +1251,10 @@ function paintShopPrices(){
   TOPPINGS.forEach(n => push("topping", n));
   if (typeof B3_KIND_TOPPINGS !== "undefined") Object.keys(B3_KIND_TOPPINGS).forEach(k => B3_KIND_TOPPINGS[k].forEach(n => push("topping", n)));
   if (typeof B3_EXTRAS !== "undefined") Object.keys(B3_EXTRAS).forEach(k => B3_EXTRAS[k].forEach(n => push("extra", n)));
-  push("size", "Half");
-  const pkLabel = { shape:"waffle shape", layer:"waffle", sauce:"sauce / dip", topping:"topping", extra:"add-on", size:"portion" };
+  Object.keys(B3_OFF_BOARD).forEach(k => B3_OFF_BOARD[k].forEach(n => push("base", n)));
+  Object.keys(B3_SERVES).forEach(k => { if (B3_SERVES[k].paid) B3_SERVES[k].items.slice(1).forEach(x => push("option", x[1])); });
+  push("size", "Half"); push("size", "Small"); push("size", "Large");
+  const pkLabel = { shape:"waffle shape", layer:"waffle", sauce:"sauce / dip", topping:"topping", extra:"add-on", size:"size", base:"full price", option:"extra charge" };
   box.innerHTML = rows.map(r => {
     const v = shopPrice(r[0], r[1]);
     return '<div class="shoprow"><span>' + esc(r[1]) + ' <i>' + esc(pkLabel[r[0]] || r[0]) + '</i></span>' +
@@ -1608,8 +1611,9 @@ function openQR(){
 /* ================= boot ================= */
 /* what a customer sees first: "build" is the 3D studio, "scan" the QR welcome page, "menu" the full menu */
 const START_VIEW = "build";
-/* The 3D build-your-own studio lives in studio.js (state and screens), studio-waffle.js, studio-food.js,
-   studio-models.js (the dishes), studio-engine.js (the scene) and studio-textures.js */
+/* The 3D build-your-own studio lives in studio.js (state and screens), studio-waffle.js, studio-sundae.js, studio-food.js,
+   studio-models.js and studio-burger.js (the dishes), studio-prep.js (the prep table), studio-engine.js (the scene) and studio-textures.js.
+   studio-sandwich.js, studio-fries.js, studio-shake.js and studio-kulfi.js are fetched by studio-prep.js when their dish is opened. */
 
 function boot(){
   loadCart(); paintCartCount();
@@ -1656,6 +1660,9 @@ document.addEventListener("DOMContentLoaded", boot);
 <script src="studio-food.js"></script>
 <script src="studio-waffle.js"></script>
 <script src="studio-models.js"></script>
+<script src="studio-burger.js"></script>
+<script src="studio-sundae.js"></script>
+<script src="studio-prep.js"></script>
 <script src="studio-engine.js"></script>
 </body>
 </html>

@@ -13,23 +13,33 @@
 function b3rrect(hx, hz, cr){
   return (x, z) => { const qx = Math.abs(x) - hx + cr, qz = Math.abs(z) - hz + cr; return cr - Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) - Math.min(Math.max(qx, qz), 0); };
 }
+/* a biscuit-cutter edge: one shallow scallop for every pocket */
+function b3fluted(D, P, deep){
+  return (x, z) => { const d = D(x, z), t = Math.abs(x) > Math.abs(z) ? z : x; return d - deep * (0.5 - 0.5 * Math.cos(Math.PI * 2 * t / P)) * (1 - b3smooth01(0.02, 0.26, d)); };
+}
 const B3_SHAPES = {
-  Classic: { P:0.54, OX:0, OZ:0, BX:1.26, BZ:1.26, FLOOR:0.300, TOP:0.535, WALL:0.066, RIM:0.170, D:b3rrect(1.26, 1.26, 0.24) },
-  /* thicker, with fewer and deeper pockets */
-  Belgian: { P:0.62, OX:0, OZ:0.31, BX:1.40, BZ:1.09, FLOOR:0.325, TOP:0.660, WALL:0.078, RIM:0.165, D:b3rrect(1.40, 1.09, 0.20) },
-  Round:   { P:0.54, OX:0, OZ:0, BX:1.40, BZ:1.40, FLOOR:0.300, TOP:0.520, WALL:0.066, RIM:0.160, fine:1, D:(x, z) => 1.40 - Math.hypot(x, z) },
-  Heart:   { P:0.50, OX:0, OZ:0.06, BX:1.46, BZ:1.38, FLOOR:0.300, TOP:0.535, WALL:0.064, RIM:0.155, fine:1, D:b3heartDist,
-    SEATS:{ 1:[[0, 0, -0.10, 1.10]], 2:[[-0.54, 0, -0.30, 0.98], [0.54, 0, -0.34, 0.98]], 3:[[-0.55, 0, -0.42, 0.92], [0.55, 0, -0.42, 0.92], [0, 0, 0.38, 0.92]] } }
+  /* five by five, thin crisp ridges */
+  Classic: { P:0.47, OX:0.235, OZ:0.235, BX:1.27, BZ:1.27, FLOOR:0.272, TOP:0.545, WALL:0.052, RIM:0.138, D:b3rrect(1.27, 1.27, 0.15) },
+  /* a thick brick of a waffle with few, very deep pockets */
+  Belgian: { P:0.64, OX:0, OZ:0.32, BX:1.42, BZ:1.10, FLOOR:0.300, TOP:0.730, WALL:0.078, RIM:0.140, RT:0.056, ROLL:0.105, D:b3rrect(1.42, 1.10, 0.13) },
+  /* the full round iron, flatter, with part-pockets all along its rim */
+  Round:   { P:0.45, OX:0.225, OZ:0.225, BX:1.41, BZ:1.41, FLOOR:0.272, TOP:0.505, WALL:0.050, RIM:0.120, fine:1, D:(x, z) => 1.41 - Math.hypot(x, z) },
+  Heart:   { P:0.44, OX:0, OZ:0.06, BX:1.46, BZ:1.38, FLOOR:0.278, TOP:0.535, WALL:0.050, RIM:0.125, fine:1, D:b3heartDist,
+    SEATS:{ 1:[[0, 0, -0.10, 1.10]], 2:[[-0.54, 0, -0.30, 0.98], [0.54, 0, -0.34, 0.98]], 3:[[-0.55, 0, -0.42, 0.92], [0.55, 0, -0.42, 0.92], [0, 0, 0.38, 0.92]] } },
+  /* cocoa batter on a finer iron: six by six, a fluted edge and chocolate chips baked into the ridges */
+  "Chocolate batter": { P:0.40, OX:0, OZ:0, BX:1.29, BZ:1.29, FLOOR:0.275, TOP:0.500, WALL:0.050, RIM:0.150, ROLL:0.075, chips:1, fine:1, D:b3fluted(b3rrect(1.29, 1.29, 0.20), 0.40, 0.050),
+    RAMP:[0xa9744e, 0x7d4a2c, 0x59321c, 0x3b1d10, 0x230f08], KEEP:1 }
 };
 const B3_SHAPE_NAMES = Object.keys(B3_SHAPES), B3_MAX_LAYERS = 3, B3_MAX_QTY = 3;
-const B3_W = Object.assign({ RT:0.056, ROLL:0.13, BOT:0.133, NAME:"Classic", N:1, GAP:0, STEP:0, UP:0 }, B3_SHAPES.Classic);
+const B3_W = Object.assign({ RT:0.044, ROLL:0.085, BOT:0.133, NAME:"Classic", N:1, GAP:0, STEP:0, UP:0 }, B3_SHAPES.Classic);
 /* fruit and cream chosen as toppings also go between the layers, which then sit further apart */
 function b3fillWith(){ const has = n => B.toppings.includes(n); return { cream:has("Whipped cream"), straw:has("Fresh strawberry"), blue:has("Blueberry") }; }
 function b3setShape(){
   const n = B.kind === "waffle" && B3_SHAPES[B.shape] ? B.shape : "Classic", f = b3fillWith();
-  Object.assign(B3_W, { SEATS:null, fine:0 }, B3_SHAPES[n], { NAME:n, N:B.kind === "waffle" ? Math.max(1, Math.min(B3_MAX_LAYERS, B.layers || 1)) : 1 });
+  Object.assign(B3_W, { SEATS:null, fine:0, chips:0, RAMP:null, KEEP:0, RT:0.044, ROLL:0.085 }, B3_SHAPES[n], { NAME:n, N:B.kind === "waffle" ? Math.max(1, Math.min(B3_MAX_LAYERS, B.layers || 1)) : 1 });
   B3_W.GAP = f.straw ? 0.200 : f.blue ? 0.110 : f.cream ? 0.095 : 0.062;
   B3_W.STEP = B3_W.TOP - B3_W.BOT + B3_W.GAP; B3_W.UP = (B3_W.N - 1) * B3_W.STEP;
+  if (B.kind === "sundae") b3setCup();
 }
 
 /* the heart: a smoothed outline turned into a distance table */
@@ -66,26 +76,28 @@ function b3cellMid(ix, iz){ return [B3_W.OX + (ix + 0.5) * B3_W.P, B3_W.OZ + (iz
 /* how far inside a pocket this point is, measured from the edge of the ridge top.
    Pockets stop at the rim, so round and heart waffles get part-pockets along their edge. */
 function b3pocketIn(x, z){
-  const P = B3_W.P, c = b3cellOf(x, z), m = b3cellMid(c[0], c[1]), h = P / 2 - B3_W.RT, r = 0.075;
+  const P = B3_W.P, c = b3cellOf(x, z), m = b3cellMid(c[0], c[1]), h = P / 2 - B3_W.RT, r = 0.055;
   const qx = Math.abs(x - m[0]) - (h - r), qz = Math.abs(z - m[1]) - (h - r);
-  const a = r - Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) - Math.min(Math.max(qx, qz), 0), b = B3_W.D(x, z) - B3_W.RIM, k = Math.max(0, 0.06 - Math.abs(a - b)) / 0.06;
-  return Math.min(a, b) - k * k * 0.015;
+  const a = r - Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) - Math.min(Math.max(qx, qz), 0), b = B3_W.D(x, z) - B3_W.RIM, k = Math.max(0, 0.05 - Math.abs(a - b)) / 0.05;
+  return Math.min(a, b) - k * k * 0.0125;
 }
+/* from the ridge down to the pocket floor: a small crisp shoulder, a straight steep wall, a small fillet */
+function b3wallDrop(q){ const u = Math.max(0, Math.min(1, q / B3_W.WALL)), e = 0.17; return u < e ? u * u / (2 * e * (1 - e)) : u > 1 - e ? 1 - (1 - u) * (1 - u) / (2 * e * (1 - e)) : (u - e / 2) / (1 - e); }
 /* the pockets that are deep enough to hold something */
 function b3cells(){
   const S = B3_SHAPES[B3_W.NAME]; if (S.cells) return S.cells;
   const out = [], n = Math.ceil(1.6 / B3_W.P);
-  for (let ix = -n - 1; ix <= n; ix++) for (let iz = -n - 1; iz <= n; iz++){ const m = b3cellMid(ix, iz); let q = -1; for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) q = Math.max(q, b3pocketIn(m[0] + i * 0.06, m[1] + j * 0.06)); if (q > 0.062) out.push({ ix, iz }); }
+  for (let ix = -n - 1; ix <= n; ix++) for (let iz = -n - 1; iz <= n; iz++){ const m = b3cellMid(ix, iz); let q = -1; for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) q = Math.max(q, b3pocketIn(m[0] + i * 0.06, m[1] + j * 0.06)); if (q > 0.058) out.push({ ix, iz }); }
   return S.cells = out;
 }
 function b3waffleTopY(x, z, edge){
   const d = edge === undefined ? b3waffleEdgeDist(x, z) : edge, q = b3pocketIn(x, z);
-  let y = B3_W.TOP - 0.012 * b3smooth01(-0.04, 0, q) - (B3_W.TOP - 0.012 - B3_W.FLOOR) * b3smooth01(0, B3_W.WALL, q);
+  let y = B3_W.TOP - 0.007 * b3smooth01(-0.03, 0, q) - (B3_W.TOP - 0.007 - B3_W.FLOOR) * b3wallDrop(q);
   if (d < B3_W.ROLL){ const k = Math.max(0, Math.min(1, 1 - d / B3_W.ROLL)); y -= B3_W.ROLL * (1 - Math.sqrt(1 - k * k)); }
   return y;
 }
 /* the flavour spread fills every pocket to its own level */
-function b3spreadLevel(ix, iz){ return B3_W.FLOOR + 0.052 + 0.040 * b3rand(ix * 7.3 + iz * 3.1 + 40); }
+function b3spreadLevel(ix, iz){ return B3_W.FLOOR + 0.034 + 0.038 * b3rand(ix * 7.3 + iz * 3.1 + 40); }
 function b3waffleSurfY(x, z){
   const y = b3waffleTopY(x, z); if (b3pocketIn(x, z) <= 0) return y;
   const c = b3cellOf(x, z); return Math.max(y, b3spreadLevel(c[0], c[1]));
@@ -133,21 +145,23 @@ function b3rampColor(THREE, hexes){
 const b3waffleGeoCache = {};
 function b3waffleGeo(THREE){
   const W = B3_W; if (b3waffleGeoCache[W.NAME]) return b3waffleGeoCache[W.NAME];
-  let half = [0, 0.028, 0.050, 0.062, 0.072, 0.082, 0.092, 0.102, 0.112, 0.126, 0.146, 0.172, 0.202, 0.236];
-  if (W.fine) half = [0, 0.016, 0.032, 0.046, 0.057, 0.068, 0.079, 0.090, 0.101, 0.112, 0.124, 0.137, 0.152, 0.168, 0.184, 0.200, 0.217, 0.234];
+  /* lines of the grid, measured from the middle of a ridge: close together where the wall drops */
+  const lite = b3lite(), r0 = W.RT, w0 = W.WALL;
+  let half = lite ? [0, r0 * 0.8].concat([0.08, 0.30, 0.62, 0.92, 1.10].map(k => r0 + w0 * k), [r0 + w0 + 0.05]) : [0, r0 * 0.6, r0 * 0.9].concat([0.03, 0.12, 0.25, 0.42, 0.60, 0.77, 0.90, 1.0, 1.12].map(k => r0 + w0 * k), [0.03, 0.065, 0.105, 0.15].map(k => r0 + w0 + k));
+  if (W.fine){ half = half.filter(h => h < r0 + w0 * 1.05); const gap = lite ? 0.030 : 0.0175; for (let h = half[half.length - 1] + gap; h < 0.4; h += gap) half.push(h); }
   const line = (o, b) => {
     const L = [], n = Math.ceil((b + W.P) / W.P); half = half.filter(h => h < W.P / 2 - 0.008);
     for (let k = -n; k < n; k++){ half.forEach(h => L.push(o + k * W.P + h)); L.push(o + (k + 0.5) * W.P); half.slice(1).reverse().forEach(h => L.push(o + (k + 1) * W.P - h)); }
     const m = L.filter(v => Math.abs(v) <= b), lo = L.filter(v => v < -b).pop(), hi = L.find(v => v > b); return [lo].concat(m, [hi]);
   };
-  const X = line(W.OX, W.BX - 0.10), Z = line(W.OZ, W.BZ - 0.10), NZ = Z.length;
+  const X = line(W.OX, W.BX - W.ROLL - 0.003), Z = line(W.OZ, W.BZ - W.ROLL - 0.003), NZ = Z.length;
   const pos = [], uv = [], col = [], idx = [], c = new THREE.Color();
-  const ramp = b3rampColor(THREE, [0xf8dc9c, 0xecbd6a, 0xd2923f, 0x9f5b1e, 0x57290c]);
+  const ramp = b3rampColor(THREE, W.RAMP || [0xfae3ac, 0xf0c679, 0xd99d49, 0xb06b26, 0x6f3611]);
   const n = (x, y, z, f, sd) => b3vnoise(x * f, y * f, z * f, sd);
   const paint = (t, ao) => { ramp(t, c); col.push(c.r * ao, c.g * ao * (0.94 + 0.06 * ao), c.b * ao * (0.86 + 0.14 * ao)); };
   /* a point of the baked top: d inside the outline */
   const put = (x, z, d) => {
-    const sx = 0.007 * n(x, 1, z, 4.2, 71), sz = 0.007 * n(x, 2, z, 4.2, 73), q = b3pocketIn(x + sx, z + sz);
+    const sx = 0.0065 * n(x, 1, z, 3.6, 71), sz = 0.0065 * n(x, 2, z, 3.6, 73), q = b3pocketIn(x + sx, z + sz);
     let y = d < 0.14 ? b3waffleTopY(x, z, d) : b3waffleTopY(x + sx, z + sz);
     const h = Math.max(0, Math.min(1, (y - W.FLOOR) / (W.TOP - W.FLOOR)));
     const n1 = n(x, 0.4, z, 1.7, 17), n2 = n(x, 1.3, z, 5.2, 23), n3 = n(x, 2.2, z, 14, 31);
@@ -158,9 +172,9 @@ function b3waffleGeo(THREE){
     /* the iron browns what it touches: ridge tops and pocket floors; steamed walls stay pale */
     const lip = Math.exp(-Math.pow((q + 0.004) / 0.018, 2));
     const top = h > 0.93 || d < 0.1 ? 1 : 0, wall = b3smooth01(0.02, 0.3, h) * (1 - b3smooth01(0.72, 0.95, h)) * (d < 0.1 ? 0 : 1);
-    let t = top ? 0.60 + 0.26 * n1 + 0.20 * n2 : 0.46 + 0.12 * n2;
-    t = t * (1 - wall) + (0.17 + 0.07 * n2) * wall + 0.17 * lip * h + 0.09 * n3 + 0.17 * edge * (0.7 + 0.5 * n2);
-    const ao = h > 0.95 || d < 0.1 ? 1 : 0.50 + 0.50 * Math.pow(h, 0.8) + 0.24 * b3smooth01(0.06, 0.2, q) * (1 - h);
+    let t = top ? 0.56 + 0.27 * n1 + 0.19 * n2 : 0.53 + 0.10 * n1 + 0.12 * n2;
+    t = t * (1 - wall) + (0.20 + 0.10 * (1 - h) + 0.07 * n2) * wall + 0.15 * lip * h + 0.08 * n3 + 0.12 * edge * (0.7 + 0.6 * n2);
+    const ao = h > 0.95 || d < 0.1 ? 1 : 0.46 + 0.54 * Math.pow(h, 0.85) + 0.30 * b3smooth01(0.05, 0.16, q) * (1 - h);
     paint(t, Math.min(1, ao));
     return pos.length / 3 - 1;
   };
@@ -180,7 +194,7 @@ function b3waffleGeo(THREE){
   for (let i = 0; i < X.length - 1; i++) for (let j = 0; j < NZ - 1; j++){ const a = i * NZ + j, b = a + NZ; if ((i + j) % 2){ tri(a, a + 1, b); tri(b, a + 1, b + 1); } else { tri(a, a + 1, b + 1); tri(a, b + 1, b); } }
   const inner = idx.length;
   /* rim and side: one column of points for every point of the cut */
-  const RIM = 8, ROWS = 15, y0 = W.TOP - W.ROLL, cols = new Map();
+  const RIM = lite ? 4 : 8, ROWS = lite ? 9 : 16, y0 = W.TOP - W.ROLL, cols = new Map();
   const column = v => {
     if (cols.has(v)) return cols.get(v);
     const x0 = pos[v * 3], z0 = pos[v * 3 + 2], o = b3waffleOut(x0, z0), nx = o[0], nz = o[1], L = [v];
@@ -191,7 +205,7 @@ function b3waffleGeo(THREE){
       const y = y0 + (W.BOT - y0) * t, seam = Math.exp(-Math.pow((t - 0.52 - 0.05 * n1) / 0.075, 2));
       const f = b3waffleSideOut(y) + seam * (0.010 + 0.020 * n2) + 0.007 * n2 + 0.006 * n3 - 0.016 * Math.max(0, n3 - 0.4) * 2;
       pos.push(x + nx * f, y, z + nz * f); uv.push(x + nx * t * 0.42, z + nz * t * 0.42);
-      const tone = 0.50 + 0.20 * n1 + 0.14 * n2 + 0.06 * n3 - 0.30 * seam + 0.16 * Math.pow(Math.abs(t - 0.5) * 2, 2);
+      const tone = 0.42 + 0.17 * n1 + 0.13 * n2 + 0.06 * n3 - 0.26 * seam + 0.18 * Math.pow(Math.abs(t - 0.5) * 2, 2);
       paint(tone, (1 - 0.50 * b3smooth01(0.70, 1, t)) * (0.93 + 0.07 * n2)); L.push(pos.length / 3 - 1);
     }
     cols.set(v, L); return L;
@@ -207,13 +221,13 @@ function b3waffleGeo(THREE){
 }
 /* skin of sauce or spread lying in pockets. list: {ix, iz, y, cover} */
 function b3pocketFill(THREE, list, mat){
-  const pos = [], idx = [], N = 14, P = B3_W.P, H = P / 2 - 0.018;
+  const pos = [], idx = [], N = b3lite() ? 9 : 13, P = B3_W.P, H = P / 2 - 0.018;
   list.forEach(o => {
     const m = b3cellMid(o.ix, o.iz), cx = m[0], cz = m[1], s = o.ix * 5.1 + o.iz * 9.7 + (o.seed || 0), b = pos.length / 3, q = [];
     for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++){
       const x = cx + (i / N * 2 - 1) * H, z = cz + (j / N * 2 - 1) * H, a = Math.atan2(z - cz, x - cx), r = Math.hypot(x - cx, z - cz); q.push(b3pocketIn(x, z));
       let y = o.y + 0.010 * b3vnoise(x * 6, s, z * 6, 91) + 0.004 * Math.sin(r * 30 + a + s) + 0.016 * (1 - b3smooth01(0.035, 0.095, q[q.length - 1]));
-      if (o.cover < 1){ const e = 0.30 * o.cover * (1 + 0.16 * Math.sin(a * 2 + s) + 0.10 * Math.sin(a * 3 - s)); y -= 0.09 * Math.pow(b3smooth01(e * 0.55, e * 1.25, r), 1.6); }
+      if (o.cover < 1){ const e = 1.22 * H * o.cover * (1 + 0.16 * Math.sin(a * 2 + s) + 0.10 * Math.sin(a * 3 - s)); y -= 0.09 * Math.pow(b3smooth01(e * 0.55, e * 1.25, r), 1.6); }
       pos.push(x, y, z);
     }
     /* nothing may stick out of the crust where the rim cuts a pocket short */
@@ -267,7 +281,7 @@ function b3buildWaffleBase(THREE, root){
 /* ---------- layers: one independent object per waffle ---------- */
 /* spread, cream and fruit squeezed out between two waffles; heights are those of the upper one */
 function b3buildFilling(THREE, g, k, spread){
-  const f = b3fillWith(), M = f.cream ? 420 : 240, S = 14, C = S + 3, pos = [], idx = [], top = B3_W.BOT + 0.012, low = B3_W.BOT - B3_W.GAP - 0.034, yc = (top + low) / 2, hh = (top - low) / 2;
+  const f = b3fillWith(), lite = b3lite(), M = lite ? (f.cream ? 252 : 132) : f.cream ? 420 : 240, S = lite ? 8 : 14, C = S + 3, pos = [], idx = [], top = B3_W.BOT + 0.012, low = B3_W.BOT - B3_W.GAP - 0.034, yc = (top + low) / 2, hh = (top - low) / 2;
   for (let m = 0; m < M; m++){
     const az = m / M * Math.PI * 2, o = b3outlineAt(az), c = Math.cos(az), s = Math.sin(az), l1 = b3vnoise(c * 3.1 + k * 7, k * 3, s * 3.1, 91), l2 = b3vnoise(c * 8.5, k * 5 + 2, s * 8.5, 93);
     const fat = (f.straw ? -0.075 : f.cream ? 0.004 : 0.014) + 0.030 * l1 + 0.014 * l2, sag = 0.10 * Math.pow(Math.max(0, b3vnoise(c * 4 + 3, k * 9, s * 4, 95) - 0.05), 1.2);
@@ -289,46 +303,100 @@ function b3buildFilling(THREE, g, k, spread){
   if (f.blue) b3inst(THREE, g, b3foodGeo(THREE, "blueberry"), new THREE.MeshPhysicalMaterial({ roughness:0.42, vertexColors:true, clearcoat:0.3, clearcoatRoughness:0.35, envMapIntensity:0.6 }),
     row(20, 0.7 + k * 0.5, (o, i) => ({ p:new THREE.Vector3(o.x + o.nx * 0.012, B3_W.BOT - B3_W.GAP + (f.straw ? 0.03 * b3rand(i) : -0.012), o.z + o.nz * 0.012), n:new THREE.Vector3(o.nx * 0.8, 1, o.nz * 0.8).normalize(), yaw:i * 2.4, tilt:0.4, s:1.05 + 0.2 * b3rand(i * 3.1) })), { shadow:false });
 }
-/* Reconcile the stack with B.layers. A new waffle rises out of the top one and carries
-   everything that lies on it along; a removed one sinks back the same way. */
-function b3syncLayers(THREE, instant){
+/* the baked batter: a crisp, porous crust that catches the light on its ridges */
+function b3waffleMat(THREE, look){
+  const m = new THREE.MeshPhysicalMaterial({ color:new THREE.Color(B3_W.KEEP ? 0xffffff : look.batter || 0xffffff), vertexColors:true, roughness:0.60, metalness:0, clearcoat:0.10, clearcoatRoughness:0.5, envMapIntensity:0.55 });
+  return b3surface(THREE, m, "waffle", { size:1.55, bump:1.15, shade:0.22, rough:0.30, tint:B3_W.KEEP ? 0xb79a8c : 0xdba268, tintK:0.55, glow:0.02 });
+}
+/* Reconcile the stack with B.layers. A new waffle is set down from above onto freshly piped filling;
+   whatever already lies on the top one is lifted first and comes down with it. One that is taken off
+   sinks away. swap: another shape was chosen, so the old waffle leaves the plate and the new one arrives. */
+function b3syncLayers(THREE, instant, swap){
   const g = b3.parts && b3.parts.layers; if (!g) return;
-  const had = instant ? 0 : g.children.length, was = b3.lift ? b3.lift.y : 0; b3clearGroup(g);
-  if (B.kind !== "waffle"){ b3.lift = null; ["scoops", "sauce", "toppings"].forEach(n => { b3.parts[n].position.y = 0; }); return; }
-  const look = B3_BASE_LOOK[B.base] || B3_BASE_LOOK["Cream Waffle"], wt = b3waffleTex(THREE);
-  const mat = new THREE.MeshPhysicalMaterial({ color:new THREE.Color(look.batter || 0xffffff), vertexColors:true, roughness:0.66, metalness:0, clearcoat:0.10, clearcoatRoughness:0.55,
-    envMapIntensity:0.55, map:wt.map, bumpMap:wt.bump, bumpScale:2.6, sheen:0.12, sheenRoughness:0.6 });
-  mat.sheenColor = new THREE.Color(0xffd9a0);
+  if (B.kind === "sundae"){ b3.lift = null; b3cargoAt(0); b3syncFill(THREE, instant); return; }
+  const still = instant || b3.quiet || b3stkCalm(), had = instant || swap ? 0 : g.children.length, was = b3.lift ? b3.lift.y : 0;
+  if (swap && !still && g.children.length){ const old = new THREE.Group(); while (g.children.length) old.add(g.children[0]); old.userData.c = [0, 0]; old.userData.y = 0.2; g.parent.add(old); b3.gone.push({ obj:old, t:0 }); }
+  b3clearGroup(g); g.position.y = 0; g.rotation.z = 0; g.visible = true; b3.spread = null;
+  if (B.kind !== "waffle"){ b3.lift = null; b3cargoAt(0); return; }
+  const look = B3_BASE_LOOK[B.base] || B3_BASE_LOOK["Cream Waffle"], mat = b3waffleMat(THREE, look);
   const spread = b3phys(THREE, look.spread, look.spreadRough == null ? 0.3 : look.spreadRough, { clearcoat:0.35, clearcoatRoughness:0.24, envMapIntensity:0.38 });
-  const n = B3_W.N, shown = Math.max(n, had), geo = b3waffleGeo(THREE), round = B3_W.NAME === "Classic" || B3_W.NAME === "Round";
+  const n = B3_W.N, shown = Math.max(n, had), geo = b3waffleGeo(THREE), quarter = B3_W.NAME === "Classic" || B3_W.NAME === "Round" || B3_W.KEEP;
   for (let i = 0; i < shown; i++){
     const sub = new THREE.Group(), top = i >= n - 1; sub.userData.layer = i;
     const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; sub.add(m);
-    /* no two waffles come out of the iron, or land on the plate, quite alike */
-    if (!top){ m.rotation.y = (B3_W.NAME === "Heart" ? 0 : round ? Math.PI / 2 * (i + 1) : Math.PI) + (i % 2 ? 0.030 : -0.024); m.position.set(0.018 * (i % 2 ? 1 : -1), 0, 0.012); }
-    if (top) sub.add(b3pocketFill(THREE, b3cells().map(q => ({ ix:q.ix, iz:q.iz, y:b3spreadLevel(q.ix, q.iz) - 0.006, cover:1 })), spread));
+    /* no two waffles are alike, or land on the plate quite the same way */
+    if (!top){ m.rotation.y = (B3_W.NAME === "Heart" ? 0 : quarter ? Math.PI / 2 * (i + 1) : Math.PI) + (i % 2 ? 0.030 : -0.024); m.position.set(0.018 * (i % 2 ? 1 : -1), 0, 0.012); }
+    if (top && b3.fillOn){ const s = b3pocketFill(THREE, b3cells().map(q => ({ ix:q.ix, iz:q.iz, y:b3spreadLevel(q.ix, q.iz) - 0.006, cover:1 })), spread); sub.add(s); if (i === n - 1) b3.spread = s; }
+    if (top && B3_W.chips) b3bakedChips(THREE, sub);
     if (i){ const fill = new THREE.Group(); fill.name = "filling"; b3buildFilling(THREE, fill, i, spread); sub.add(fill); }
     g.add(sub);
   }
-  const calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  b3.lift = { y:was, from:was, to:B3_W.UP, t:instant || calm || Math.abs(was - B3_W.UP) < 1e-4 ? 1 : 0, after:null };
-  if (b3.lift.t >= 1) b3liftEnd(); else b3placeLayers(was);
+  const cargo = !!(B.scoops.length || B.toppings.length || B.sauce);
+  const q = b3.lift = { y:was, from:was, to:B3_W.UP, t:0, dur:0.55, mode:"glide", had, after:null };
+  if (still) q.t = 1;
+  else if (swap){ q.mode = "land"; q.dur = B3_LAND + 0.10; q.wait = 0.10; }
+  else if (had && n > had){ q.mode = "stack"; q.lead = cargo ? 0.34 : 0.10; q.dur = q.lead + (n - had - 1) * 0.36 + 0.36 + 0.34; }
+  else if (Math.abs(was - B3_W.UP) < 1e-4) q.t = 1;
+  if (q.t >= 1) b3liftEnd(); else b3liftPose(q, 0);
 }
-function b3placeLayers(y){
-  const L = b3.parts.layers.children, last = L.length - 1;
-  L.forEach((o, i) => { o.position.y = i === last ? y : Math.min(i * B3_W.STEP, y); const f = o.getObjectByName("filling"); if (f) f.visible = o.position.y > (i - 0.55) * B3_W.STEP; });
-  ["scoops", "sauce", "toppings"].forEach(n => { b3.parts[n].position.y = y; });
+/* chocolate chips that went into the iron with the batter, sitting in the ridges */
+function b3bakedChips(THREE, g){
+  const L = [], n = Math.ceil(1.4 / B3_W.P);
+  for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++){
+    const r = b3rand(i * 5.1 + j * 9.7 + 3); if (r > 0.42) continue;
+    const u = b3rand(i * 2.3 + j * 3.9) - 0.5, x = B3_W.OX + i * B3_W.P + (r > 0.2 ? u * B3_W.P : 0), z = B3_W.OZ + j * B3_W.P + (r > 0.2 ? 0 : u * B3_W.P); if (B3_W.D(x, z) < 0.09) continue;
+    L.push({ p:new THREE.Vector3(x, B3_W.TOP - 0.004, z), n:new THREE.Vector3(0.3 * (b3rand(i + j * 3) - 0.5), 1, 0.3 * (b3rand(i * 3 + j) - 0.5)).normalize(), yaw:i + j, s:0.80 + 0.45 * b3rand(i * 7 + j) });
+  }
+  b3inst(THREE, g, b3foodGeo(THREE, "chip"), new THREE.MeshPhysicalMaterial({ roughness:0.30, clearcoat:0.3, clearcoatRoughness:0.25, envMapIntensity:0.6 }), L, { cols:[0x2c140a, 0x371a0e], embed:0.030 });
+}
+/* everything that rests on the waffle (or in the cup) travels together */
+function b3cargoAt(y){ ["scoops", "sauce", "toppings"].forEach(n => { b3.parts[n].position.y = y; }); }
+const B3_LAND = 0.62, B3_HIGH = 0.95;
+/* set down by hand: a quick reach, slowing before it touches, then the smallest give */
+function b3setDown(s){ const u = Math.max(0, Math.min(1, s / 0.46)), d = Math.max(0, s - 0.46); return 0.62 * Math.pow(1 - u, 2.2) - 0.010 * Math.exp(-16 * d) * Math.sin(26 * d); }
+/* a waffle let go just above the stack: falls, presses into the cream, and is still */
+function b3fallTo(s){ if (s >= 0.36){ const d = s - 0.36; return -0.024 * Math.exp(-9 * d) * Math.sin(20 * d); } const u = Math.max(0, s) / 0.36; return B3_HIGH * (1 - u * u); }
+/* where every waffle is at moment t (0 to 1) of the current move */
+function b3liftPose(q, t){
+  const P = b3.parts, L = P.layers.children, last = L.length - 1, s = t * q.dur, end = t >= 1; q.y = q.to;
+  P.layers.position.y = 0; P.layers.rotation.z = 0; P.layers.visible = true; if (B.kind === "sundae"){ P.base.position.y = 0; P.base.visible = true; }
+  if (q.mode === "land"){
+    const off = end ? 0 : b3setDown(s - (q.wait || 0)), here = end || s >= (q.wait || 0), alone = !(B.scoops.length || B.toppings.length || B.sauce);
+    if (B.kind === "sundae"){ P.base.position.y = off * 0.7; P.base.visible = here; P.layers.position.y = off * 0.7; P.layers.visible = here; b3cargoAt(off * 0.7); q.y = 0; return; }
+    L.forEach((o, i) => { o.position.y = i * B3_W.STEP; b3fillShow(o, 1); });
+    P.layers.position.y = off; P.layers.visible = here; if (alone) P.layers.rotation.z = 0.16 * Math.max(0, off); b3cargoAt(q.to + off); q.y = q.to; return;
+  }
+  if (q.mode === "stack"){
+    const start = i => q.lead + (i - q.had) * 0.36, hover = q.to + B3_HIGH; let top = q.to;
+    L.forEach((o, i) => { const rest = i * B3_W.STEP, x = s - start(i), y = i < q.had || end ? rest : rest + b3fallTo(x); o.position.y = y; o.visible = end || i < q.had || x >= 0; if (i === last) top = y;
+      if (i >= q.had){ const f = o.getObjectByName("filling"); if (f) f.position.y = rest - y; const k = end ? 1 : (x + 0.14) / 0.40; b3fillShow(o, k); if (k > 0 && !o.visible){ o.visible = true; o.children.forEach(c => { if (c !== f) c.visible = false; }); } else o.children.forEach(c => { if (c !== f) c.visible = true; }); } });
+    const up = Math.min(1, s / Math.max(0.01, q.lead)); q.y = end ? q.to : s < start(last) ? q.from + (hover - q.from) * b3smooth01(0, 1, up) : top; b3cargoAt(q.y); return;
+  }
+  q.y = end ? q.to : q.from + (q.to - q.from) * B3_EASE.inOut(t);
+  L.forEach((o, i) => { o.position.y = i === last ? q.y : Math.min(i * B3_W.STEP, q.y); const f = o.getObjectByName("filling"); if (f) f.visible = o.position.y > (i - 0.55) * B3_W.STEP; }); b3cargoAt(q.y);
+}
+/* the filling is piped round the edge, fruit and all */
+function b3fillShow(o, k){
+  const f = o.getObjectByName("filling"); if (!f) return; k = Math.max(0, Math.min(1, k)); f.visible = k > 0;
+  f.children.forEach(m => { if (m.isInstancedMesh){ const n = m.userData.n || (m.userData.n = m.count); m.count = Math.floor(n * k); } else m.geometry.setDrawRange(0, k >= 1 ? Infinity : Math.floor(m.geometry.index.count * k / 3) * 3); });
 }
 function b3liftEnd(){
-  const q = b3.lift; if (!q) return; q.t = 1; q.y = q.to;
-  const g = b3.parts.layers; while (g.children.length > B3_W.N){ const o = g.children[g.children.length - 1]; g.remove(o); o.traverse(m => { if (m.geometry && !m.geometry.userData.b3cached) m.geometry.dispose(); if (m.isInstancedMesh) m.dispose(); }); }
-  g.children.forEach((o, i) => { if (i < g.children.length - 1) o.children[0].geometry = o.children[0].geometry.userData.crust || o.children[0].geometry; });
-  b3placeLayers(q.y); const f = q.after; q.after = null; if (f) f();
+  const q = b3.lift; if (!q) return; q.t = 1; const g = b3.parts.layers;
+  if (B.kind === "waffle"){
+    while (g.children.length > B3_W.N){ const o = g.children[g.children.length - 1]; g.remove(o); o.traverse(m => { if (m.geometry && !m.geometry.userData.b3cached) m.geometry.dispose(); if (m.isInstancedMesh) m.dispose(); }); }
+    g.children.forEach((o, i) => { if (i < g.children.length - 1) o.children[0].geometry = o.children[0].geometry.userData.crust || o.children[0].geometry; b3fillShow(o, 1); });
+  }
+  b3liftPose(q, 1); const f = q.after; q.after = null; if (f) f();
 }
 function b3liftUpdate(dt){
   const q = b3.lift; if (!q || q.t >= 1) return; b3touch(3);
-  q.t = Math.min(1, q.t + dt / 0.55); if (q.t >= 1){ b3liftEnd(); return; }
-  q.y = q.from + (q.to - q.from) * B3_EASE.inOut(q.t) + (q.to > q.from ? 0.14 * Math.sin(Math.PI * q.t) : 0); b3placeLayers(q.y);
+  q.t = Math.min(1, q.t + dt / q.dur); if (q.t >= 1) b3liftEnd(); else b3liftPose(q, q.t);
+}
+/* the dish arrives: a finished waffle is set on its plate, an empty cup on the table */
+function b3arrive(t){
+  if (b3stkCalm() || !b3.parts) return;
+  if (b3.lift && b3.lift.t < 1) b3liftEnd(); const y = b3.lift ? b3.lift.to : 0;
+  b3.lift = { y, from:y, to:y, t:t || 0, dur:B3_LAND, mode:"land", had:b3.parts.layers.children.length, after:null }; b3liftPose(b3.lift, b3.lift.t); b3touch(3);
 }
 
 /* ---------- sauce over the waffle ---------- */
@@ -342,7 +410,7 @@ function b3edgeDrip(THREE, az, len){
   return { p, n, w:u => 0.85 - 0.22 * b3smooth01(0.3, 0.8, u) + 0.62 * Math.exp(-Math.pow((1 - u) * (0.27 + len) / 0.035 - 1, 2)) };
 }
 function b3buildWaffleSauce(THREE, root){
-  const mat = b3.sauceMat, style = B.pour || "Classic", tops = b3scoopTopsFromLayout("waffle", (B.scoops || []).length), runs = [], wet = {};
+  const mat = b3.sauceMat, style = B.pour || "Classic", tops = b3scoopTopsFromLayout("waffle", (B.scoops || []).length), runs = [], falls = [], wet = {};
   const wide = Math.max(B3_W.BX, B3_W.BZ) / 1.26;
   b3drizzlePaths(style).forEach(L => b3wafflePour(THREE, L.map(q => [q[0] * wide, q[1] * wide]), tops, style === "Lattice" || style === "Zigzag").forEach(r => runs.push(r)));
   runs.forEach(r => r.p.forEach(v => { if (b3pocketIn(v.x, v.z) > 0.05){ const k = b3cellOf(v.x, v.z).join(); wet[k] = (wet[k] || 0) + 1; } }));
@@ -353,18 +421,21 @@ function b3buildWaffleSauce(THREE, root){
     if (style === "Classic") c = c * 1.4 + 34 * b3rand(q.ix * 3.7 + q.iz * 8.9 + 2);
     if (c > 14) pools.push({ ix:q.ix, iz:q.iz, y:b3spreadLevel(q.ix, q.iz) + 0.010 + 0.0006 * Math.min(60, c), cover:Math.min(1, 0.46 + c * 0.012), seed:3 });
   });
-  if (pools.length) root.add(b3pocketFill(THREE, pools, mat));
+  if (pools.length){ const pool = b3pocketFill(THREE, pools, mat); pool.userData.flow = { at:0.35, dur:1.25 }; root.add(pool); }
   /* a direction, and how much of the way down to the plate it gets */
   if (B.drips !== false){
     const all = B3_W.TOP - B3_W.ROLL - B3_W.BOT - 0.010 + B3_W.UP, list = [[2.03, 0.65], [1.25, 1], [0.14, 0.50], [-0.57, 1], [2.70, 0.76], [-2.89, 0.42], [-1.65, 0.72], [-1.02, 0.46]];
     if (B3_W.N > 1) list.push([1.66, 0.34], [0.66, 0.58], [-2.25, 0.88], [-0.12, 0.82], [2.38, 0.36], [3.05, 0.94]);
     list.forEach(d => {
-      runs.push(b3edgeDrip(THREE, d[0], all * d[1]));
+      falls.push(b3edgeDrip(THREE, d[0], all * d[1]));
       if (d[1] === 1){ const o = b3outlineAt(d[0]), m = new THREE.Mesh(b3sharedGeo("sauce-foot", () => { const g = new THREE.SphereGeometry(1, 30, 14, 0, Math.PI * 2, 0, Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++){ const a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 + 0.13 * Math.sin(a * 2 + 1) + 0.08 * Math.sin(a * 3); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } g.computeVertexNormals(); return g; }), mat);
-        m.position.set(o.x + o.nx * 0.055, 0.129 - B3_W.UP, o.z + o.nz * 0.055); m.scale.set(0.105, 0.024, 0.085); m.rotation.y = -d[0] + Math.PI / 2; m.castShadow = m.receiveShadow = true; root.add(m); }
+        m.position.set(o.x + o.nx * 0.055, 0.129 - B3_W.UP, o.z + o.nz * 0.055); m.scale.set(0.105, 0.024, 0.085); m.rotation.y = -d[0] + Math.PI / 2; m.castShadow = m.receiveShadow = true; m.userData.flow = { at:1.75, dur:0.45, grow:true }; root.add(m); }
     });
   }
-  root.add(b3strand(THREE, runs, mat, { w:style === "Classic" ? 0.046 : 0.033, h:style === "Classic" ? 0.032 : 0.024 }));
+  const size = { w:style === "Classic" ? 0.046 : 0.033, h:style === "Classic" ? 0.032 : 0.024 };
+  if (runs.length){ const pour = b3strand(THREE, runs, mat, size); pour.userData.flow = { at:0.15, dur:1.25, path:[].concat(...runs.map(r => r.p)) }; root.add(pour); }
+  /* once it reaches the rim it lets go everywhere at about the same time, each run at its own pace */
+  if (falls.length){ const drip = b3strand(THREE, falls, mat, Object.assign({ together:true }, size)); drip.userData.flow = { at:0.80, dur:1.30 }; root.add(drip); }
 }
 
 /* ---------- popular combinations ----------

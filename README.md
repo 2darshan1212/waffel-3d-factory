@@ -15,7 +15,7 @@ Then open http://localhost:8000/mangos-qr-order-main/ (or serve from this direct
 1. Extract this project.
 2. Copy the contents of `mangos-qr-order-main/` into the root of your GitHub repository.
 3. Commit and push to the branch configured for GitHub Pages.
-4. Keep `index.html`, `studio.css`, `studio.js`, `studio-food.js`, `studio-waffle.js`, `studio-models.js`, `studio-textures.js`, `studio-engine.js`, `thumbs/`, `photos/`, `logo/` and `manifest.webmanifest` together.
+4. Keep `index.html`, `studio.css`, `studio.js`, `studio-food.js`, `studio-waffle.js`, `studio-models.js`, `studio-burger.js`, `studio-sundae.js`, `studio-prep.js`, `studio-sandwich.js`, `studio-fries.js`, `studio-shake.js`, `studio-kulfi.js`, `studio-textures.js`, `studio-engine.js`, `thumbs/`, `photos/`, `fonts/`, `logo/` and `manifest.webmanifest` together.
 
 ## Warm studio redesign (25 Dec 2026)
 
@@ -23,7 +23,7 @@ This section replaces the older layout notes below where they differ (navy phone
 
 - Cream, chocolate and mango look on every screen. The studio looks the same in the light and dark theme; the other screens follow the theme.
 - There is no Back / Next bar. The step bar is the way through; the next step has a mango ring.
-- Every step shows its choices on one 3D carousel, on phones and wide screens (`b3carHTML` and the `b3car…` functions in `studio.js`, "the ingredient carousel" in `studio.css`). Swipe, drag, use the arrow keys, or tap a side card.
+- Every step shows its choices on one 3D carousel, on phones and wide screens (`b3carHTML` and the `b3car…` functions in `studio.js`, "the ingredient carousel" in `studio.css`). Swipe, drag, use the arrow keys, or tap a side card. The carousel has a first and a last card and stops at both; every choice is on it once.
   - Shape, flavour, portion, layers and sauce are "pick" carousels: the card that comes to rest in front is chosen. "No sauce" is a card of its own.
   - Scoops, toppings, add-ons, kitchen notes and popular builds are "tap" carousels: swiping only looks, and a tap on the front card adds or removes it. Popular builds work this way because they replace the whole dessert.
   - Spacing, spring and flick strength are in `B3_CAR`. A new item in the data appears on its carousel without extra work.
@@ -34,6 +34,38 @@ This section replaces the older layout notes below where they differ (navy phone
 - `b3fitStage` in `studio-engine.js` frames the dish and `b3homeRx` sets each dish's camera angle. The table is `b3floorMesh`, the plate `b3plateMat` in `studio-waffle.js`.
 - `fonts/` is new and must be uploaded with the other files: Anek Latin and Aleo, both under the SIL Open Font License.
 - Pictures in `thumbs/` are now cropped to the food, and the waffles, burgers and sandwiches are shown without a plate.
+
+## Sandwich, fries, shake and kulfi made in front of the customer (26 Dec 2026)
+
+- New files, all of which must be uploaded together with the changed pictures in `thumbs/`: `studio-prep.js`, `studio-sandwich.js`, `studio-fries.js`, `studio-shake.js`, `studio-kulfi.js`. The four dish files are not in `index.html`; the studio fetches each one when it is needed.
+- Every dish has its own way of being made. Sandwich: slice, spread, fillings, top slice, then the grill plate if "Grilled" is chosen. Fries: empty basket, fries drop and settle, seasoning, sauce, toppings. Shake: empty glass, the shake pours in and rises, then cream, sauce, cherry and straw. Kulfi: out of the mould on a stick, cut into rounds, or in a clay matka.
+- A dish file describes its pieces and how each one arrives (`B3_DISH.<dish>.plan()`). `studio-prep.js` compares that list with what is on the table and plays only the difference, so every change shows at once.
+- The sundae cups are filled higher, and the tall glass has six layers.
+- New choices: bread (sandwich), seasoning (fries), glass size (shake) and way of serving (kulfi). They are listed in `B3_SERVES` and `b3sizesFor` in `studio.js`.
+- No price was made up. New choices show "Shop sets price" until the shop enters one. Mango, Chocolate and Kesar kulfi are not on the price board: they can be viewed, but not ordered until they have a price.
+
+## Waffle and sundae engine (26 Dec 2026)
+
+This section replaces the older notes below where they differ.
+
+- `studio-sundae.js` is new and must be uploaded with the other files, together with the changed pictures in `thumbs/`. It holds everything about the sundae; `studio-waffle.js` holds everything about the waffle. The two have their own models, assembly and movement.
+- The waffle starts as a ready, plain waffle on its plate. The sundae starts as an empty cup. The spread or the filling goes in when a flavour is tapped, or when anything else is added.
+- A new visit, or a switch to waffle or sundae, starts clean on the Base step. Undo brings the last build back. Reloading the page during a visit keeps the build.
+- Waffle shapes are in `B3_SHAPES`: Classic, Belgian, Round, Heart and Chocolate batter. To stop offering one, take its entry out.
+- Sundae cups are in `B3_CUPS`: Tall glass, Sundae bowl and MANGO'S cup. They are free. Each cup lists its outline, fill height and the places where scoops sit.
+- Entering Review, or pressing Serve, shows the finished dessert: a low sweep for the waffle, a full turn for the sundae (`b3present` in `studio-engine.js`). Touching the stage stops it.
+
+## Burger and ice cream realism (26 Dec 2026)
+
+- `studio-burger.js` is new and must be uploaded with the other files, together with the changed pictures in `thumbs/`.
+- Everything is generated in code. There are no downloaded models, so there are no model licences to keep track of. Movement uses the studio's own render loop, not an animation library.
+- The burger is a stack of separate pieces, one per ingredient (`b3burgerPart`). `B3_STACK` is the order from bottom to top and `B3_STACK_H` the height of each piece. A new ingredient needs an entry in both and a `case` in `b3burgerPart`.
+- Adding or removing something changes only that piece: the stack opens, the piece slides in or out, and the layers close (`b3stkSync`, `b3stkUpdate`). Cheese melts over the patty, and sauce spreads and runs over the edge. Distances and springs are in `B3_STK`.
+- The burger comes apart and closes again when it is opened, when Serve is pressed, and when the burger is tapped (`b3stkExplode`).
+- `b3surface` in `studio-textures.js` gives bread, patty, leaf, cheese and ice cream their fine texture. Flavour colours are in `B3_FLAV` in `studio-food.js`.
+- Scoops fall and settle, sauce pours in a thread, small toppings rain down one by one, cream winds up, wafers slide in, and removed pieces lift away. Phones set to "reduce motion" get the finished result at once.
+- Animations run on real time, so a slow device shows fewer frames, never slow motion. `b3draw` in `studio-engine.js` lowers the sharpness a little while things move on a device that cannot keep up, and draws the resting picture in full.
+- `b3lite` recognises a computer without a working graphics driver. It gets lighter models, and the automatic turning starts paused.
 
 ## What changed
 - Replaced the oversized rotating wood tabletop with a plain studio floor that fades into the backdrop.

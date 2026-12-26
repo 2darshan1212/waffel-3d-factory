@@ -326,6 +326,7 @@
 .b3addbtn{flex:1;height:46px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:16px;background:linear-gradient(170deg,#ffc95c,#ffb52e 50%,#f59f12);color:var(--choc);box-shadow:0 5px 13px rgba(214,136,20,.32);font-size:16px;font-weight:700;transition:transform .15s,filter .15s}
 .b3addbtn svg{width:21px;height:21px}
 .b3addbtn:active{transform:scale(.98)}
+.b3addbtn.ask{background:#e6dccb;box-shadow:none;opacity:.75}
 .b3addbtn:hover{filter:brightness(1.05)}
 
 /* studio toast: over the logo, which is not a control, so it never hides the dish or a button */
@@ -375,6 +376,7 @@ body:has(#main.b3-open) .toast,body:has(#main.b3-open) .toast.up{top:max(4px,cal
   .b3turn{display:grid;place-items:center;width:40px;height:40px;margin:0 8px;padding:0;border:0;border-radius:50%;background:var(--sand);color:var(--brown)}
   .b3turn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
   .b3turn:hover{background:#f3dfc6}
+  .b3turn[aria-disabled=true]{opacity:.35;cursor:default;background:var(--sand)}
   #v-build :is(.b3mininote,.b3maxmsg){display:block;margin:10px 2px 0;font-size:13.5px;line-height:1.45;color:var(--soft)}
   #v-build.b3-full .b3stage{grid-column:1/-1;grid-row:1/3}
   body:has(#main.b3-open) .toast,body:has(#main.b3-open) .toast.up{top:14px}
